@@ -2946,13 +2946,14 @@
       display: flex; flex-direction: column; overflow: hidden;
     }
     .ai-head {
-      display: flex; align-items: center; justify-content: space-between;
-      padding: 12px 14px; color: #fff; font-weight: 800;
+      display: flex; align-items: center; justify-content: space-between; flex-wrap: nowrap;
+      gap: 10px; padding: 12px 16px; color: #fff; font-weight: 800;
       background: linear-gradient(135deg, #1d4ed8, #059669);
     }
+    .ai-head-actions { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
     .ai-head-actions button {
       background: rgba(255, 255, 255, 0.16); border: none; color: #fff;
-      border-radius: 8px; padding: 4px 9px; margin-left: 6px; cursor: pointer; font-size: 0.9rem;
+      border-radius: 8px; padding: 4px 9px; margin-left: 0; cursor: pointer; font-size: 0.9rem;
     }
     .ai-head-actions button:hover { background: rgba(255, 255, 255, 0.3); }
     .ai-status {
@@ -2965,12 +2966,6 @@
     .ai-msg.bot { align-self: flex-start; background: var(--card); border: 1px solid var(--border); border-bottom-left-radius: 4px; }
     .ai-msg.user { align-self: flex-end; color: #fff; background: linear-gradient(135deg, #1d4ed8, #059669); border-bottom-right-radius: 4px; }
     .ai-msg.ai-facts { background: #ecfdf5; border: 1px dashed #059669; font-size: 0.8rem; }
-    .ai-chips { display: flex; gap: 6px; padding: 0 12px 8px; flex-wrap: wrap; }
-    .ai-chips button {
-      border: 1px solid var(--border); background: var(--card); color: var(--text);
-      border-radius: 999px; padding: 5px 11px; font-size: 0.74rem; cursor: pointer; font-weight: 600;
-    }
-    .ai-chips button:hover { border-color: #1d4ed8; color: #1d4ed8; }
     .ai-input-row { display: flex; gap: 8px; padding: 10px 12px 12px; border-top: 1px solid var(--border); }
     .ai-input-row input { flex: 1; }
     .ai-input-row .btn { padding: 10px 14px; }
@@ -4105,6 +4100,9 @@
       background: linear-gradient(135deg, #1d4ed8 0%, #059669 100%);
       gap: 10px;
     }
+    .ai-head-info b { line-height: 1.25; }
+    .ai-head-actions { margin-left: 0; }
+    .ai-head-actions button { margin-left: 0; }
     .ai-ava { width: 36px; height: 36px; flex-shrink: 0; }
     .ai-ava .ai-eye { fill: #fff; animation: aiBlink37 4.6s infinite; transform-origin: center; }
     .ai-head-info { display: flex; flex-direction: column; min-width: 0; flex: 1; }
@@ -5409,14 +5407,6 @@
     <div class="ai-status" id="ai-status">📚 База знаний: загрузка…</div>
     <div class="ai-msgs" id="ai-msgs"></div>
     <button type="button" id="ai-jump-end" title="↓ К концу ответа" style="display:none;">↓</button>
-    <div class="ai-chips" id="ai-chips37">
-      <button type="button" data-chip="Сколько осталось до конца урока?">⏰ Звонки сейчас</button>
-      <button type="button" data-chip="Помоги решить задачу по математике">📐 Помоги с задачей</button>
-      <button type="button" data-chip="Объясни, как работает цикл for в Python">💻 Объясни Python</button>
-      <button type="button" data-chip="Расскажи о Лицеи №37">🏫 О Лицее №37</button>
-      <button type="button" data-chip="Напиши короткий текст для поста об олимпиаде">✍️ Напиши текст</button>
-      <button type="button" data-chip="Прочитай ссылку: ">🌐 Прочитай ссылку</button>
-    </div>
     <div class="ai-input-row">
       <button type="button" class="ai-side-btn" id="ai-link-btn" title="🔗 Вставить ссылку">🔗</button>
       <textarea id="ai-input" rows="1" placeholder="Спроси меня о чём угодно…" maxlength="1000"></textarea>

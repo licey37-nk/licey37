@@ -135,7 +135,12 @@
 
     function updateAiStatus() {
       const el = document.getElementById('ai-status');
-      if (el) el.textContent = '📚 База знаний: ' + (aiLoading37 ? 'загружаю… ' + aiLoadedFiles : 'загружено ' + aiLoadedFiles) + ' файлов (' + fmtAiNum37(aiKnowledge.length) + ' тем)';
+      if (!el) return;
+      const total37 = aiKbIndex37.length;
+      const files37 = aiLoading37
+        ? ('загружаю… ' + aiLoadedFiles + (total37 ? ' из ' + total37 : ''))
+        : (total37 ? 'загружено ' + aiLoadedFiles + ' из ' + total37 + ' доступных' : 'загружено ' + aiLoadedFiles);
+      el.textContent = '📚 База знаний: ' + files37 + ' файлов (' + fmtAiNum37(aiKnowledge.length) + ' тем)';
     }
 
     function aiKbEntry37(path) {
@@ -249,7 +254,7 @@
     }
 
     /* v3.7 Neural Engine: полный смысловой разбор всего запроса (без срабатывания по первым трём буквам) */
-    const AI_STOP_WORDS37 = ['привет', 'пока', 'спасибо', 'пожалуйста', 'подскажи', 'подскажите', 'объясни', 'объясните', 'расскажи', 'расскажите', 'хочу', 'знать', 'узнать', 'могу', 'можно', 'нужно', 'надо', 'давай', 'давайте', 'например', 'просто', 'очень', 'больше', 'меньше', 'тогда', 'когда', 'почему', 'зачем', 'какой', 'какая', 'какие', 'каково', 'чего', 'чего-то', 'тебя', 'тебе', 'мне', 'нас', 'вас', 'них', 'него', 'неё', 'себя', 'твой', 'твоя', 'моё', 'моя', 'твои', 'мои', 'это', 'эта', 'эти', 'тот', 'та', 'те', 'или', 'либо', 'быть', 'будет', 'будут', 'был', 'была', 'были', 'есть', 'значит', 'типа', 'типе', 'the', 'and', 'for', 'you', 'your', 'what', 'how', 'why', 'where', 'please', 'about'];
+    const AI_STOP_WORDS37 = ['привет', 'пока', 'спасибо', 'пожалуйста', 'подскажи', 'подскажите', 'объясни', 'объясните', 'расскажи', 'расскажите', 'хочу', 'знать', 'узнать', 'могу', 'можно', 'нужно', 'надо', 'давай', 'давайте', 'например', 'просто', 'очень', 'больше', 'меньше', 'тогда', 'когда', 'почему', 'зачем', 'какой', 'какая', 'какие', 'каково', 'чего', 'чего-то', 'тебя', 'тебе', 'мне', 'нас', 'вас', 'них', 'него', 'неё', 'себя', 'твой', 'твоя', 'моё', 'моя', 'твои', 'мои', 'это', 'эта', 'эти', 'тот', 'та', 'те', 'или', 'либо', 'быть', 'будет', 'будут', 'был', 'была', 'были', 'есть', 'значит', 'типа', 'типе', 'the', 'and', 'for', 'you', 'your', 'what', 'how', 'why', 'where', 'please', 'about', 'как', 'кто', 'что', 'такое', 'такой', 'такая', 'такие', 'где', 'куда', 'откуда', 'сколько', 'меня', 'ваш', 'ваши', 'наш', 'наши', 'можешь', 'можете', 'хочешь', 'скажи', 'плиз', 'пж', 'пжл', 'ааа', 'ффф', 'эээ', 'вот', 'тут', 'там'];
     function aiStem37(w) {
       if (w.length < 6) return w;
       return w.replace(/(ами|ями|ого|его|ому|ему|ыми|ими|ать|ять|еть|ить|ыть|ешь|ишь|ует|ают|яют|ах|ях|ам|ям|ов|ев|ей|ой|ый|ий|ая|яя|ое|ее|ые|ие|ом|ем|ью|ия|ии)$/, '');
@@ -291,7 +296,16 @@
         if (!hits) continue;
         const coverage = hits / keys.length;
         const phraseBonus = lowQuery.length > 8 && t.indexOf(lowQuery) !== -1 ? 1.5 : 0;
-        const score = coverage * 100 + (hitW / totalW) * 60 + phraseBonus;
+        const topicM37 = String(aiKnowledge[i].t || '').match(/^\[([^|\]]+)/);
+        const topic37 = topicM37 ? topicM37[1].toLowerCase() : '';
+        let topicBonus37 = 0;
+        if (topic37) {
+          for (let j2 = 0; j2 < keys.length; j2++) {
+            const k2 = keys[j2];
+            if (topic37.indexOf(k2.w) !== -1 || (k2.stem.length >= 4 && topic37.indexOf(k2.stem) !== -1)) topicBonus37 += 45;
+          }
+        }
+        const score = coverage * 100 + (hitW / totalW) * 60 + phraseBonus + topicBonus37;
         scored.push({ item: aiKnowledge[i], score: score, coverage: coverage });
       }
       scored.sort(function (a, b) { return b.score - a.score || b.coverage - a.coverage; });
@@ -494,6 +508,84 @@
       wrap.scrollTop = wrap.scrollHeight;
     }
 
+    function aiDetectWriting37(text) {
+      const t = String(text).toLowerCase().replace(/\s+/g, ' ').trim();
+      if (!/(^|\s)(напиши|составь|сгенерируй|создай|сделай)(\s|$)/.test(t)) return null;
+      const types37 = [
+        { re: /поздравл/, type: 'congrat' },
+        { re: /сочинен|эссе|доклад|рассужден|реферат/, type: 'essay' },
+        { re: /пост|анонс|объявлен|статус|реклам/, type: 'post' },
+        { re: /текст|рассказ|статью|статья|письмо|сообщен|стих/, type: 'text' }
+      ];
+      for (let i = 0; i < types37.length; i++) {
+        if (types37[i].re.test(t)) {
+          let topic = t
+            .replace(/^(напиши|составь|сгенерируй|создай|сделай)\s*/, '')
+            .replace(/^(мне|пожалуйста|коротк\w*|небольш\w*|маленьк\w*|прост\w*|срочн\w*|красив\w*)\s+/g, '')
+            .replace(/(текст|пост|поздравление|сочинение|эссе|доклад|рассказ|стихотворение|стих|стать\w*|письмо|сообщен\w*|объявление|анонс|статус|реклам\w*)/g, ' ')
+            .replace(/(^|\s)(на тему|по теме|об|про|для|о|на|в|с)(?=\s|$)/g, '$1')
+            .replace(/\s+/g, ' ').trim();
+          if (topic.length < 2) topic = '';
+          return { type: types37[i].type, topic: topic };
+        }
+      }
+      return null;
+    }
+
+    async function aiGenerateText37(text) {
+      const det = aiDetectWriting37(text);
+      if (!det) return '';
+      const topic = det.topic;
+      const cap = topic ? (topic.charAt(0).toUpperCase() + topic.slice(1)) : '';
+      let material = [];
+      if (topic) {
+        try { await aiEnsureKb37(topic); } catch (eK37) {}
+        const keys = aiAnalyzeQuery37(topic);
+        material = aiSearchKnowledge(topic, 5).filter(function (f) {
+          const lt = String(f.t || '').toLowerCase();
+          return keys.some(function (k) { return lt.indexOf(k.w) !== -1 || (k.stem.length >= 4 && lt.indexOf(k.stem) !== -1); });
+        }).map(function (f) { return String(f.t).replace(/^\[[^\]]+\]\s*->\s*/, '').replace(/\s+/g, ' ').trim(); }).filter(Boolean);
+      }
+      if (material.length < 2 && topic && typeof fetch === 'function') {
+        try {
+          const w37 = await aiWikiAnswer37(topic);
+          if (w37) material.unshift(String(w37.split('\n')[0]).replace(/\*\*/g, '').trim());
+        } catch (eW37) {}
+      }
+      material = material.slice(0, 3);
+      const name37 = aiName();
+      let out = '';
+      if (det.type === 'congrat') {
+        out = '🎉 Готово, ' + name37 + '! Поздравление' + (cap ? ' с ' + topic : '') + ':\n\n';
+        out += 'Дорогие друзья!\n\n';
+        out += 'От всей души поздравляем вас' + (topic ? ' с ' + topic : '') + '! ';
+        if (material.length) out += material[0] + ' ';
+        out += 'Пусть каждый день приносит новые знания, победы и яркие моменты, рядом будут верные друзья и поддержка, а все планы обязательно воплотятся в жизнь!\n\n';
+        out += 'С наилучшими пожеланиями, ИИ-Наставник Лицея №37 🤖💙';
+      } else if (det.type === 'post') {
+        out = '✍️ Текст для поста' + (cap ? ' на тему «' + cap + '»' : '') + ':\n\n';
+        out += material.length
+          ? material.join('\n\n')
+          : (cap ? cap : 'Эта тема') + ' — тема, которая действительно заслуживает внимания. Мы собрали самое главное, что поможет взглянуть на неё по-новому и узнать что-то полезное.';
+        out += '\n\nЕсли было полезно — поделись с одноклассниками! 💙';
+      } else if (det.type === 'essay') {
+        out = '📝 Сочинение' + (cap ? ' на тему «' + cap + '»' : '') + ':\n\n';
+        out += 'Вступление. ' + (cap ? cap : 'Эта тема') + ' — одна из самых важных и интересных тем, ведь она касается мира, в котором мы живём. Именно поэтому о ней стоит задуматься всерьёз.\n\n';
+        out += 'Основная часть. ' + (material.length ? material.join(' ') + ' ' : 'У этой темы есть своя история, свои открытия и свои уроки для современности. Изучая её, мы учимся сравнивать, анализировать и делать собственные выводы. ');
+        out += 'Всё это показывает: тема заслуживает внимания и в школе, и в жизни.\n\n';
+        out += 'Заключение. Подводя итог, скажу: изучение этой темы помогает лучше понимать окружающий мир, развивает мышление и расширяет кругозор.';
+      } else {
+        out = '✍️ Текст' + (cap ? ' на тему «' + cap + '»' : '') + ':\n\n';
+        if (material.length) out += material.join('\n\n') + '\n\n';
+        else out += (cap ? cap : 'Эта тема') + ' — направление, о котором полезно знать больше. Начни с ключевых понятий, найди яркие примеры и сделай собственный вывод.\n\n';
+        out += 'Если нужен другой объём или стиль — скажи, например «покороче» или «оформи как пост»! 😊';
+      }
+      if (topic) aiLastTopic37 = topic.slice(0, 80);
+      aiLastFacts37 = [];
+      aiShownFacts37 = 0;
+      return out;
+    }
+
     async function aiAnswer(text) {
       const cmd37 = aiTryCommand37(text);
       if (cmd37) return cmd37;
@@ -509,6 +601,8 @@
           return 'Готово! Я собрал свежий раунд из ' + round.length + ' вопросов и уже открыл его во вкладке «🎮 Игровая Лицея 37» 🎯 Удачи, ' + aiName() + '!';
         }
       }
+      const gen37 = await aiGenerateText37(text);
+      if (gen37) { aiLastAnswer37 = gen37; return gen37; }
       const urlMatch = text.match(/https?:\/\/[^\s]+/);
       if (urlMatch) {
         if (typeof fetch !== 'function') return 'Похоже, в этом браузере у меня нет доступа к сети 🙈 Но я всё равно здесь и готов помочь с учёбой!';
@@ -599,9 +693,24 @@
       } catch (e) {
         answer = 'Ой, что-то пошло не так 🙈 Попробуй спросить ещё раз!';
       }
+      if (!answer || !String(answer).trim()) {
+        answer = 'Хм, ответ не сформировался 🤔 Попробуй спросить по-другому — например «объясни теорему Пифагора», «расскажи о Лицее №37» или напиши, что именно тебе нужно.';
+      }
       aiChat = aiChat.filter(function (m) { return m.who !== 'bot' || AI_THINK.indexOf(m.t) === -1; });
       aiPushMsg('bot', answer);
       aiBusy = false;
+    }
+
+    function aiViewportSync37() {
+      try {
+        const win = document.getElementById('ai-window');
+        if (!win || win.style.display !== 'flex') return;
+        const vv = (typeof window !== 'undefined') ? window.visualViewport : null;
+        if (!vv || typeof vv.height !== 'number') return;
+        const kbH = Math.max(0, (window.innerHeight || 0) - (vv.offsetTop || 0) - vv.height);
+        win.style.maxHeight = Math.max(240, Math.round(vv.height - 14)) + 'px';
+        win.style.bottom = Math.round(kbH + 12) + 'px';
+      } catch (eVv37) {}
     }
 
     function aiToggle(force) {
@@ -610,6 +719,8 @@
       const open = force !== undefined ? force : win.style.display !== 'flex';
       win.style.display = open ? 'flex' : 'none';
       fab.style.display = open ? 'none' : 'flex';
+      if (open) aiViewportSync37();
+      else { try { win.style.maxHeight = ''; win.style.bottom = ''; } catch (eRst37) {} }
       if (open && !aiGreeted) {
         aiGreeted = true;
         const u = getCurrentUser();
@@ -648,14 +759,6 @@
     try {
   document.getElementById('ai-input').addEventListener('keydown', function (e) {
         if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); aiSend(); }
-      });
-} catch (errInit37) { try { console.error("Инициализация модуля:", errInit37); } catch (eI37) {} }
-    try {
-  document.querySelectorAll('.ai-chips [data-chip]').forEach(function (btn) {
-        btn.addEventListener('click', function () {
-          document.getElementById('ai-input').value = btn.getAttribute('data-chip');
-          aiSend();
-        });
       });
 } catch (errInit37) { try { console.error("Инициализация модуля:", errInit37); } catch (eI37) {} }
     try {
@@ -1571,6 +1674,7 @@
       if (open) {
         win.style.display = 'flex';
         fab.style.display = 'none';
+        aiViewportSync37();
         if (!aiGreeted) {
           aiGreeted = true;
           const u = getCurrentUser();
@@ -1587,6 +1691,7 @@
         persistAiState37();
         win.style.display = 'none';
         fab.style.display = 'flex';
+        try { win.style.maxHeight = ''; win.style.bottom = ''; } catch (eRst37) {}
       }
     }
     aiToggle = aiTogglePolish37;
@@ -1597,7 +1702,7 @@
       try {
         const el = document.getElementById('ai-db-badge');
         if (el) el.textContent = (typeof aiLoadedFiles === 'number' && aiLoadedFiles > 0)
-          ? '📚 База знаний: активна (' + aiLoadedFiles + ' файлов)'
+          ? '📚 База знаний: активна (' + aiLoadedFiles + (aiKbIndex37.length ? ' из ' + aiKbIndex37.length : '') + ' файлов)'
           : '📚 База знаний: загружается...';
       } catch (eUb37) {}
     }
@@ -1754,6 +1859,14 @@
             if (win && win.style.display === 'flex') aiToggle(false);
           } catch (eEs37) {}
         });
+      } catch (errAI37) { try { console.error('Инициализация модуля:', errAI37); } catch (eI37) {} }
+      try {
+        const vv = (typeof window !== 'undefined') ? window.visualViewport : null;
+        if (vv && typeof vv.addEventListener === 'function') {
+          vv.addEventListener('resize', aiViewportSync37);
+          vv.addEventListener('scroll', aiViewportSync37);
+        }
+        window.addEventListener('resize', aiViewportSync37);
       } catch (errAI37) { try { console.error('Инициализация модуля:', errAI37); } catch (eI37) {} }
     })();
 
