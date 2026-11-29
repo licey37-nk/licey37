@@ -1,5 +1,5 @@
 /* ============================================================
-   ai-engine.js — МОЗГ «ИИ-Наставника 37» (v4.7 Rewriter Engine + Hugging Face + мини-справка + Википедия + стриминг)
+   ai-engine.js — МОЗГ «ИИ-Наставника 37» (v4.8 Rewriter Engine + Hugging Face + мини-справка + Википедия + стриминг)
    МБОУ «Лицей №37» г. Нижнекамска
    Вынесено из index.html. Подключается одной строкой:
    <script src="ai-engine.js"></script>
@@ -95,7 +95,7 @@
     function aiPushChunk37(name, chunk) {
       const t = String(chunk).replace(/\s+/g, ' ').trim();
       if (!t || !aiDoctorLine37(t)) return;
-      const key = t.toLowerCase();
+      const key = t.toLowerCase().replace(/ё/g, 'е');
       if (aiSeenLines37.has(key)) return;
       aiSeenLines37.add(key);
       aiKnowledge.push({ s: name, t: t, lt: key });
@@ -125,7 +125,7 @@
     ];
     function aiLoadBuiltin37() {
       AI_LICEY37_BUILTIN.forEach(function (t) {
-        const key = String(t).toLowerCase();
+        const key = String(t).toLowerCase().replace(/ё/g, 'е');
         if (aiSeenLines37.has(key)) return;
         aiSeenLines37.add(key);
         aiKnowledge.push({ s: 'Лицей 37', t: t, lt: key });
@@ -215,7 +215,7 @@
     function aiHfPushCard37(name, line) {
       const t = String(line).replace(/\s+/g, ' ').trim();
       if (t.length < 25 || t.length > 1200 || t.indexOf('\uFFFD') !== -1) return;
-      const key = t.toLowerCase();
+      const key = t.toLowerCase().replace(/ё/g, 'е');
       if (aiSeenLines37.has(key)) return;
       aiSeenLines37.add(key);
       aiKnowledge.push({ s: name, t: t, lt: key });
@@ -290,13 +290,15 @@
     }
 
     /* v3.7 Neural Engine: полный смысловой разбор всего запроса (без срабатывания по первым трём буквам) */
-    const AI_STOP_WORDS37 = ['привет', 'пока', 'спасибо', 'пожалуйста', 'подскажи', 'подскажите', 'объясни', 'объясните', 'расскажи', 'расскажите', 'хочу', 'знать', 'узнать', 'могу', 'можно', 'нужно', 'надо', 'давай', 'давайте', 'например', 'просто', 'очень', 'больше', 'меньше', 'тогда', 'когда', 'почему', 'зачем', 'какой', 'какая', 'какие', 'каково', 'чего', 'чего-то', 'тебя', 'тебе', 'мне', 'нас', 'вас', 'них', 'него', 'неё', 'себя', 'твой', 'твоя', 'моё', 'моя', 'твои', 'мои', 'это', 'эта', 'эти', 'тот', 'та', 'те', 'или', 'либо', 'быть', 'будет', 'будут', 'был', 'была', 'были', 'есть', 'значит', 'типа', 'типе', 'the', 'and', 'for', 'you', 'your', 'what', 'how', 'why', 'where', 'please', 'about', 'как', 'кто', 'что', 'такое', 'такой', 'такая', 'такие', 'где', 'куда', 'откуда', 'сколько', 'меня', 'ваш', 'ваши', 'наш', 'наши', 'можешь', 'можете', 'хочешь', 'скажи', 'плиз', 'пж', 'пжл', 'ааа', 'ффф', 'эээ', 'вот', 'тут', 'там', 'про'];
+    const AI_STOP_WORDS37 = ['привет', 'пока', 'спасибо', 'пожалуйста', 'подскажи', 'подскажите', 'объясни', 'объясните', 'расскажи', 'расскажите', 'хочу', 'знать', 'узнать', 'могу', 'можно', 'нужно', 'надо', 'давай', 'давайте', 'например', 'просто', 'очень', 'больше', 'меньше', 'тогда', 'когда', 'почему', 'зачем', 'какой', 'какая', 'какие', 'каково', 'чего', 'чего-то', 'тебя', 'тебе', 'мне', 'нас', 'вас', 'них', 'него', 'неё', 'себя', 'твой', 'твоя', 'моё', 'моя', 'твои', 'мои', 'это', 'эта', 'эти', 'тот', 'та', 'те', 'или', 'либо', 'быть', 'будет', 'будут', 'был', 'была', 'были', 'есть', 'значит', 'типа', 'типе', 'the', 'and', 'for', 'you', 'your', 'what', 'how', 'why', 'where', 'please', 'about', 'как', 'кто', 'что', 'такое', 'такой', 'такая', 'такие', 'где', 'куда', 'откуда', 'сколько', 'меня', 'ваш', 'ваши', 'наш', 'наши', 'можешь', 'можете', 'хочешь', 'скажи', 'плиз', 'пж', 'пжл', 'ааа', 'ффф', 'эээ', 'вот', 'тут', 'там', 'про', 'большое', 'огромное', 'понятно', 'конечно', 'сейчас', 'тоже', 'нормально', 'хорошо', 'отлично', 'плохо', 'супер', 'класс', 'круто'];
     function aiStem37(w) {
       if (w.length < 6) return w;
-      return w.replace(/(ами|ями|ого|его|ому|ему|ыми|ими|ать|ять|еть|ить|ыть|ешь|ишь|ует|ают|яют|ах|ях|ам|ям|ов|ев|ей|ой|ый|ий|ая|яя|ое|ее|ые|ие|ом|ем|ью|ия|ии)$/, '');
+      let s = w.replace(/(ами|ями|ого|его|ому|ему|ыми|ими|ать|ять|еть|ить|ыть|ешь|ишь|ует|ают|яют|ах|ях|ам|ям|ов|ев|ей|ой|ый|ий|ая|яя|ое|ее|ые|ие|ом|ем|ью|ия|ии)$/, '');
+      if (s.length >= 4) s = s.replace(/[аеиоуыэюя]$/, '');
+      return s.length >= 4 ? s : w;
     }
     function aiAnalyzeQuery37(query) {
-      const words = aiWords(query);
+      const words = aiWords(aiSmartText37(query));
       const seen = {};
       const keys = [];
       words.forEach(function (w) {
@@ -306,9 +308,99 @@
       });
       return keys;
     }
+
+    /* v4.8 СЛОЙ ПОНИМАНИЯ: цифры-вместо-букв, неправильная раскладка, опечатки в словах,
+       нечёткий поиск по всей базе — наставник понимает живую речь, а не только точные слова */
+    function aiSmartText37(s) {
+      const parts = String(s || '').toLowerCase().replace(/ё/g, 'е').split(/(\s+)/);
+      for (let i = 0; i < parts.length; i++) {
+        if (!parts[i] || /^\s+$/.test(parts[i])) continue;
+        if (/[a-zа-я]/.test(parts[i]) && /\d/.test(parts[i])) {
+          parts[i] = parts[i].replace(/0/g, 'о').replace(/3/g, 'з').replace(/4/g, 'ч').replace(/6/g, 'б').replace(/1/g, 'л');
+        }
+      }
+      return parts.join('');
+    }
+
+    const AI_LAT2RU37 = { q: 'й', w: 'ц', e: 'у', r: 'к', t: 'е', y: 'н', u: 'г', i: 'ш', o: 'щ', p: 'з', '[': 'х', ']': 'ъ', a: 'ф', s: 'ы', d: 'в', f: 'а', g: 'п', h: 'р', j: 'о', k: 'л', l: 'д', ';': 'ж', "'": 'э', z: 'я', x: 'ч', c: 'с', v: 'м', b: 'и', n: 'т', m: 'ь', ',': 'б', '.': 'ю' };
+    const AI_KEEP_LATIN37 = ['python', 'javascript', 'java', 'html', 'css', 'php', 'sql', 'git', 'github', 'hello', 'hi', 'help', 'code', 'game', 'url', 'http', 'https', 'www', 'cpp', 'scratch', 'telegram', 'discord', 'minecraft', 'youtube', 'steam', 'windows', 'linux', 'word', 'excel', 'powerpoint', 'excel'];
+    function aiLayoutFix37(s) {
+      const t = String(s || '');
+      if (!/[a-z]/i.test(t)) return '';
+      const parts = t.split(/(\s+)/);
+      let changed = false;
+      for (let i = 0; i < parts.length; i++) {
+        const w = parts[i];
+        if (!w || /^\s+$/.test(w) || !/[a-z]/i.test(w) || /[а-яё]/i.test(w)) continue;
+        const bare = w.toLowerCase().replace(/[^a-z]/g, '');
+        if (AI_KEEP_LATIN37.indexOf(bare) !== -1 || bare.length < 3) continue;
+        let out = '';
+        let mapped = 0;
+        for (let c2 = 0; c2 < w.length; c2++) {
+          const c = w[c2].toLowerCase();
+          if (AI_LAT2RU37[c]) { out += AI_LAT2RU37[c]; mapped++; }
+          else out += w[c2];
+        }
+        if (mapped >= 3 || mapped === w.length) { parts[i] = out; changed = true; }
+      }
+      return changed ? parts.join('') : '';
+    }
+
+    let AI_WORD_IDX37 = null;
+    const AI_FUZZY_MEMO37 = {};
+    function aiWordIndex37() {
+      if (AI_WORD_IDX37 && AI_WORD_IDX37.n === aiKnowledge.length) return AI_WORD_IDX37.map;
+      const map = {};
+      for (let i = 0; i < aiKnowledge.length; i++) {
+        const ws = (aiKnowledge[i].lt || '').match(/[a-zа-я]{4,}/g);
+        if (!ws) continue;
+        for (let j = 0; j < ws.length; j++) map[ws[j]] = 1;
+      }
+      AI_WORD_IDX37 = { n: aiKnowledge.length, map: map };
+      return map;
+    }
+
+    function aiFuzzyWord37(w) {
+      if (w.length < 5 || AI_FUZZY_MEMO37[w] !== undefined) return AI_FUZZY_MEMO37[w] || '';
+      const map = aiWordIndex37();
+      const tol = w.length >= 8 ? 2 : 1;
+      let best = '', bestD = tol + 1;
+      for (const kw in map) {
+        if (kw === w) continue;
+        if (Math.abs(kw.length - w.length) > tol) continue;
+        const d = aiRuleLev37(w, kw);
+        if (d < bestD) { bestD = d; best = kw; if (d === 0) break; }
+      }
+      const res = bestD <= tol && AI_STOP_WORDS37.indexOf(best) === -1 ? best : '';
+      AI_FUZZY_MEMO37[w] = res;
+      return res;
+    }
+
+    function aiSmartKeys37(query) {
+      const keys = aiAnalyzeQuery37(query);
+      const seen37 = {};
+      keys.forEach(function (k) { seen37[k.w] = 1; });
+      const extra = [];
+      for (let i = 0; i < keys.length && extra.length < 4; i++) {
+        const fw = aiFuzzyWord37(keys[i].w);
+        if (fw && !seen37[fw]) {
+          seen37[fw] = 1;
+          extra.push({ w: fw, stem: aiStem37(fw), weight: keys[i].weight * 0.7 });
+        }
+      }
+      for (let i = 0; i < extra.length && extra.length < 6; i++) {
+        const fw2 = aiFuzzyWord37(extra[i].w);
+        if (fw2 && !seen37[fw2]) {
+          seen37[fw2] = 1;
+          extra.push({ w: fw2, stem: aiStem37(fw2), weight: extra[i].weight * 0.8 });
+        }
+      }
+      return keys.concat(extra);
+    }
+
     let aiLastSearch37 = [];
     function aiSearchKnowledge(query, limit) {
-      const keys = aiAnalyzeQuery37(query);
+      const keys = aiSmartKeys37(query);
       const lowQuery = String(query).toLowerCase().replace(/\s+/g, ' ').trim();
       if (!keys.length) { aiLastSearch37 = []; return []; }
       const totalW = keys.reduce(function (s, k) { return s + k.weight; }, 0) || 1;
@@ -381,7 +473,7 @@
     }
     function aiRewriteParts37(query, facts) {
       if (!facts || !facts.length) return null;
-      const keys = aiAnalyzeQuery37(query);
+      const keys = aiSmartKeys37(query);
       const pool = [];
       facts.forEach(function (f, fi) {
         aiCardSentences37(f.t).forEach(function (s, si) {
@@ -700,7 +792,29 @@
       return out;
     }
 
+    const AI_MOOD_RE37 = ['устал', 'устала', 'устаю', 'грустн', 'плохо', 'болею', 'болит', 'скучно', 'тяжело', 'не выспалс', 'нет настроения', 'расстроен', 'вымотал'];
+    const AI_QWORDS37 = ['что', 'почему', 'зачем', 'где', 'когда', 'кто', 'сколько', 'чем', 'какой', 'какая', 'как работает', 'как устроен', 'как решить', 'как написать', 'как делать', 'объясни', 'расскажи', 'скажи', 'подскажи'];
+    function aiHasWord37(t, list) {
+      for (let i = 0; i < list.length; i++) {
+        if (new RegExp('(^|[^а-яa-z])' + list[i] + '($|[^а-яa-z])', 'i').test(t)) return true;
+      }
+      return false;
+    }
+    function aiMoodReply37(text) {
+      const t = aiSmartText37(text);
+      if (t.indexOf('?') !== -1) return '';
+      if (aiHasWord37(t, AI_QWORDS37)) return '';
+      let mood = false;
+      for (let i = 0; i < AI_MOOD_RE37.length; i++) {
+        if (t.indexOf(AI_MOOD_RE37[i]) !== -1) { mood = true; break; }
+      }
+      if (!mood) return '';
+      return aiTrySmallTalk37(t, true);
+    }
+
     async function aiAnswer(text) {
+      const origQ37 = text;
+      try { const fx37 = aiLayoutFix37(text); if (fx37) text = fx37; } catch (eFx37) {}
       const cmd37 = aiTryCommand37(text);
       if (cmd37) return cmd37;
       const calc37 = aiTryCalculator37(text);
@@ -734,7 +848,7 @@
       const kbQuery37 = (aiLastTopic37 && /^(продолжай|дальше|ещё|еще|подробнее|распиши|побольше|сделай таблицу|сравни|сделай файл|дай файлом)/i.test(String(text).trim())) ? aiLastTopic37 : text;
       await aiEnsureKb37(kbQuery37);
       const local = aiSearchKnowledge(text, 3);
-      const schoolQ37 = /лицей/i.test(text);
+      const schoolQ37 = /лице/i.test(text);
       const best37 = aiLastSearch37.length && aiLastSearch37[0] ? aiLastSearch37[0].coverage : 0;
       const composedLocal37 = aiComposeAnswer(text, local);
       const composeLocal37 = function () {
@@ -745,6 +859,8 @@
         return composedLocal37;
       };
       if (composedLocal37 && (schoolQ37 || best37 >= 0.5)) return composeLocal37();
+      const mood37 = aiMoodReply37(text);
+      if (mood37) { aiLastAnswer37 = mood37; aiLastFacts37 = []; return mood37; }
       if (typeof fetch === 'function') {
         const wiki37 = await aiWikiAnswer37(text);
         if (wiki37) {
@@ -777,6 +893,8 @@
         }
       }
       if (composedLocal37 && best37 >= 0.3) return composeLocal37();
+      const lateTalk37 = aiTrySmallTalk37(origQ37, true);
+      if (lateTalk37) { aiLastAnswer37 = lateTalk37; return lateTalk37; }
       return aiPick(AI_DUNNO);
     }
 
@@ -951,7 +1069,7 @@
     }
 
     function aiRuleNorm37(s) {
-      return String(s).toLowerCase().replace(/ё/g, 'е').replace(/0/g, 'о');
+      return String(s).toLowerCase().replace(/ё/g, 'е').replace(/0/g, 'о').replace(/3/g, 'з').replace(/4/g, 'ч').replace(/6/g, 'б');
     }
 
     function aiRuleHits37(rule, lowText) {
@@ -1041,6 +1159,7 @@
     }
 
     function aiRuleLev37(a, b) {
+      if (a === b) return 0;
       if (Math.abs(a.length - b.length) > 3) return 99;
       const m = a.length, n = b.length;
       const d = [];
@@ -1048,7 +1167,10 @@
       for (let j = 0; j <= n; j++) { d[0][j] = j; }
       for (let i = 1; i <= m; i++) {
         for (let j = 1; j <= n; j++) {
-          d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+          const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+          let v = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + cost);
+          if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) v = Math.min(v, d[i - 2][j - 2] + 1);
+          d[i][j] = v;
         }
       }
       return d[m][n];
@@ -1056,7 +1178,10 @@
 
     function aiRuleFuzzy37(lowText) {
       const words37 = lowText.split(/\s+/).filter(Boolean);
-      if (words37.length > 4 || /[?]|http|\d\d/i.test(lowText)) return null;
+      if (words37.length > 4 || /[?]|http|\d\d/i.test(lowText)) {
+        if (words37.length <= 8) return aiRuleWordHit37(lowText);
+        return null;
+      }
       const clean37 = aiRuleNorm37(lowText).replace(/[^а-яa-z]/g, '');
       if (clean37.length < 3 || clean37.length > 30) return null;
       for (let i = 0; i < aiRules37.length; i++) {
@@ -1068,14 +1193,69 @@
           if (aiRuleLev37(clean37, key37) <= (key37.length >= 8 ? 2 : 1)) return r;
         }
       }
+      return aiRuleWordHit37(lowText);
+    }
+
+    function aiRuleWordHit37(lowText) {
+      const words37 = lowText.split(/[^а-яa-z0-9]+/).filter(Boolean);
+      for (let i = 0; i < aiRules37.length; i++) {
+        const r = aiRules37[i];
+        if (r.action) continue;
+        for (let j = 0; j < r.match.length; j++) {
+          const key37 = aiRuleNorm37(r.match[j]);
+          const keyParts = key37.split(/\s+/).filter(function (p) { return p.length >= 5; });
+          for (let w = 0; w < words37.length; w++) {
+            const ww = aiRuleNorm37(words37[w]);
+            if (ww.length < 5) continue;
+            if (aiRuleLev37(ww, key37.replace(/[^а-яa-z]/g, '')) <= (key37.replace(/[^а-яa-z]/g, '').length >= 8 ? 2 : 1)) return r;
+            for (let p = 0; p < keyParts.length; p++) {
+              if (aiRuleLev37(ww, keyParts[p]) <= (keyParts[p].length >= 8 ? 2 : 1)) return r;
+            }
+          }
+        }
+      }
       return null;
     }
 
-    function aiTrySmallTalk37(text) {
-      const low37 = String(text).toLowerCase();
+    function aiCollapse37(s) {
+      return String(s).replace(/(.)\1+/g, '$1');
+    }
+
+    function aiRuleWordMentioned37(lowText) {
+      const norm37 = aiCollapse37(aiSmartText37(lowText).replace(/\s+/g, ' '));
+      for (let i = 0; i < aiRules37.length; i++) {
+        if (aiRules37[i].action) continue;
+        for (let j = 0; j < aiRules37[i].match.length; j++) {
+          const k = aiCollapse37(aiRuleNorm37(aiRules37[i].match[j]));
+          if (norm37.indexOf(k) !== -1 || k.indexOf(norm37) !== -1) return true;
+        }
+      }
+      return false;
+    }
+
+    function aiPureSmallTalk37(lowText, rule) {
+      let rest = ' ' + aiSmartText37(lowText) + ' ';
+      for (let j = 0; j < rule.match.length; j++) {
+        rest = rest.split(rule.match[j]).join(' ');
+      }
+      const words37 = aiWords(rest);
+      for (let i = 0; i < words37.length; i++) {
+        const w = words37[i];
+        if (w.length < 5) continue;
+        if (AI_STOP_WORDS37.indexOf(w) !== -1) continue;
+        if (aiRuleWordMentioned37(w)) continue;
+        return false;
+      }
+      return true;
+    }
+
+    function aiTrySmallTalk37(text, force) {
+      const low37 = aiSmartText37(String(text));
       let rule = aiRulesFind37(low37, false);
+      if (rule && !force && !aiPureSmallTalk37(low37, rule)) rule = null;
       if (!rule) rule = aiRuleFuzzy37(low37);
       if (!rule || !rule.say.length) return '';
+      if (!force && !aiPureSmallTalk37(low37, rule)) return '';
       return aiRuleFill37(aiPick(rule.say));
     }
 
