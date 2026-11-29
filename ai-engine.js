@@ -373,7 +373,16 @@
           if (lines.length >= 3) { lines.forEach(function (l37) { aiHfIndexLine37(name, l37); }); return; }
         } catch (eJs37) { /* не JSON — обычный текст */ }
       }
-      src.split(/\n+/).forEach(function (l37) { aiHfIndexLine37(name, l37); });
+      const isCsv37 = /\.csv$/i.test(name);
+      const merged = [];
+      src.split('\n').forEach(function (l37) {
+        const t = String(l37 || '').replace(/\r/g, '').trim();
+        if (!t) { merged.push(''); return; }
+        const prev = merged.length ? merged[merged.length - 1] : '';
+        if (isCsv37 || /^\[/.test(t) || !prev) { merged.push(t); return; }
+        merged[merged.length - 1] = prev + ' ' + t;
+      });
+      merged.forEach(function (l37) { aiHfIndexLine37(name, l37); });
     }
     async function aiHfLoad37() {
       if (typeof fetch !== 'function') return;
