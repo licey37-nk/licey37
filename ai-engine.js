@@ -1,5 +1,5 @@
 /* ============================================================
-   ai-engine.js — МОЗГ «ИИ-Наставника 37» (v4.9 Persona Engine + Hugging Face + мини-справка + Википедия + стриминг)
+   ai-engine.js — МОЗГ «ИИ-Наставника 37» (v5.0: Persona Engine + умная память 50 000+ символов с LZW-сжатием + меню «⋮» и «Мои чаты» + заявки на лимит через Супер-Админку + фото/OCR (Tesseract) + голосовой ввод и озвучка + генератор чисел + Код-доктор + песочница)
    МБОУ «Лицей №37» г. Нижнекамска
    Вынесено из index.html. Подключается одной строкой:
    <script src="ai-engine.js"></script>
@@ -660,7 +660,7 @@
 
     function aiRememberUser(text) {
       aiChat.push({ who: 'user', t: text, ts: Date.now() });
-      if (aiChat.length > 20) aiChat = aiChat.slice(-20);
+      aiEnforceMemory37();
       aiUserMsgCount++;
       let facts = [];
       try { facts = JSON.parse(localStorage.getItem('lp37_ai_medical_facts') || '[]'); } catch (e) { facts = []; }
@@ -708,7 +708,7 @@
 
     function aiPushMsg(who, text, cls) {
       aiChat.push({ who: who, t: text, ts: Date.now(), cls: cls || '' });
-      if (aiChat.length > 22) aiChat = aiChat.slice(-22);
+      aiEnforceMemory37();
       renderAiMsgs();
     }
 
@@ -855,6 +855,8 @@
       if (cmd37) return cmd37;
       const calc37 = aiTryCalculator37(text);
       if (calc37) { aiLastAnswer37 = calc37; aiLastFacts37 = []; return calc37; }
+      const seq37 = aiTrySequence37(text);
+      if (seq37) { aiLastAnswer37 = seq37; aiLastFacts37 = []; return seq37; }
       const talk37 = aiTrySmallTalk37(text);
       if (talk37) { aiLastAnswer37 = talk37; aiLastFacts37 = []; return talk37; }
       if (/викторин/i.test(text)) {
@@ -1615,6 +1617,7 @@
     function aiMdRender37(raw) {
       try {
         let text = String(raw == null ? '' : raw);
+        text = text.replace(/⟦SEQFILE:[^⟧]*⟧/g, '');
         aiCsvStore37.length = 0;
         aiFileStore37.length = 0;
         text = text.replace(/```file:([^\n]+)\n?([\s\S]*?)```/g, function (_, name, content) {
@@ -1796,7 +1799,7 @@
             : (m.mode === 'solve' ? '<span class="ai-mode-badge solve">🧮 Решатель</span>'
               : '<span class="ai-mode-badge">💬 Диалог</span>');
         }
-        return '<div class="ai-meta">' + badge + '<span class="ai-time">' + localClock(m.ts) + '</span></div>';
+        return '<div class="ai-meta">' + badge + (m.comp ? '<span class="ai-mode-badge comp" title="Старое сообщение сжато для экономии памяти">✂️ выжимка</span>' : '') + '<span class="ai-time">' + localClock(m.ts) + '</span></div>';
       } catch (eMm37) { return ''; }
     }
 
@@ -1816,7 +1819,18 @@
 
     function aiActions37(m, isLast) {
       try {
-        return '';
+        if (!m || m.who !== 'bot' || !m.t) return '';
+        let html = '<div class="ai-acts">';
+        html += '<button class="ai-act-btn" data-ai-speak="' + String(m.ts) + '" title="Озвучить ответ">🔊</button>';
+        const seqM37 = String(m.t).match(/⟦SEQFILE:([^⟧]*)⟧/);
+        if (seqM37) html += '<button class="ai-act-btn" data-ai-seqfile="' + esc(seqM37[1]) + '" title="Скачать полный список чисел">📥 Скачать полный список (.txt)</button>';
+        const hasCode37 = /```[\s\S]*?```/.test(String(m.t));
+        if (hasCode37) {
+          html += '<button class="ai-act-btn" data-ai-sandbox="' + String(m.ts) + '" title="Открыть код в Код-песочнице">▶ В песочницу</button>';
+          html += '<button class="ai-act-btn" data-ai-doctor="' + String(m.ts) + '" title="Проверить код на ошибки">🩺 Код-доктор</button>';
+        }
+        html += '</div>';
+        return html;
       } catch (eAc37) { return ''; }
     }
 
@@ -1865,7 +1879,9 @@
         let html = '';
         if (m.ts - lastTs > 30 * 60 * 1000) html += '<div class="ai-msg-sep">' + localClock(m.ts) + '</div>';
         lastTs = m.ts;
-        if (m.who === 'user') {
+        if (m.who === 'sys') {
+          html += '<div class="ai-msg sys">' + aiMdRender37(m.t) + '</div>';
+        } else if (m.who === 'user') {
           html += '<div class="ai-msg user">' + esc(m.t) +
             (i === lastUserIdx ? '<button class="ai-retry-btn" data-ai-retry="' + esc(m.t) + '">↻ Повторить</button>' : '') +
             '</div>';
@@ -1903,7 +1919,7 @@
         const iv = setInterval(function () {
           try {
             if (aiStopGen37) pos = full.length;
-            pos = Math.min(full.length, pos + 5);
+            pos = Math.min(full.length, pos + 20);
             if (target) target.innerHTML = aiMdRender37(full.slice(0, pos));
             if (pos >= full.length) {
               clearInterval(iv);
@@ -2043,7 +2059,7 @@
       aiUserScrolled37 = false;
       aiGreeted = true;
       aiChat.push({ who: 'user', t: text, ts: Date.now() });
-      if (aiChat.length > 22) aiChat = aiChat.slice(-22);
+      aiEnforceMemory37();
       try { aiRememberUser(text); } catch (eRm37) {}
       aiBusy = true;
       aiStopGen37 = false;
@@ -2065,7 +2081,7 @@
           const nav = aiNav37(text);
           const msg = { who: 'bot', t: nav + answer, ts: Date.now(), mode: aiMode37(text), rating: 0 };
           aiChat.push(msg);
-          if (aiChat.length > 22) aiChat = aiChat.slice(-22);
+          aiEnforceMemory37();
           await aiType37(msg);
           try { completionFeedback37(); } catch (eCf237) {}
         }
@@ -2075,6 +2091,7 @@
         try { renderAiMsgs(); } catch (eRn337) {}
       } finally {
         aiBusy = false;
+        try { aiSessionSave37(); } catch (eSv37) {}
       }
     }
     const aiSendBase37 = aiSend;
@@ -2097,7 +2114,7 @@
           if (u) hello += ' Я вижу, ты из ' + classIdOf(u.grade, u.letter) + ' класса — здорово!';
           hello += ' Я — ИИ-Наставник Лицея №37 🤖 Могу рассказать о школе, Нижнекамске и Татарстане, помочь с Python, физикой и математикой, найти информацию в интернете и сгенерировать викторину. Спроси что-нибудь! 😊';
           aiChat.push({ who: 'bot', t: hello, ts: Date.now(), mode: 'dialog', rating: 0 });
-          if (aiChat.length > 22) aiChat = aiChat.slice(-22);
+          aiEnforceMemory37();
         }
         restoreAiState37();
         renderAiMsgs();
@@ -2165,6 +2182,18 @@
                 if (m) { m.rating = m.rating === dir ? 0 : dir; renderAiMsgs(); }
                 return;
               }
+              const speakBtn = e.target.closest('[data-ai-speak]');
+              if (speakBtn) { aiSpeakToggle37(speakBtn.getAttribute('data-ai-speak'), speakBtn); return; }
+              const seqBtn = e.target.closest('[data-ai-seqfile]');
+              if (seqBtn) {
+                const pv37 = String(seqBtn.getAttribute('data-ai-seqfile')).split(':');
+                aiSeqDownload37(parseInt(pv37[0], 10) || 1, parseInt(pv37[1], 10) || 1);
+                return;
+              }
+              const sandBtn = e.target.closest('[data-ai-sandbox]');
+              if (sandBtn) { aiLaunchSandbox37(sandBtn.getAttribute('data-ai-sandbox')); return; }
+              const docBtn = e.target.closest('[data-ai-doctor]');
+              if (docBtn) { aiCodeDoctor37(docBtn.getAttribute('data-ai-doctor')); return; }
               const quickBtn = e.target.closest('[data-ai-quick]');
               if (quickBtn) {
                 const kind = quickBtn.getAttribute('data-ai-quick');
@@ -2285,6 +2314,743 @@
       } catch (errAI37) { try { console.error('Инициализация модуля:', errAI37); } catch (eI37) {} }
     })();
 
+
+    /* ============================================================
+       V5.0: память по символьному лимиту + LZW, меню «⋮», мои чаты,
+       заявки на лимит (Supabase), генератор чисел, фото/OCR, голос,
+       озвучка, Код-доктор и песочница.
+       ============================================================ */
+    const AI_LIMIT_DEFAULT37 = 50000;
+    const AI_SESSIONS_KEY37 = 'l37_ai_chats37';
+    let aiSessionId37 = 's' + Date.now().toString(36);
+
+    function aiLimitGet37() {
+      try {
+        const u = getCurrentUser();
+        const key = 'l37_ai_limit_' + (u && u.login ? String(u.login).toLowerCase() : 'guest');
+        const n = Number(localStorage.getItem(key));
+        if (isFinite(n) && n >= AI_LIMIT_DEFAULT37) return Math.floor(n);
+      } catch (eLg37) {}
+      return AI_LIMIT_DEFAULT37;
+    }
+    function aiLimitSet37(n) {
+      try {
+        const u = getCurrentUser();
+        const key = 'l37_ai_limit_' + (u && u.login ? String(u.login).toLowerCase() : 'guest');
+        const num = Math.max(AI_LIMIT_DEFAULT37, Math.floor(Number(n) || 0));
+        localStorage.setItem(key, String(num));
+        return num;
+      } catch (eLs37) { return AI_LIMIT_DEFAULT37; }
+    }
+
+    function aiChatChars37() {
+      let sum = 0;
+      for (let i = 0; i < aiChat.length; i++) sum += String(aiChat[i] && aiChat[i].t || '').length;
+      return sum;
+    }
+    const AI_FILLERS37 = ['в общем', 'на самом деле', 'как бы', 'собственно', 'буквально', 'кажется', 'в принципе', 'Стоит отметить, что', 'Следует отметить, что', 'Надо сказать, что', 'Нужно сказать, что', 'Хотелось бы отметить, что'];
+    function aiCompressText37(t) {
+      try {
+        let s = String(t || '');
+        if (!s) return s;
+        s = s.replace(/```[^\n]*\n([\s\S]*?)```/g, function (_, body37) { return ' ⟨код ' + body37.length + ' симв⟩ '; });
+        s = s.replace(/```([\s\S]*?)```/g, function (_, body37) { return ' ⟨код ' + body37.length + ' симв⟩ '; });
+        s = s.replace(/https?:\/\/\S+/g, ' ⟨ссылка⟩ ');
+        s = s.replace(/(^|\n)\s*(привет|здравствуй|здравствуйте|добрый день|доброе утро|добрый вечер|hi|hello)[^\n]*/gi, '$1');
+        s = s.replace(/⟦SEQFILE:[^⟧]*⟧/g, '');
+        for (let i = 0; i < AI_FILLERS37.length; i++) {
+          const w37 = AI_FILLERS37[i];
+          const re37 = new RegExp('(^|[^а-яёa-z])' + w37.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?=[^а-яёa-z]|$)', 'gi');
+          s = s.replace(re37, '$1');
+        }
+        s = s.replace(/[ \t]+/g, ' ');
+        s = s.replace(/\s+\n/g, '\n').replace(/\n{3,}/g, '\n\n');
+        const paras = s.split('\n');
+        const seen37 = {};
+        const kept37 = [];
+        for (let i = 0; i < paras.length; i++) {
+          const p37 = paras[i].trim();
+          if (p37.length > 20) {
+            const k37 = p37.toLowerCase();
+            if (seen37[k37]) continue;
+            seen37[k37] = 1;
+          }
+          kept37.push(paras[i]);
+        }
+        s = kept37.join('\n').trim();
+        if (s.length > 600) s = s.slice(0, 597) + '…';
+        return s;
+      } catch (eCm37) { return String(t || ''); }
+    }
+    function aiEnforceMemory37() {
+      try {
+        const limit37 = aiLimitGet37();
+        let guard37 = 0;
+        while (aiChatChars37() > limit37 && aiChat.length > 2 && guard37 < 3000) {
+          guard37++;
+          let idx37 = -1;
+          for (let i = 0; i < aiChat.length; i++) {
+            if (aiChat[i].who !== 'sys' && !aiChat[i].comp) { idx37 = i; break; }
+          }
+          if (idx37 === -1) { aiChat.shift(); continue; }
+          const src37 = String(aiChat[idx37].t || '');
+          const comp37 = aiCompressText37(src37);
+          if (comp37 && comp37.length < src37.length) {
+            aiChat[idx37] = { who: aiChat[idx37].who, t: comp37, ts: aiChat[idx37].ts, mode: aiChat[idx37].mode, rating: aiChat[idx37].rating || 0, comp: 1 };
+          } else {
+            aiChat.shift();
+          }
+        }
+      } catch (eEm37) {}
+    }
+
+    function aiNextCode37(code) {
+      code++;
+      while (code >= 55296 && code <= 57343) code++;
+      return code;
+    }
+    function lzwCompress37(raw) {
+      try {
+        const s = String(raw || '');
+        if (s.length < 800) return '\u0000' + s;
+        const bin37 = unescape(encodeURIComponent(s));
+        const dict37 = {};
+        let code37 = 256;
+        let out37 = '';
+        let w37 = bin37.charAt(0);
+        for (let i = 1; i < bin37.length; i++) {
+          const c37 = bin37.charAt(i);
+          const wc37 = w37 + c37;
+          if (dict37[wc37] !== undefined) { w37 = wc37; continue; }
+          out37 += String.fromCharCode(w37.length > 1 ? dict37[w37] : w37.charCodeAt(0));
+          if (code37 <= 65535) { dict37[wc37] = code37; code37 = aiNextCode37(code37); }
+          w37 = c37;
+        }
+        out37 += String.fromCharCode(w37.length > 1 ? dict37[w37] : w37.charCodeAt(0));
+        return '\u0001' + out37;
+      } catch (eLz37) { return '\u0000' + String(raw || ''); }
+    }
+    function lzwDecompress37(stored) {
+      try {
+        const s = String(stored || '');
+        if (s.charAt(0) === '\u0000') return s.slice(1);
+        if (s.charAt(0) !== '\u0001') return s;
+        const body37 = s.slice(1);
+        if (!body37) return '';
+        const dict37 = [];
+        for (let i = 0; i < 256; i++) dict37[i] = String.fromCharCode(i);
+        let code37 = 256;
+        let prev37 = String.fromCharCode(body37.charCodeAt(0));
+        let out37 = prev37;
+        for (let i = 1; i < body37.length; i++) {
+          const k37 = body37.charCodeAt(i);
+          let entry37;
+          if (k37 < 256) entry37 = String.fromCharCode(k37);
+          else if (k37 < code37 && dict37[k37] !== undefined) entry37 = dict37[k37];
+          else if (k37 === code37) entry37 = prev37 + prev37.charAt(0);
+          else return '';
+          out37 += entry37;
+          if (code37 <= 65535) { dict37[code37] = prev37 + entry37.charAt(0); code37 = aiNextCode37(code37); }
+          prev37 = entry37;
+        }
+        try { return decodeURIComponent(escape(out37)); } catch (eU37) { return ''; }
+      } catch (eLd37) { return String(stored || ''); }
+    }
+
+    function aiLoadSessions37() {
+      try {
+        const parsed = JSON.parse(localStorage.getItem(AI_SESSIONS_KEY37) || '[]');
+        if (!Array.isArray(parsed)) return [];
+        return parsed.map(function (s37) {
+          if (s37 && s37.enc) {
+            try { s37.msgs = JSON.parse(lzwDecompress37(s37.enc)); } catch (eD37) { s37.msgs = []; }
+          }
+          if (!Array.isArray(s37.msgs)) s37.msgs = [];
+          return s37;
+        });
+      } catch (eLs37) { return []; }
+    }
+    function aiSaveSessions37(list) {
+      try {
+        const slim = (list || []).slice(-30).map(function (s37) {
+          return { id: s37.id, title: s37.title, ts: s37.ts, enc: s37.enc || lzwCompress37(JSON.stringify(s37.msgs || [])) };
+        });
+        localStorage.setItem(AI_SESSIONS_KEY37, JSON.stringify(slim));
+      } catch (eSs37) {}
+    }
+    function aiSessionTitle37() {
+      try {
+        for (let i = 0; i < aiChat.length; i++) {
+          if (aiChat[i].who === 'user' && aiChat[i].t) {
+            const t37 = String(aiChat[i].t).replace(/\s+/g, ' ').trim();
+            if (t37) return t37.length > 60 ? t37.slice(0, 57) + '…' : t37;
+          }
+        }
+      } catch (e37) {}
+      return 'Новый диалог';
+    }
+    function aiSessionSave37() {
+      try {
+        if (!aiChat.length) return;
+        const list37 = aiLoadSessions37();
+        const enc37 = lzwCompress37(JSON.stringify(aiChat));
+        let found37 = null;
+        for (let i = 0; i < list37.length; i++) { if (list37[i].id === aiSessionId37) { found37 = list37[i]; break; } }
+        if (found37) { found37.title = aiSessionTitle37(); found37.ts = Date.now(); found37.enc = enc37; }
+        else list37.push({ id: aiSessionId37, title: aiSessionTitle37(), ts: Date.now(), enc: enc37 });
+        aiSaveSessions37(list37);
+      } catch (eSv37) {}
+    }
+    function aiChatNew37() {
+      try {
+        aiSessionSave37();
+        aiChat = [];
+        aiSessionId37 = 's' + Date.now().toString(36);
+        aiUserMsgCount = 0;
+        closeAiPanels37();
+        renderAiMsgs();
+        if (typeof toast === 'function') toast('✨ Новый чат открыт. Прошлый диалог сохранён в «Мои чаты».', 'success');
+      } catch (eCn37) {}
+    }
+    function aiSessionOpen37(id) {
+      try {
+        const list37 = aiLoadSessions37();
+        let s37 = null;
+        for (let i = 0; i < list37.length; i++) { if (list37[i].id === id) { s37 = list37[i]; break; } }
+        if (!s37) return;
+        aiSessionSave37();
+        aiChat = (s37.msgs || []).map(function (m37) {
+          return { who: m37.who, t: m37.t, ts: m37.ts || Date.now(), mode: m37.mode, rating: m37.rating || 0, comp: m37.comp };
+        });
+        aiSessionId37 = id;
+        closeAiPanels37();
+        renderAiMsgs();
+        if (typeof toast === 'function') toast('💬 Диалог открыт.', 'success');
+      } catch (eO37) {}
+    }
+    function aiSessionDelete37(id) {
+      try {
+        aiSaveSessions37(aiLoadSessions37().filter(function (x37) { return x37.id !== id; }));
+        aiOpenChatsPanel37();
+      } catch (eD37) {}
+    }
+
+    function aiSysMsg37(text) {
+      try {
+        aiChat.push({ who: 'sys', t: String(text || ''), ts: Date.now() });
+        aiEnforceMemory37();
+        renderAiMsgs();
+      } catch (eSy37) {}
+    }
+
+    function aiInjectStyle37() {
+      try {
+        if (document.getElementById('ai-v50-style')) return;
+        const st37 = document.createElement('style');
+        st37.id = 'ai-v50-style';
+        st37.textContent =
+          '.ai-head{white-space:nowrap}' +
+          '.ai-head .ai-head-info{min-width:0;overflow:hidden;text-overflow:ellipsis}' +
+          '.ai-head .ai-head-info .ai-head-status{display:none}' +
+          '.ai-badge37{display:none}' +
+          '.ai-menu-pop{position:absolute;top:56px;right:12px;z-index:30;background:#fff;border:1px solid #e2e8f0;border-radius:14px;box-shadow:0 18px 44px rgba(15,23,42,.22);padding:6px;display:flex;flex-direction:column;min-width:220px}' +
+          '.ai-menu-pop button{background:none;border:none;text-align:left;padding:10px 14px;border-radius:10px;font-size:.95rem;cursor:pointer;white-space:nowrap;color:#0f172a}' +
+          '.ai-menu-pop button:hover{background:#eff6ff}' +
+          '.ai-panel{position:absolute;inset:0;z-index:25;background:var(--bg,#fff);display:flex;flex-direction:column;overflow:hidden}' +
+          '.ai-panel-head{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;background:linear-gradient(135deg,#1d4ed8,#059669);color:#fff;flex-shrink:0}' +
+          '.ai-panel-head button{background:rgba(255,255,255,.16);border:none;color:#fff;border-radius:8px;padding:4px 10px;cursor:pointer}' +
+          '.ai-panel-body{padding:14px 16px;overflow-y:auto;flex:1;display:flex;flex-direction:column;gap:10px}' +
+          '.ai-panel-empty{color:#64748b;font-size:.9rem}' +
+          '.ai-panel-hint{color:#475569;font-size:.85rem;margin:0}' +
+          '.ai-chat-item{display:flex;align-items:center;gap:8px;border:1px solid #e2e8f0;border-radius:12px;padding:10px 12px}' +
+          '.ai-chat-info{flex:1;min-width:0;cursor:pointer;display:flex;flex-direction:column;gap:2px}' +
+          '.ai-chat-info b{font-size:.93rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
+          '.ai-chat-info span{color:#64748b;font-size:.8rem}' +
+          '.ai-chat-del{background:none;border:none;cursor:pointer;font-size:1rem;flex-shrink:0}' +
+          '.ai-limit-chips{display:flex;flex-wrap:wrap;gap:8px}' +
+          '.ai-limit-chips button{border:1px solid #cbd5e1;background:#f8fafc;border-radius:999px;padding:6px 12px;cursor:pointer;font-size:.85rem}' +
+          '.ai-limit-chips button.on{background:#1d4ed8;color:#fff;border-color:#1d4ed8}' +
+          '#ai-limit-desired,#ai-limit-reason{width:100%;border:1px solid #cbd5e1;border-radius:10px;padding:9px 11px;font:inherit;box-sizing:border-box}' +
+          '.ai-limit-send{background:#1d4ed8;color:#fff;border:none;border-radius:12px;padding:11px 14px;font-weight:700;cursor:pointer}' +
+          '.ai-limit-send:hover{background:#1e40af}' +
+          '.ai-msg.sys{margin:6px auto 0;max-width:92%;background:#ecfdf5;border:1px solid #a7f3d0;color:#065f46;border-radius:14px;padding:10px 14px;font-size:.9rem;white-space:pre-wrap}' +
+          '.ai-acts{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}' +
+          '.ai-act-btn{background:#f1f5f9;border:1px solid #e2e8f0;border-radius:999px;padding:4px 10px;font-size:.8rem;cursor:pointer;color:#0f172a}' +
+          '.ai-act-btn:hover{background:#e0e7ff}' +
+          '.ai-side-btn.on{background:#ef4444;color:#fff}' +
+          '.ai-mode-badge.comp{background:#fef3c7;color:#92400e}';
+        document.head.appendChild(st37);
+      } catch (eIs37) {}
+    }
+
+    function closeAiPanels37() {
+      try {
+        const ids37 = ['ai-menu-pop', 'ai-chats-panel', 'ai-limit-panel'];
+        for (let i = 0; i < ids37.length; i++) {
+          const el37 = document.getElementById(ids37[i]);
+          if (el37 && typeof el37.remove === 'function') el37.remove();
+        }
+      } catch (eCp37) {}
+    }
+    function aiMenuToggle37() {
+      try {
+        const win37 = document.getElementById('ai-window');
+        if (!win37) return;
+        const old37 = document.getElementById('ai-menu-pop');
+        if (old37) { old37.remove(); return; }
+        closeAiPanels37();
+        const pop37 = document.createElement('div');
+        pop37.id = 'ai-menu-pop';
+        pop37.className = 'ai-menu-pop';
+        pop37.innerHTML =
+          '<button data-ai-menu="new">✨ Новый чат</button>' +
+          '<button data-ai-menu="chats">💬 Мои чаты</button>' +
+          '<button data-ai-menu="limit">🚀 Увеличить лимит</button>';
+        win37.appendChild(pop37);
+      } catch (eMt37) {}
+    }
+    function aiOpenChatsPanel37() {
+      try {
+        const win37 = document.getElementById('ai-window');
+        if (!win37) return;
+        closeAiPanels37();
+        const list37 = aiLoadSessions37().slice().reverse();
+        let rows37 = '';
+        if (!list37.length) rows37 = '<div class="ai-panel-empty">Пока нет сохранённых диалогов. Нажми «✨ Новый чат» — текущая переписка сохранится автоматически.</div>';
+        list37.forEach(function (s37) {
+          const d37 = new Date(s37.ts || Date.now());
+          rows37 += '<div class="ai-chat-item">' +
+            '<div class="ai-chat-info" data-ai-open-chat="' + esc(s37.id) + '"><b>' + esc(s37.title || 'Диалог') + '</b>' +
+            '<span>' + d37.toLocaleDateString('ru-RU') + ' ' + d37.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }) + '</span></div>' +
+            '<button class="ai-chat-del" data-ai-del-chat="' + esc(s37.id) + '" title="Удалить диалог">🗑</button></div>';
+        });
+        const panel37 = document.createElement('div');
+        panel37.id = 'ai-chats-panel';
+        panel37.className = 'ai-panel';
+        panel37.innerHTML = '<div class="ai-panel-head"><b>💬 Мои чаты</b><button class="ai-panel-close" title="Закрыть">✕</button></div><div class="ai-panel-body">' + rows37 + '</div>';
+        win37.appendChild(panel37);
+      } catch (eOc37) {}
+    }
+    function aiOpenLimitPanel37() {
+      try {
+        const win37 = document.getElementById('ai-window');
+        if (!win37) return;
+        closeAiPanels37();
+        const cur37 = aiLimitGet37();
+        const panel37 = document.createElement('div');
+        panel37.id = 'ai-limit-panel';
+        panel37.className = 'ai-panel';
+        panel37.innerHTML =
+          '<div class="ai-panel-head"><b>🚀 Увеличить лимит</b><button class="ai-panel-close" title="Закрыть">✕</button></div>' +
+          '<div class="ai-panel-body">' +
+          '<p>Текущий лимит памяти чата: <b>' + cur37.toLocaleString('ru-RU') + ' символов</b></p>' +
+          '<p class="ai-panel-hint">Выбери желаемый лимит или введи своё число:</p>' +
+          '<div class="ai-limit-chips">' +
+          '<button data-ai-limit-chip="100000">100 000</button>' +
+          '<button data-ai-limit-chip="150000">150 000</button>' +
+          '<button data-ai-limit-chip="250000">250 000</button>' +
+          '<button data-ai-limit-chip="custom">Своё число…</button>' +
+          '</div>' +
+          '<input type="number" id="ai-limit-desired" min="50000" step="10000" placeholder="Желаемый лимит, символов">' +
+          '<textarea id="ai-limit-reason" rows="3" maxlength="500" placeholder="Для чего нужно увеличение лимита?"></textarea>' +
+          '<button id="ai-limit-send" class="ai-limit-send">📨 Отправить заявку админу</button>' +
+          '</div>';
+        win37.appendChild(panel37);
+      } catch (eOl37) {}
+    }
+
+    function aiLimitReqSend37() {
+      try {
+        const desEl37 = document.getElementById('ai-limit-desired');
+        const reaEl37 = document.getElementById('ai-limit-reason');
+        const desired37 = Math.floor(Number(desEl37 && desEl37.value) || 0);
+        const reason37 = String(reaEl37 && reaEl37.value || '').trim();
+        if (!desired37 || desired37 <= aiLimitGet37()) {
+          if (typeof toast === 'function') toast('🚀 Укажи число больше текущего лимита.', 'info');
+          return;
+        }
+        if (reason37.length < 5) {
+          if (typeof toast === 'function') toast('✍️ Расскажи, для чего нужно увеличение — так админ быстрее одобрит заявку.', 'info');
+          return;
+        }
+        const u37 = getCurrentUser() || {};
+        const req37 = { id: 'lr' + Date.now(), login: u37.login || 'guest', name: u37.name || 'Ученик', grade: u37.grade || '', letter: u37.letter || '', cur: aiLimitGet37(), desired: Math.min(desired37, 2000000), reason: reason37, ts: Date.now(), status: 'pending' };
+        const done37 = function (list37) {
+          try {
+            const arr37 = Array.isArray(list37) ? list37 : [];
+            arr37.push(req37);
+            if (typeof dbSave === 'function') dbSave('ai_limit_requests37', arr37);
+            else localStorage.setItem('lp37_ai_limit_requests37', JSON.stringify(arr37));
+          } catch (eS37) {}
+          closeAiPanels37();
+          aiSysMsg37('📨 Заявка отправлена админу!\nТекущий лимит: ' + req37.cur.toLocaleString('ru-RU') + ' → желаемый: ' + req37.desired.toLocaleString('ru-RU') + ' символов.\nКак только админ рассмотрит заявку, уведомление появится прямо здесь. 🙌');
+        };
+        if (typeof pullKey === 'function') {
+          pullKey('ai_limit_requests37').then(done37).catch(function () { done37([]); });
+        } else done37([]);
+      } catch (eLr37) {}
+    }
+    function aiLimitWatch37() {
+      try {
+        const u37 = getCurrentUser();
+        if (!u37 || !u37.login || typeof pullKey !== 'function') return;
+        const login37 = String(u37.login).toLowerCase();
+        pullKey('ai_limit_notes37').then(function (notes37) {
+          try {
+            if (!notes37 || typeof notes37 !== 'object') return;
+            const mine37 = notes37[login37];
+            if (!Array.isArray(mine37)) return;
+            let seen37 = {};
+            try { seen37 = JSON.parse(localStorage.getItem('l37_ai_notes_seen37') || '{}'); } catch (e37) { seen37 = {}; }
+            const mySeen37 = Array.isArray(seen37[login37]) ? seen37[login37] : [];
+            for (let i = 0; i < mine37.length; i++) {
+              const n37 = mine37[i];
+              if (!n37 || !n37.id || mySeen37.indexOf(n37.id) !== -1) continue;
+              mySeen37.push(n37.id);
+              if (n37.type === 'approved' && Number(n37.limit) > 0) {
+                aiLimitSet37(n37.limit);
+                aiSysMsg37('🎉 Ваш лимит памяти успешно увеличен до ' + Number(n37.limit).toLocaleString('ru-RU') + ' символов! Приятной работы и учёбы!');
+              } else if (n37.type === 'denied') {
+                aiSysMsg37('Админ рассмотрел заявку на увеличение лимита и пока оставил текущий лимит памяти без изменений. Спасибо за понимание — заявку можно подать снова позже! 🙌');
+              }
+            }
+            seen37[login37] = mySeen37.slice(-200);
+            try { localStorage.setItem('l37_ai_notes_seen37', JSON.stringify(seen37)); } catch (e237) {}
+          } catch (eN37) {}
+        }).catch(function () {});
+      } catch (eW37) {}
+    }
+
+    function aiTrySequence37(text) {
+      try {
+        const t37 = String(text || '').toLowerCase().replace(/ё/g, 'е');
+        if (!/(цифр|числ|последовател|ряд|диапазон)/.test(t37)) return '';
+        const m37 = t37.match(/от\s*([\d\s\u00a0,.]+?)\s*до\s*([\d\s\u00a0,.]+)/);
+        if (!m37) return '';
+        const a37 = parseInt(String(m37[1]).replace(/[^\d]/g, ''), 10);
+        const b37 = parseInt(String(m37[2]).replace(/[^\d]/g, ''), 10);
+        if (!isFinite(a37) || !isFinite(b37) || b37 <= a37 || a37 < -1000000000 || b37 > 1000000000) return '';
+        if (b37 - a37 > 2000000) return '**Диапазон от ' + a37.toLocaleString('ru-RU') + ' до ' + b37.toLocaleString('ru-RU') + ' слишком огромный даже для файла (максимум — 2 000 000 чисел за раз).**\n\nРазбей его на части — например, попроси «от ' + a37.toLocaleString('ru-RU') + ' до ' + (a37 + 1000000).toLocaleString('ru-RU') + '», а потом продолжим. Так браузер не зависнет. 😊';
+        const total37 = b37 - a37 + 1;
+        const sum37 = Math.round((a37 + b37) / 2 * total37);
+        if (total37 <= 500) {
+          const lines37 = [];
+          let row37 = [];
+          for (let x = a37; x <= b37; x++) { row37.push(String(x)); if (row37.length === 20) { lines37.push(row37.join(' ')); row37 = []; } }
+          if (row37.length) lines37.push(row37.join(' '));
+          return '**Вот числа от ' + a37.toLocaleString('ru-RU') + ' до ' + b37.toLocaleString('ru-RU') + ' — всего ' + total37.toLocaleString('ru-RU') + ' шт.**\n\n' + lines37.join('\n') + '\n\n**Сумма всех чисел:** ' + sum37.toLocaleString('ru-RU') + '\n**Количество:** ' + total37.toLocaleString('ru-RU') + '\n\nЕсли нужен другой диапазон или шаг — просто напиши, сгенерирую! 😊';
+        }
+        return '**Диапазон от ' + a37.toLocaleString('ru-RU') + ' до ' + b37.toLocaleString('ru-RU') + ' слишком большой, чтобы показать целиком, — вот самое главное:**\n\n' +
+          '**Первые 50 чисел:**\n' + aiSeqRange37(a37, Math.min(a37 + 49, b37)).join(' ') + '\n\n' +
+          '**Последние 20 чисел:**\n' + aiSeqRange37(Math.max(b37 - 19, a37), b37).join(' ') + '\n\n' +
+          '**Всего чисел:** ' + total37.toLocaleString('ru-RU') + '\n**Сумма всех чисел:** ' + sum37.toLocaleString('ru-RU') + '\n\n' +
+          'Полный список не хранится в чате (чтобы не тормозить браузер) — он собирается в момент скачивания:\n⟦SEQFILE:' + a37 + ':' + b37 + '⟧\n\nЕсли нужен другой шаг или поддиапазон — скажи, соберу! 😊';
+      } catch (eSq37) { return ''; }
+    }
+    function aiSeqRange37(a, b) {
+      const out37 = [];
+      for (let x = a; x <= b; x++) out37.push(String(x));
+      return out37;
+    }
+    function aiSeqDownload37(a, b) {
+      try {
+        if (b - a + 1 > 1000000) b = a + 999999;
+        const parts37 = [];
+        let row37 = [];
+        for (let x = a; x <= b; x++) { row37.push(String(x)); if (row37.length === 1000) { parts37.push(row37.join(' ')); row37 = []; } }
+        if (row37.length) parts37.push(row37.join(' '));
+        const sum37 = Math.round((a + b) / 2 * (b - a + 1));
+        const content37 = 'Числа от ' + a + ' до ' + b + ' (всего ' + (b - a + 1) + ')\nСумма: ' + sum37 + '\n\n' + parts37.join('\n');
+        const blob37 = new Blob([content37], { type: 'text/plain;charset=utf-8' });
+        const link37 = document.createElement('a');
+        link37.href = URL.createObjectURL(blob37);
+        link37.download = 'numbers_' + a + '_' + b + '.txt';
+        document.body.appendChild(link37);
+        link37.click();
+        setTimeout(function () { try { URL.revokeObjectURL(link37.href); link37.remove(); } catch (e37) {} }, 800);
+      } catch (eSd37) {}
+    }
+
+    function aiFirstCodeBlock37(text) {
+      try {
+        const m37 = String(text || '').match(/```[^\n]*\n([\s\S]*?)```/);
+        return m37 ? m37[1] : '';
+      } catch (e37) { return ''; }
+    }
+    function aiLaunchSandbox37(ts) {
+      try {
+        let msg37 = null;
+        for (let i = 0; i < aiChat.length; i++) { if (String(aiChat[i].ts) === String(ts)) { msg37 = aiChat[i]; break; } }
+        const code37 = msg37 ? aiFirstCodeBlock37(msg37.t) : '';
+        if (!code37.trim()) { if (typeof toast === 'function') toast('🤔 В этом сообщении нет блока кода.', 'info'); return; }
+        let lang37 = 'python';
+        if (/#include\s*<|std::|int\s+main\s*\(/.test(code37)) lang37 = 'cpp';
+        else if (/console\.log|function\s+\w+\s*\(|=>|let\s|const\s/.test(code37)) lang37 = 'js';
+        let progs37 = [];
+        try { progs37 = JSON.parse(localStorage.getItem('l37_sandbox_programs') || '[]'); } catch (e37) { progs37 = []; }
+        if (!Array.isArray(progs37)) progs37 = [];
+        progs37.push({ name: 'Из ИИ-Наставника ' + new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }), lang: lang37, code: code37, ts: Date.now() });
+        try { localStorage.setItem('l37_sandbox_programs', JSON.stringify(progs37.slice(-40))); } catch (e37) {}
+        if (typeof window.open === 'function') window.open('sandbox.html', '_blank');
+        if (typeof toast === 'function') toast('▶ Код сохранён в песочницу: открой «📁 Мои программы» → «📂 Открыть».', 'success');
+      } catch (eSb37) {}
+    }
+    function aiCodeDoctor37(ts) {
+      try {
+        let msg37 = null;
+        for (let i = 0; i < aiChat.length; i++) { if (String(aiChat[i].ts) === String(ts)) { msg37 = aiChat[i]; break; } }
+        const code37 = msg37 ? aiFirstCodeBlock37(msg37.t) : '';
+        if (!code37.trim()) { if (typeof toast === 'function') toast('🤔 В этом сообщении нет блока кода.', 'info'); return; }
+        const problems37 = [];
+        const pairs37 = [['(', ')'], ['[', ']'], ['{', '}']];
+        for (let p37 = 0; p37 < pairs37.length; p37++) {
+          let op37 = 0, cl37 = 0;
+          for (let i = 0; i < code37.length; i++) {
+            if (code37.charAt(i) === pairs37[p37][0]) op37++;
+            else if (code37.charAt(i) === pairs37[p37][1]) cl37++;
+          }
+          if (op37 !== cl37) problems37.push('скобки ' + pairs37[p37][0] + pairs37[p37][1] + ': открыто ' + op37 + ', а закрыто ' + cl37);
+        }
+        if ((code37.match(/"/g) || []).length % 2 !== 0) problems37.push('нечётное число двойных кавычек «"» — где-то забыта закрывающая');
+        if ((code37.match(/'/g) || []).length % 2 !== 0) problems37.push('нечётное число одинарных кавычек — где-то забыта закрывающая');
+        if (/(^|\n)\s*print\s+[^(\s]/.test(code37)) problems37.push('в Python 3 print пишется со скобками: print(...)');
+        let verdict37;
+        if (!problems37.length) verdict37 = '🩺 Код-доктор: грубых синтаксических проблем не нашёл — скобки и кавычки сбалансированы.\n\nЗапусти код в песочнице, чтобы проверить логику: если что-то пойдёт не так, пришли текст ошибки, разберём вместе!';
+        else verdict37 = '🩺 Код-доктор нашёл подозрительные места:\n' + problems37.map(function (p37) { return '• ' + p37; }).join('\n') + '\n\nИсправь их и запусти код в песочнице — если ошибка останется, пришли сообщение об ошибке, помогу разобраться!';
+        aiSysMsg37(verdict37);
+      } catch (eCd37) {}
+    }
+
+    let aiTessLoading37 = false;
+    function aiEnsureTesseract37() {
+      return new Promise(function (resolve) {
+        try {
+          if (window.Tesseract) { resolve(true); return; }
+          if (aiTessLoading37) { resolve(false); return; }
+          aiTessLoading37 = true;
+          const sc37 = document.createElement('script');
+          sc37.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
+          sc37.onload = function () { aiTessLoading37 = false; resolve(!!window.Tesseract); };
+          sc37.onerror = function () { aiTessLoading37 = false; resolve(false); };
+          document.head.appendChild(sc37);
+        } catch (e37) { resolve(false); }
+      });
+    }
+    function aiHandleImage37(file) {
+      try {
+        if (!file) return;
+        if (String(file.type || '').indexOf('image/') !== 0) { if (typeof toast === 'function') toast('📷 Это не изображение — пришли, пожалуйста, фото или скриншот.', 'info'); return; }
+        if (file.size > 8 * 1024 * 1024) { if (typeof toast === 'function') toast('📷 Файл больше 8 МБ — попробуй скриншот поменьше.', 'info'); return; }
+        aiToggle(true);
+        aiSysMsg37('📷 Изображение получено (' + Math.max(1, Math.round(file.size / 1024)) + ' КБ). Запускаю распознавание текста — это займёт несколько секунд…');
+        aiEnsureTesseract37().then(function (ok37) {
+          if (!ok37) { aiSysMsg37('Не удалось загрузить модуль распознавания текста (нет доступа к CDN). Попробуй переписать текст с картинки руками — я помогу с задачей! 📷'); return; }
+          const reader37 = new FileReader();
+          reader37.onload = function () {
+            window.Tesseract.recognize(reader37.result, 'rus+eng').then(function (res37) {
+              const text37 = String(res37 && res37.data && res37.data.text || '').replace(/\s+/g, ' ').trim();
+              if (!text37) { aiSysMsg37('Не смог распознать текст на картинке — попробуй более чёткий и крупный скриншот. 📷'); return; }
+              const short37 = text37.length > 2500 ? text37.slice(0, 2500) + '…' : text37;
+              const inp37 = document.getElementById('ai-input');
+              if (inp37) { inp37.value = '📷 На скриншоте написано:\n' + short37 + '\n\nОбъясни, что здесь написано, и помоги с этим.'; aiSend(); }
+            }).catch(function () { aiSysMsg37('Распознавание не удалось — попробуй другой скриншот. 📷'); });
+          };
+          reader37.onerror = function () { aiSysMsg37('Не смог прочитать файл изображения. 📷'); };
+          reader37.readAsDataURL(file);
+        }).catch(function () {});
+      } catch (eIm37) {}
+    }
+    function aiPhotoPick37() {
+      try {
+        let inpEl37 = document.getElementById('ai-photo-input');
+        if (!inpEl37 || !inpEl37.tagName) {
+          inpEl37 = document.createElement('input');
+          inpEl37.type = 'file';
+          inpEl37.id = 'ai-photo-input';
+          inpEl37.accept = 'image/*';
+          inpEl37.style.display = 'none';
+          document.body.appendChild(inpEl37);
+          inpEl37.addEventListener('change', function () {
+            try {
+              const f37 = inpEl37.files && inpEl37.files[0];
+              if (f37) aiHandleImage37(f37);
+              inpEl37.value = '';
+            } catch (e37) {}
+          });
+        }
+        inpEl37.click();
+      } catch (e37) {}
+    }
+
+    let aiMicRec37 = null;
+    function aiMicToggle37() {
+      try {
+        const SR37 = window.SpeechRecognition || window.webkitSpeechRecognition;
+        const btn37 = document.getElementById('ai-mic-btn');
+        if (!SR37) { if (typeof toast === 'function') toast('🎤 Голосовой ввод не поддерживается этим браузером — попробуй Chrome или Яндекс.Браузер.', 'info'); return; }
+        if (aiMicRec37) { try { aiMicRec37.stop(); } catch (e37) {} aiMicRec37 = null; if (btn37) btn37.classList.remove('on'); return; }
+        const rec37 = new SR37();
+        rec37.lang = 'ru-RU';
+        rec37.interimResults = true;
+        rec37.continuous = false;
+        const inp37 = document.getElementById('ai-input');
+        rec37.onresult = function (ev37) {
+          try {
+            let fin37 = '', intr37 = '';
+            for (let i = 0; i < ev37.results.length; i++) {
+              const r37 = ev37.results[i];
+              if (r37.isFinal) fin37 += r37[0].transcript; else intr37 += r37[0].transcript;
+            }
+            if (inp37) inp37.value = (fin37 || intr37).trim();
+            try { autoGrowAiInput37(); updateAiClearBtn37(); } catch (e37) {}
+          } catch (eR37) {}
+        };
+        rec37.onend = function () {
+          aiMicRec37 = null;
+          try { if (btn37) btn37.classList.remove('on'); } catch (e37) {}
+          const val37 = inp37 && inp37.value ? inp37.value.trim() : '';
+          if (val37) aiSend();
+        };
+        rec37.onerror = function () { aiMicRec37 = null; try { if (btn37) btn37.classList.remove('on'); } catch (e37) {} };
+        try { rec37.start(); aiMicRec37 = rec37; if (btn37) btn37.classList.add('on'); if (typeof toast === 'function') toast('🎤 Слушаю… Скажи свой вопрос — я переведу в текст.', 'info'); } catch (eSt37) { aiMicRec37 = null; }
+      } catch (eMi37) {}
+    }
+
+    function aiSpeakPlain37(ts) {
+      try {
+        let m37 = null;
+        for (let i = 0; i < aiChat.length; i++) { if (String(aiChat[i].ts) === String(ts)) { m37 = aiChat[i]; break; } }
+        if (!m37) return '';
+        let s37 = String(m37.t || '');
+        s37 = s37.replace(/```[\s\S]*?```/g, ' фрагмент кода. ');
+        s37 = s37.replace(/⟦SEQFILE:[^⟧]*⟧/g, ' ');
+        s37 = s37.replace(/\[\[[\s\S]*?\]\]/g, ' ');
+        s37 = s37.replace(/https?:\/\/\S+/g, ' ссылка. ');
+        s37 = s37.replace(/[*_#>`|]/g, ' ');
+        return s37.replace(/\s+/g, ' ').trim();
+      } catch (e37) { return ''; }
+    }
+    function aiSpeakToggle37(ts, btn) {
+      try {
+        if (!window.speechSynthesis) { if (typeof toast === 'function') toast('🔊 Озвучка не поддерживается этим браузером.', 'info'); return; }
+        if (window.speechSynthesis.speaking) {
+          window.speechSynthesis.cancel();
+          try { if (btn) btn.textContent = '🔊'; } catch (e37) {}
+          return;
+        }
+        const text37 = aiSpeakPlain37(ts);
+        if (!text37) return;
+        if (typeof SpeechSynthesisUtterance !== 'function') return;
+        const ut37 = new SpeechSynthesisUtterance(text37.slice(0, 2000));
+        ut37.lang = 'ru-RU';
+        ut37.rate = 1.02;
+        try {
+          const voices37 = window.speechSynthesis.getVoices() || [];
+          for (let i = 0; i < voices37.length; i++) { if (/ru/i.test(voices37[i].lang)) { ut37.voice = voices37[i]; break; } }
+        } catch (eV37) {}
+        ut37.onend = function () { try { if (btn) btn.textContent = '🔊'; } catch (e37) {} };
+        try { if (btn) btn.textContent = '⏹'; } catch (e37) {}
+        window.speechSynthesis.speak(ut37);
+      } catch (eSp37) {}
+    }
+
+    (function initAIv5037() {
+      try { aiInjectStyle37(); } catch (eSt37) {}
+      try {
+        document.addEventListener('click', function (e) {
+          try {
+            if (e.target.closest('#ai-menu-btn')) { e.stopPropagation(); aiMenuToggle37(); return; }
+            const mi37 = e.target.closest('[data-ai-menu]');
+            if (mi37) {
+              e.stopPropagation();
+              const act37 = mi37.getAttribute('data-ai-menu');
+              closeAiPanels37();
+              if (act37 === 'new') aiChatNew37();
+              else if (act37 === 'chats') aiOpenChatsPanel37();
+              else if (act37 === 'limit') aiOpenLimitPanel37();
+              return;
+            }
+            if (e.target.closest('.ai-panel-close')) { e.stopPropagation(); closeAiPanels37(); return; }
+            const oc37 = e.target.closest('[data-ai-open-chat]');
+            if (oc37) { e.stopPropagation(); aiSessionOpen37(oc37.getAttribute('data-ai-open-chat')); return; }
+            const dc37 = e.target.closest('[data-ai-del-chat]');
+            if (dc37) { e.stopPropagation(); aiSessionDelete37(dc37.getAttribute('data-ai-del-chat')); return; }
+            const lc37 = e.target.closest('[data-ai-limit-chip]');
+            if (lc37) {
+              e.stopPropagation();
+              const val37 = lc37.getAttribute('data-ai-limit-chip');
+              const chips37 = lc37.parentElement.querySelectorAll('button');
+              chips37.forEach(function (b37) { b37.classList.remove('on'); });
+              lc37.classList.add('on');
+              const inp37 = document.getElementById('ai-limit-desired');
+              if (inp37) { inp37.value = val37 === 'custom' ? '' : val37; if (val37 === 'custom') inp37.focus(); }
+              return;
+            }
+            if (e.target.closest('#ai-limit-send')) { e.stopPropagation(); aiLimitReqSend37(); return; }
+            const sf37 = e.target.closest('[data-ai-seqfile]');
+            if (sf37) {
+              e.stopPropagation();
+              const pv37 = String(sf37.getAttribute('data-ai-seqfile')).split(':');
+              aiSeqDownload37(parseInt(pv37[0], 10) || 1, parseInt(pv37[1], 10) || 1);
+              return;
+            }
+            if (e.target.closest('#ai-photo-btn')) { e.stopPropagation(); aiPhotoPick37(); return; }
+            if (e.target.closest('#ai-mic-btn')) { e.stopPropagation(); aiMicToggle37(); return; }
+            if (!e.target.closest('#ai-window')) closeAiPanels37();
+          } catch (eCl37) {}
+        });
+      } catch (eB137) {}
+      try {
+        document.addEventListener('keydown', function (e) {
+          try {
+            if (e.key !== 'Escape') return;
+            const win37 = document.getElementById('ai-window');
+            if (!win37 || win37.style.display !== 'flex') return;
+            if (document.getElementById('ai-menu-pop') || document.getElementById('ai-chats-panel') || document.getElementById('ai-limit-panel')) { closeAiPanels37(); return; }
+          } catch (eEs37) {}
+        });
+      } catch (eB237) {}
+      try {
+        document.addEventListener('paste', function (e) {
+          try {
+            const win37 = document.getElementById('ai-window');
+            if (!win37 || win37.style.display !== 'flex') return;
+            const items37 = (e.clipboardData || {}).items || [];
+            for (let i = 0; i < items37.length; i++) {
+              if (String(items37[i].type || '').indexOf('image/') === 0) {
+                const f37 = items37[i].getAsFile();
+                if (f37) { e.preventDefault(); aiHandleImage37(f37); }
+                break;
+              }
+            }
+          } catch (eP37) {}
+        });
+      } catch (eB337) {}
+      const bindDrop37 = function () {
+        try {
+          const win37 = document.getElementById('ai-window');
+          if (!win37 || win37.dataset.aiDrop37) return;
+          win37.dataset.aiDrop37 = '1';
+          win37.addEventListener('dragover', function (e37) { try { e37.preventDefault(); } catch (e237) {} });
+          win37.addEventListener('drop', function (e37) {
+            try {
+              e37.preventDefault();
+              const files37 = (e37.dataTransfer || {}).files || [];
+              for (let i = 0; i < files37.length; i++) {
+                if (String(files37[i].type || '').indexOf('image/') === 0) { aiHandleImage37(files37[i]); break; }
+              }
+            } catch (eD37) {}
+          });
+        } catch (eB437) {}
+      };
+      if (document.getElementById('ai-window')) bindDrop37();
+      else document.addEventListener('DOMContentLoaded', bindDrop37);
+      try {
+        setInterval(function () { try { aiLimitWatch37(); } catch (e37) {} }, 15000);
+        aiLimitWatch37();
+        document.addEventListener('visibilitychange', function () { try { if (!document.hidden) aiLimitWatch37(); } catch (e37) {} });
+      } catch (eB537) {}
+    })();
 
     /* ---- Самостоятельная инициализация (index.html больше не вызывает initAiTutor) ---- */
     if (document.readyState === 'loading') {

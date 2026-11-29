@@ -5393,27 +5393,23 @@
         <path class="ai-smile" d="M23 41 Q32 49 41 41" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"></path>
       </svg>
       <div class="ai-head-info">
-        <b>🤖 ИИ-Наставник 37</b>
-        <span class="ai-head-status" id="ai-head-status">● Готов помочь</span>
+        <b>🤖 ИИ-Наставник</b>
       </div>
-      <span class="ai-badge37">v3.7 Neural Engine</span>
       <span class="ai-head-actions">
-        <button id="ai-memory-btn" title="🧠 Карточка памяти">🧠</button>
-        <button id="ai-clear-btn" title="🧹 Очистить диалог">🧹</button>
-        <button id="ai-expand-btn" title="⤢ На весь экран / Компактно">⤢</button>
-        <button id="ai-close-btn" title="Закрыть">✕</button>
+        <button id="ai-menu-btn" title="Меню">⋮</button>
+        <button id="ai-close-btn" title="Закрыть чат">✕</button>
       </span>
     </div>
-    <div class="ai-status" id="ai-status">📚 База знаний: загрузка…</div>
     <div class="ai-msgs" id="ai-msgs"></div>
     <button type="button" id="ai-jump-end" title="↓ К концу ответа" style="display:none;">↓</button>
     <div class="ai-input-row">
+      <button type="button" class="ai-side-btn" id="ai-photo-btn" title="📷 Фото / Скриншот — распознаю текст">📷</button>
+      <button type="button" class="ai-side-btn" id="ai-mic-btn" title="🎤 Голосовой ввод">🎤</button>
       <button type="button" class="ai-side-btn" id="ai-link-btn" title="🔗 Вставить ссылку">🔗</button>
-      <textarea id="ai-input" rows="1" placeholder="Спроси меня о чём угодно…" maxlength="1000"></textarea>
+      <textarea id="ai-input" rows="1" placeholder="Спроси меня о чём угодно…" maxlength="4000"></textarea>
       <button type="button" class="ai-side-btn" id="ai-clear-input" title="✕ Очистить поле" style="display:none;">✕</button>
       <button id="ai-send" class="btn btn-primary" title="Отправить">➤</button>
     </div>
-    <div class="ai-foot">🔒 Приватный режим: переписка хранится только на вашем устройстве · <span id="ai-db-badge">📚 База знаний: активна</span></div>
   </div>
 
   <div id="toast-container"></div>
@@ -20657,6 +20653,6 @@ try {
     try { setInterval(function () { try { l37MaintBtnSync37(); } catch (eMs237) { /* тихо */ } }, 2000); } catch (eMs337) { /* тихо */ }
     try { setInterval(function () { try { l37MaintCheck37(); } catch (eMc37) { /* тихо */ } }, 60000); } catch (eMc237) { /* тихо */ }
   </script>
-  <script src="ai-engine.js?v=50"></script>
+  <script src="ai-engine.js?v=51"></script>
 </body>
 </html>

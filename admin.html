@@ -97,6 +97,7 @@ pre.jsonview { background:#05070d; border:1px solid var(--line); border-radius:1
     <button data-t="json">🧬 JSON-инспектор</button>
     <button data-t="pass">🪪 Паспорта L37</button>
     <button data-t="compl">🚨 Жалобы</button>
+    <button data-t="ailim">🚀 Лимиты ИИ</button>
     <button data-t="clean">🧹 Очистка</button>
   </nav>
   <main>
@@ -164,6 +165,12 @@ console.log('Переводов Квантов:', QUANT_TXS.length);</textarea>
     <section class="tab" id="sec-compl">
       <div class="tool-head"><h2>🚨 Центр жалоб и апелляций</h2><button class="hbtn" id="compl-refresh">⟳ Обновить</button></div>
       <div id="compl-list"></div>
+    </section>
+
+    <section class="tab" id="sec-ailim">
+      <div class="tool-head"><h2>🚀 Заявки на увеличение лимита ИИ-Наставника</h2><button class="hbtn" id="ailim-refresh">⟳ Обновить</button></div>
+      <p class="hint">Ученики отправляют заявки из окна чата («🚀 Увеличить лимит» → «📨 Отправить заявку админу»). Одобри заявку — и лимит памяти чата ученика обновится автоматически, а в его чате появится праздничное уведомление 🎉.</p>
+      <div id="ailim-list"></div>
     </section>
 
     <section class="tab" id="sec-clean">
@@ -388,7 +395,7 @@ console.log('Переводов Квантов:', QUANT_TXS.length);</textarea>
   function fmtTs(ts) { try { return new Date(Number(ts)).toLocaleString('ru-RU'); } catch (e) { return '—'; } }
   function bootData() {
     setCloud(true, '…');
-    return loadAll().then(function () { renderPass(); renderCompl(); renderJson(); renderCleanStats(); })
+    return loadAll().then(function () { renderPass(); renderCompl(); renderLimReqs(); renderJson(); renderCleanStats(); })
       .catch(function (e) { console.warn(e); });
   }
   document.getElementById('btn-refresh').addEventListener('click', function () { bootData(); });
@@ -780,7 +787,80 @@ console.log('Переводов Квантов:', QUANT_TXS.length);</textarea>
     if (bn) return complBan(bn.getAttribute('data-c-ban'));
     if (ds) return complSetStatus(ds.getAttribute('data-c-dismiss'), 'rejected');
   });
-  function afterSave() { return loadAll().then(function () { renderCompl(); renderPass(); renderCleanStats(); }); }
+  /* ==== \U0001F680 \u0417\u0430\u044f\u0432\u043a\u0438 \u043d\u0430 \u0443\u0432\u0435\u043b\u0438\u0447\u0435\u043d\u0438\u0435 \u043b\u0438\u043c\u0438\u0442\u0430 \u0418\u0418-\u041d\u0430\u0441\u0442\u0430\u0432\u043d\u0438\u043a\u0430 ==== */
+  function limReqCard(r) {
+    return '<div class="cardk compl-card">' +
+      '<b>' + esc(r.name || '\u0423\u0447\u0435\u043d\u0438\u043a') + '</b>' + (r.grade ? ' \u00b7 ' + esc(classOf(r)) : '') +
+      '<div style="margin-top:4px;">\u041b\u0438\u043c\u0438\u0442 \u043f\u0430\u043c\u044f\u0442\u0438: <b>' + Number(r.cur || 50000).toLocaleString('ru-RU') + '</b> \u2192 <b>' + Number(r.desired || 0).toLocaleString('ru-RU') + ' \u0441\u0438\u043c\u0432\u043e\u043b\u043e\u0432</b></div>' +
+      '<div style="color:var(--mut); margin-top:4px;">\u0414\u043b\u044f \u0447\u0435\u0433\u043e: ' + esc(r.reason || '\u2014') + ' \u00b7 ' + esc(fmtTs(r.ts)) + '</div>' +
+      '<div class="row" style="margin-top:10px;">' +
+      '<button class="btn-p" style="width:auto; padding:8px 14px;" data-l-approve="' + esc(r.id) + '">\u2705 \u041e\u0434\u043e\u0431\u0440\u0438\u0442\u044c \u0437\u0430\u043f\u0440\u043e\u0448\u0435\u043d\u043d\u044b\u0439 \u043b\u0438\u043c\u0438\u0442</button>' +
+      '<button class="btn-s" style="width:auto; padding:8px 14px;" data-l-custom="' + esc(r.id) + '">\u270f\ufe0f \u0423\u043a\u0430\u0437\u0430\u0442\u044c \u0441\u0432\u043e\u0439 \u043b\u0438\u043c\u0438\u0442 \u0438 \u043e\u0434\u043e\u0431\u0440\u0438\u0442\u044c</button>' +
+      '<button class="btn-d" style="width:auto; padding:8px 14px;" data-l-deny="' + esc(r.id) + '">\u274c \u041e\u0442\u043a\u0430\u0437\u0430\u0442\u044c</button>' +
+      '</div></div>';
+  }
+  function renderLimReqs() {
+    var box = document.getElementById('ailim-list');
+    if (!box) return;
+    var list = coll('ai_limit_requests37');
+    var open = list.filter(function (r) { return r && r.status === 'pending'; });
+    var done = list.filter(function (r) { return r && r.status !== 'pending'; });
+    var navBtn = document.querySelector('button[data-t="ailim"]');
+    if (navBtn) navBtn.textContent = open.length ? '\U0001F680 \u041b\u0438\u043c\u0438\u0442\u044b \u0418\u0418 (' + open.length + ')' : '\U0001F680 \u041b\u0438\u043c\u0438\u0442\u044b \u0418\u0418';
+    box.innerHTML =
+      (open.length ? open.map(limReqCard).join('') : '<p class="hint">\U0001F389 \u041d\u043e\u0432\u044b\u0445 \u0437\u0430\u044f\u0432\u043e\u043a \u043d\u0435\u0442 \u2014 \u0432\u0441\u0435 \u0440\u0430\u0441\u0441\u043c\u043e\u0442\u0440\u0435\u043d\u044b.</p>') +
+      (done.length ? '<h3 style="margin:14px 0 8px; font-size:14px;">\u041e\u0431\u0440\u0430\u0431\u043e\u0442\u0430\u043d\u043d\u044b\u0435 (' + done.length + ')</h3>' + done.slice(-20).reverse().map(function (r) {
+        return '<div class="cardk compl-card ok"><b>' + esc(r.name || '') + '</b> \u00b7 ' + Number(r.cur || 0).toLocaleString('ru-RU') + ' \u2192 ' + Number(r.desired || 0).toLocaleString('ru-RU') + ' \u00b7 ' + (r.status === 'approved' ? '\u043e\u0434\u043e\u0431\u0440\u0435\u043d\u043e' : '\u043e\u0442\u043a\u0430\u0437\u0430\u043d\u043e') + ' \u00b7 ' + esc(fmtTs(r.ts)) + '</div>';
+      }).join('') : '');
+  }
+  function limFind(id) {
+    return coll('ai_limit_requests37').find(function (x) { return x && x.id === id; });
+  }
+  function limNotify(login, note) {
+    var notes = DB['ai_limit_notes37'];
+    if (!notes || typeof notes !== 'object' || Array.isArray(notes)) notes = {};
+    var key = String(login || 'guest').toLowerCase();
+    var arr = Array.isArray(notes[key]) ? notes[key] : [];
+    arr.push(note);
+    notes[key] = arr.slice(-200);
+    return upsertKey('ai_limit_notes37', notes);
+  }
+  function limApprove(id, customLimit) {
+    var r = limFind(id);
+    if (!r) return;
+    var newLimit = Math.max(50000, Math.floor(Number(customLimit || r.desired) || 0));
+    if (customLimit && !confirm('\u0423\u0441\u0442\u0430\u043d\u043e\u0432\u0438\u0442\u044c \u043b\u0438\u043c\u0438\u0442 ' + newLimit.toLocaleString('ru-RU') + ' \u0441\u0438\u043c\u0432\u043e\u043b\u043e\u0432 \u0434\u043b\u044f ' + (r.name || '\u0443\u0447\u0435\u043d\u0438\u043a\u0430') + '?')) return;
+    r.status = 'approved';
+    r.approvedLimit = newLimit;
+    Promise.all([
+      upsertKey('ai_limit_requests37', coll('ai_limit_requests37')),
+      limNotify(r.login, { id: 'n' + Date.now(), type: 'approved', limit: newLimit, ts: Date.now() })
+    ]).then(function () { return loadAll(); }).then(function () { renderLimReqs(); }).catch(function (e) { alert('\u041e\u0448\u0438\u0431\u043a\u0430 \u0441\u043e\u0445\u0440\u0430\u043d\u0435\u043d\u0438\u044f: ' + e.message); });
+  }
+  function limDeny(id) {
+    var r = limFind(id);
+    if (!r) return;
+    r.status = 'denied';
+    Promise.all([
+      upsertKey('ai_limit_requests37', coll('ai_limit_requests37')),
+      limNotify(r.login, { id: 'n' + Date.now(), type: 'denied', ts: Date.now() })
+    ]).then(function () { return loadAll(); }).then(function () { renderLimReqs(); }).catch(function (e) { alert('\u041e\u0448\u0438\u0431\u043a\u0430 \u0441\u043e\u0445\u0440\u0430\u043d\u0435\u043d\u0438\u044f: ' + e.message); });
+  }
+  document.getElementById('ailim-refresh').addEventListener('click', bootData);
+  document.getElementById('ailim-list').addEventListener('click', function (e) {
+    var ap = e.target.closest('[data-l-approve]'), cu = e.target.closest('[data-l-custom]'), dn = e.target.closest('[data-l-deny]');
+    if (ap) return limApprove(ap.getAttribute('data-l-approve'));
+    if (cu) {
+      var limId = cu.getAttribute('data-l-custom');
+      var limReq = limFind(limId);
+      if (!limReq) return;
+      var val = prompt('\u0421\u0432\u043e\u0439 \u043b\u0438\u043c\u0438\u0442 \u0434\u043b\u044f ' + (limReq.name || '\u0443\u0447\u0435\u043d\u0438\u043a\u0430') + ' (\u0441\u0438\u043c\u0432\u043e\u043b\u043e\u0432):', String(limReq.desired || 100000));
+      if (!val) return;
+      return limApprove(limId, parseInt(val, 10));
+    }
+    if (dn) return limDeny(dn.getAttribute('data-l-deny'));
+  });
+  function afterSave() { return loadAll().then(function () { renderCompl(); renderLimReqs(); renderPass(); renderCleanStats(); }); }
   function complSetStatus(id, status) {
     var list = coll('complaints');
     var c = list.find(function (x) { return x && x.id === id; });
