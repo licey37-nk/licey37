@@ -1,5 +1,5 @@
 /* ============================================================
-   ai-engine.js — МОЗГ «ИИ-Наставника 37» (v4.6 Rewriter Engine + Hugging Face + мини-справка + Википедия + стриминг)
+   ai-engine.js — МОЗГ «ИИ-Наставника 37» (v4.7 Rewriter Engine + Hugging Face + мини-справка + Википедия + стриминг)
    МБОУ «Лицей №37» г. Нижнекамска
    Вынесено из index.html. Подключается одной строкой:
    <script src="ai-engine.js"></script>
@@ -350,7 +350,7 @@
     }
     function aiCardSentences37(t) {
       const s = aiCardText37(t);
-      return s.split(/(?<=[.!?…])\s+/).map(function (x) { return x.trim(); }).filter(function (x) { return x.length > 12; });
+      return s.replace(/([.!?…])\s+/g, '$1\u0002').split('\u0002').map(function (x) { return x.trim(); }).filter(function (x) { return x.length > 12; });
     }
     function aiIsFirstQ37() {
       let n = 0;
@@ -884,7 +884,52 @@
     let aiLastFacts37 = [];
     let aiShownFacts37 = 0;
     let aiLastTopic37 = '';
-    let aiRules37 = [];
+    let aiRules37 = [
+      { match: ['привет', 'здравствуй', 'здравствуйте', 'приветствую', 'хай', 'ку', 'доброе утро', 'добрый день', 'добрый вечер', 'hello', 'hi'], say: [
+        'Привет, {name}! 👋 Рад тебя видеть — я ИИ-Наставник Лицея №37. Спрашивай про учёбу, лицей, предметы или код — во всём помогу!',
+        'Здравствуй, {name}! 😊 Я на связи и готов помочь: школьные темы, лицейские вопросы, программирование — выбирай любое направление.',
+        'Приветствую, {name}! 🤗 Отлично, что заглянул — задавай любой вопрос, и мы разберём его по порядку.'
+      ] },
+      { match: ['как дела', 'как ты', 'как жизнь', 'как настроение', 'как успехи', 'как оно', 'как поживаешь'], say: [
+        'У меня всё отлично, {name} — как раз ждал твоих вопросов! 😊 А у тебя как? Если что-то не получается по учёбе — рассказывай, разберём вместе.',
+        'Всё в порядке — база знаний загружена, Википедия на связи, и я полон сил! ⚡ Чем займёмся: лицей, предметы или код?',
+        'Настроение отличное, готов помогать! 🤗 А как твои дела? Если есть нерешённая задача по школе или учёбе — я тут как раз для этого.'
+      ] },
+      { match: ['что делаешь', 'чем занят', 'чем занимаешься', 'что поделываешь'], say: [
+        'Помогаю ученикам Лицея №37 разбираться в учёбе — прямо сейчас жду твой вопрос! 📚 Могу объяснить тему, найти факты в базе или показать пример кода.',
+        'Я всегда на посту: отвечаю на вопросы, ищу информацию в базе знаний и объясняю сложное простыми словами. 😊 Чем могу помочь, {name}?',
+        'Занимаюсь своим любимым делом — учу вместе с тобой! 🤖 Давай тему: школьный предмет, лицейская жизнь или программирование.'
+      ] },
+      { match: ['кто ты', 'ты кто', 'что ты умеешь', 'что умеешь', 'помощь', 'команды', 'help'], say: [
+        'Я ИИ-Наставник Лицея №37 🤖 Умею объяснять школьные темы простыми словами, отвечать на вопросы о лицее, помогать с кодом (Python, JavaScript, HTML/CSS), считать примеры, делать таблицы и искать справку в энциклопедии. Просто спроси!',
+        'Я твой цифровой наставник из Лицея №37 📚 В моей базе — знания о лицее, все школьные предметы и программирование. Могу продолжить рассказ («продолжай»), сократить ответ («покороче») или оформить факты в таблицу. Чем займёмся?',
+        'Я — ИИ-Наставник 37, помогаю с учёбой каждый день 🤝 Задай вопрос по любому предмету, лицейской жизни или коду — и получишь понятный развёрнутый ответ.'
+      ] },
+      { match: ['спасибо', 'благодар', 'спс', 'пасиб'], say: [
+        'Всегда пожалуйста, {name}! 😊 Обращайся ещё — всегда рад помочь с учёбой.',
+        'Пожалуйста! 🤗 Рад, что помогло. Если появятся ещё вопросы — я тут.',
+        'Не за что! 📚 Учишься на отлично — и это круто. Жду новых вопросов!'
+      ] },
+      { match: ['класс', 'круто', 'супер', 'молодец', 'умница'], say: [
+        'Спасибо, {name}! 😊 Стараюсь для учеников Лицея №37. Если нужна ещё помощь — ты знаешь, где меня найти!',
+        'Очень приятно! 🤗 Давай продолжим — могу рассказать что-то новое по твоей теме или помочь со следующим заданием.'
+      ] },
+      { match: ['пока', 'до свидания', 'до свиданья', 'прощай', 'до встречи', 'бай'], say: [
+        'Пока, {name}! 👋 Возвращайся, если понадобятся знания или поддержка по учёбе.',
+        'До встречи! 😊 Успехов в учёбе — и помни, что я всегда на связи.',
+        'До свидания, {name}! 🤗 Буду ждать новых вопросов.'
+      ] },
+      { match: ['продолжай', 'продолжи', 'дальше', 'ещё', 'еще'], action: 'continue', say: [
+        'Продолжаю 👇', 'Держи продолжение 📖'
+      ] },
+      { match: ['хватит', 'стоп', 'останови', 'не надо'], action: 'stop', say: [
+        'Хорошо, остановились 🙂'
+      ] },
+      { match: ['покороче', 'короче', 'кратко', 'в двух словах'], action: 'short', say: [] },
+      { match: ['подробнее', 'распиши подробнее', 'больше подробностей', 'более подробно'], action: 'more', say: [] },
+      { match: ['сделай таблицу', 'в таблицу', 'таблицей'], action: 'table', say: [] },
+      { match: ['сделай файл', 'дай файлом', 'сохрани в файл'], action: 'file', say: [] }
+    ];
 
     function aiRuleFill37(tpl) {
       return String(tpl).replace(/\{name\}/g, aiName()).replace(/\{last_topic\}/g, aiLastTopic37 || 'учёба');
@@ -892,7 +937,8 @@
 
     function aiRuleHits37(rule, lowText) {
       for (let i = 0; i < rule.match.length; i++) {
-        if (lowText.indexOf(rule.match[i]) !== -1) return true;
+        const m37 = String(rule.match[i]).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        if (new RegExp('(^|[^а-яёa-z])' + m37 + '($|[^а-яёa-z])', 'i').test(lowText)) return true;
       }
       return false;
     }
@@ -948,7 +994,7 @@
       if (rule.action === 'short') {
         const plain = aiPlain37(aiLastAnswer37);
         if (!plain) return 'Пока нечего сокращать 🙂 Задай вопрос — и я отвечу, а «покороче» всегда готов!';
-        const sentences = plain.split(/(?<=[.!?])\s+/).filter(Boolean);
+        const sentences = plain.replace(/([.!?])\s+/g, '$1\u0002').split('\u0002').filter(Boolean);
         return '💡 Запомни' + '\n' + sentences.slice(0, 3).map(function (s) { return '- **' + s.trim() + '**'; }).join('\n');
       }
       if (rule.action === 'more') {
@@ -1724,23 +1770,35 @@
       try { aiRememberUser(text); } catch (eRm37) {}
       aiBusy = true;
       aiStopGen37 = false;
-      setAiHeadStatus37('🧠 Думаю...', true);
-      renderAiMsgs();
-      startThoughts37();
-      let answer;
-      try { answer = await aiAnswer(text); }
-      catch (eAn37) { answer = 'Ой, что-то пошло не так 🙈 Попробуй спросить ещё раз — я на связи!'; }
-      finishThoughts37();
-      aiChat = aiChat.filter(function (m) { return m.who !== 'bot' || AI_THINK.indexOf(m.t) === -1; });
-      aiBusy = false;
-      setAiHeadStatus37('● Готов помочь', false);
-      if (aiStopGen37) { renderAiMsgs(); completionFeedback37(); return; }
-      const nav = aiNav37(text);
-      const msg = { who: 'bot', t: nav + answer, ts: Date.now(), mode: aiMode37(text), rating: 0 };
-      aiChat.push(msg);
-      if (aiChat.length > 22) aiChat = aiChat.slice(-22);
-      await aiType37(msg);
-      completionFeedback37();
+      try {
+        try { setAiHeadStatus37('🧠 Думаю...', true); } catch (eHd37) {}
+        try { renderAiMsgs(); } catch (eRn37) {}
+        try { startThoughts37(); } catch (eTh37) {}
+        let answer;
+        try { answer = await aiAnswer(text); }
+        catch (eAn37) { answer = 'Ой, что-то пошло не так 🙈 Попробуй спросить ещё раз — я на связи!'; }
+        if (!answer) answer = aiPick(AI_DUNNO);
+        try { finishThoughts37(); } catch (eFt37) {}
+        aiChat = aiChat.filter(function (m) { return m.who !== 'bot' || AI_THINK.indexOf(m.t) === -1; });
+        try { setAiHeadStatus37('● Готов помочь', false); } catch (eHd237) {}
+        if (aiStopGen37) {
+          try { renderAiMsgs(); } catch (eRn237) {}
+          try { completionFeedback37(); } catch (eCf37) {}
+        } else {
+          const nav = aiNav37(text);
+          const msg = { who: 'bot', t: nav + answer, ts: Date.now(), mode: aiMode37(text), rating: 0 };
+          aiChat.push(msg);
+          if (aiChat.length > 22) aiChat = aiChat.slice(-22);
+          await aiType37(msg);
+          try { completionFeedback37(); } catch (eCf237) {}
+        }
+      } catch (eSd37) {
+        try { finishThoughts37(true); } catch (eFt37) {}
+        try { setAiHeadStatus37('● Готов помочь', false); } catch (eHd337) {}
+        try { renderAiMsgs(); } catch (eRn337) {}
+      } finally {
+        aiBusy = false;
+      }
     }
     const aiSendBase37 = aiSend;
     aiSend = aiSendPolish37;
