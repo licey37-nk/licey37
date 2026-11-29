@@ -1,5 +1,5 @@
 /* ============================================================
-   ai-engine.js — МОЗГ «ИИ-Наставника 37» (v4.4 Neural Engine + Hugging Face + каталог kb/ + Википедия + стриминг)
+   ai-engine.js — МОЗГ «ИИ-Наставника 37» (v4.5 Neural Engine + Hugging Face + мини-справка + Википедия + стриминг)
    МБОУ «Лицей №37» г. Нижнекамска
    Вынесено из index.html. Подключается одной строкой:
    <script src="ai-engine.js"></script>
@@ -12,25 +12,19 @@
    на время сессии и ведёт поиск по всей объединённой базе. Умный парсер ест и
    готовые карточки «[ТЕМА | ключевые слова] -> Ответ», и сырой текст/статьи
    (чистка пустых строк, дублей и мусора). Если API списка недоступен —
-   резервный перебор b1.txt, b2.txt, b3.txt… Далее локальный каталог kb/ и
+   резервный перебор b1.txt, b2.txt, b3.txt… Далее встроенная мини-справка о Лицее №37 и
    официальное API Русской Википедии. Статус: «База Hugging Face: активна
    (N файлов)».
-   Локальная база знаний: структурированный каталог kb/ с общим индексом
-   kb/index.json (path, title, keywords, alwaysLoad). При старте
-   движок читает лёгкий индекс и сразу подгружает только файлы с
-   alwaysLoad: true (живое общение); при каждом вопросе ученика
-   определяет 1–2 самые подходящие тематические папки по ключевым
-   словам и скачивает только их (кэшируются до перезагрузки
-   страницы). Новые карточки в любой папке kb/... (и обновлённые
-   теги в kb/index.json) подхватываются автоматически. Если
-   kb/index.json отсутствует — тихий фолбэк на старые b1.txt/b2.txt/b3.txt.
-   Загружается автоматически.
+   Приоритет ответов (v4.5): встроенный калькулятор -> файлы всех папок
+   датасета Hugging Face (data/, licey37/, subjects/, life/ и других) ->
+   встроенная мини-справка о Лицее №37 -> официальное API Русской Википедии.
+   Локальный каталог kb/ удалён из репозитория: база знаний полностью
+   на Hugging Face, репозиторий сайта стал лёгким.
    Встроено: умный калькулятор без eval(), решатель квадратных
    уравнений, перевод систем счисления, проценты, визуальный
    рендер «как у Google»: таблицы с экспортом в CSV, callouts,
    маркер-выделение, пошаговые карточки, спойлеры, файлы.
-   Ленивая загрузка каталога (v4.3): локальный поиск идёт по уже
-   загруженным темам; если точного ответа нет или карточка короче
+   Фолбэк: локальный поиск идёт по уже загруженным темам; если точного ответа нет или карточка короче
    180 символов —
    официальное API Русской Википедии (opensearch + REST summary,
    origin=*, таймаут 8 с); офлайн — тихая деградация без ошибок.
@@ -47,18 +41,11 @@
     /* ============================================================
        ШАГ 5: ИИ-НАСТАВНИК 37
        ============================================================ */
-    const AI_KB_INDEX37 = 'kb/index.json';
-    const AI_FILES_LEGACY37 = ['b1.txt', 'b2.txt', 'b3.txt'];
-    let aiKbIndex37 = [];
-    let aiLoadedPaths37 = {};
-    let aiKbFetches37 = {};
     const aiKnowledge = [];
-    let aiLoadedFiles = 0;
     let aiChat = [];
     let aiGreeted = false;
     let aiBusy = false;
     let aiUserMsgCount = 0;
-    let aiLoading37 = false;
 
     const AI_HI = ['Привет, {name}! 👋', 'О, приветствую, {name}! ✨', 'Здравствуй, {name}! 🌟', 'Привет-привет, {name}! 😊', 'Рад тебя видеть, {name}! 💫', 'Привет, {name}! Всегда готов помочь! 🤝', 'А вот и {name}! 🙌', 'Добрый день, {name}! ☀️', 'Приветик, {name}! 🍀', 'Хэй, {name}! ⚡', 'Привет, {name}! Какой отличный день, чтобы узнавать новое! 🚀', 'Ооо, {name} на связи! 💙'];
     const AI_LEAD = ['Вот что я знаю:', 'Смотри, получается вот что:', 'У меня есть кое-что интересное:', 'Держи ответ:', 'Рассказываю по порядку:', 'Проверил свою базу знаний — вот результат:', 'Отличный вопрос! Итак:', 'Хм, дай подумать… Вот что нашлось:', 'О, это как раз моя тема!', 'Ура, вопрос по моей специальности!'];
@@ -84,21 +71,6 @@
     /* 🩺 Врач памяти: лечит строку перед индексацией — режет дубликаты и битые строки */
     const aiSeenLines37 = new Set();
     function fmtAiNum37(n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ' '); }
-    function aiDoctorJson37(raw) {
-      if (raw.charAt(0) !== '{') return null;
-      try {
-        const o = JSON.parse(raw);
-        if (!o || typeof o !== 'object') return null;
-        const parts = [];
-        ['sub', 'subject', 'gr', 'grade', 'top', 'topic', 'title', 'name', 'q', 'question', 'sum', 'summary', 'text', 'content', 'body', 'full', 'a', 'answer'].forEach(function (k) {
-          const v = o[k];
-          if (typeof v === 'string' && v.trim()) parts.push(v.trim());
-          else if (Array.isArray(v) && v.length && typeof v[0] === 'string') parts.push(v.join(', '));
-        });
-        const t = parts.join('. ').replace(/\s+/g, ' ').trim();
-        return t || null;
-      } catch (eJson37) { return null; }
-    }
     function aiDoctorLine37(t) {
       if (t.length < 25 || t.length > 600) return false;
       if (t.indexOf('\uFFFD') !== -1) return false;
@@ -115,156 +87,48 @@
       aiKnowledge.push({ s: name, t: t, lt: key });
     }
 
-    function aiIndexFile(name, text, onDone) {
-      const lines = String(text || '').split('\n');
-      let from = 0;
-      function step37() {
-        const end = Math.min(from + 500, lines.length);
-        for (let i = from; i < end; i++) {
-          let line = String(lines[i] || '').trim();
-          if (!line) continue;
-          const healed = aiDoctorJson37(line);
-          if (healed) line = healed;
-          else if (line.charAt(0) === '{') continue;
-          while (line.length > 0) {
-            if (line.length <= 300) { aiPushChunk37(name, line); break; }
-            let cut = -1;
-            for (let j = 120; j < Math.min(300, line.length); j++) {
-              if ('.!;?'.indexOf(line[j]) !== -1) { cut = j + 1; break; }
-            }
-            if (cut === -1) cut = 200;
-            aiPushChunk37(name, line.slice(0, cut));
-            line = line.slice(cut).trim();
-          }
-        }
-        from = end;
-        updateAiStatus();
-        if (from < lines.length) setTimeout(step37, 0);
-        else if (onDone) onDone();
-      }
-      setTimeout(step37, 0);
-    }
-
     function updateAiStatus() {
       const el = document.getElementById('ai-status');
       if (!el) return;
-      const total37 = aiKbIndex37.length;
-      const files37 = aiLoading37
-        ? ('загружаю… ' + aiLoadedFiles + (total37 ? ' из ' + total37 : ''))
-        : (total37 ? 'загружено ' + aiLoadedFiles + ' из ' + total37 + ' доступных' : 'загружено ' + aiLoadedFiles);
-      el.textContent = '📚 База знаний: ' + files37 + ' файлов (' + fmtAiNum37(aiKnowledge.length) + ' тем)' + aiHfStatusLine37();
+      el.textContent = '📚 База знаний: ' + fmtAiNum37(aiKnowledge.length) + ' тем' + aiHfStatusLine37();
     }
 
-    function aiKbEntry37(path) {
-      for (let i = 0; i < aiKbIndex37.length; i++) {
-        if (aiKbIndex37[i] && aiKbIndex37[i].path === path) return aiKbIndex37[i];
-      }
-      return null;
+    /* v4.5 Встроенная мини-справка о Лицее №37: работает всегда, даже без сети */
+    const AI_LICEY37_BUILTIN = [
+      '[Лицей №37 | кванты, валюта, портал, баланс] -> ⚡ Кванты — внутренняя валюта портала Лицея №37. Зарабатываются за активность и успехи, тратятся в Магазине наград и Лицей-Маркете. Баланс виден в профиле. Кванты нельзя купить за деньги — только заработать честно.',
+      '[Лицей №37 | заработок, кванты, викторина, +10] -> Как заработать Кванты: играй в викторину на портале — за каждый правильный ответ начисляется +10 Квантов. Считается по формуле: правильные ответы × 10.',
+      '[Лицей №37 | тренажёр, реакция, +15, рекорд] -> В тренажёре реакции за личный школьный рекорд даётся +15 Квантов. Возвращайся к тренажёру снова и снова, чтобы улучшить свой результат.',
+      '[Лицей №37 | активность, кванты, бонусы] -> Активность на портале тоже приносит Кванты: задания и участие в жизни портала. Следи за объявлениями — там бывают временные бонусы.',
+      '[Лицей №37 | магазин, награды, обмен, кванты] -> Магазин наград — раздел портала, где за Кванты можно получить призы. Выбирай награду и подтверждай обмен. Ассортимент обновляется — заглядывай почаще.',
+      '[Лицей №37 | цифровой паспорт, qr, профиль] -> Цифровой паспорт ученика: в профиле открывается личный QR-код — покажи его наставнику, чтобы подтвердить личность на портале Лицея №37.',
+      '[Лицей №37 | перевод, кванты, код, l37] -> Перевод Квантов: сформируй код перевода в формате l37-xxxx и передай однокласснику — получатель введёт код и получит Кванты. Проверяй код перед отправкой!',
+      '[Лицей №37 | лицей-маркет, объявления, товары] -> Лицей-Маркет — доска объявлений портала: выставляй товары с ценой в Квантах, ищи по фильтрам и обменивайся с другими учениками.',
+      '[Лицей №37 | наставник, чат, помощь] -> ИИ-наставник всегда на связи: задай вопрос про учёбу, Лицей №37, Нижнекамск или любой предмет — отвечу и помогу.',
+      '[Лицей №37 | песочница, код, javascript] -> Песочница кода: пиши и запускай JavaScript прямо на портале (например, console.log("Привет, Лицей!")) — открывается кнопкой редактора.',
+      '[Лицей №37 | общение, правила, вежливость] -> Правила общения на портале: будь вежлив и уважай других учеников, не груби и не обзывайся, помогай младшим, а спорные вопросы решай через наставника или администрацию.',
+      '[Лицей №37 | админ, помощь, поддержка] -> Если что-то не работает или пропали Кванты — напиши администратору через форму поддержки: опиши проблему и укажи свой профиль, помощь придёт быстро.',
+      '[Лицей №37 | портал, лицей, нижнекамск] -> МБОУ «Лицей №37» г. Нижнекамска — официальный школьный портал: викторины, тренажёры, Кванты, Лицей-Маркет, цифровой паспорт и ИИ-наставник. Вместе мы — Первые!'
+    ];
+    function aiLoadBuiltin37() {
+      AI_LICEY37_BUILTIN.forEach(function (t) {
+        const key = String(t).toLowerCase();
+        if (aiSeenLines37.has(key)) return;
+        aiSeenLines37.add(key);
+        aiKnowledge.push({ s: 'Лицей 37', t: t, lt: key });
+      });
     }
 
-    async function aiLoadKbPath37(path) {
-      if (!path || aiLoadedPaths37[path]) return;
-      if (aiKbFetches37[path]) { try { await aiKbFetches37[path]; } catch (eF37) {} return; }
-      aiKbFetches37[path] = (async function () {
-        try {
-          const res = await fetch(encodeURI(path), { cache: 'no-cache' });
-          if (res.ok) {
-            const text = await res.text();
-            if (text && text.trim()) {
-              const entry = aiKbEntry37(path);
-              if (entry && entry.rules) { try { aiLoadRules37(text); } catch (eRl37) {} }
-              else { await new Promise(function (resolve) { aiIndexFile(path, text, resolve); }); }
-              aiLoadedPaths37[path] = true;
-              aiLoadedFiles++;
-              updateAiStatus();
-            }
-          }
-        } catch (e) { /* file may be missing - that is fine */ }
-      })();
-      try { await aiKbFetches37[path]; } catch (eF38) {}
-    }
-
-    function aiSelectKbFiles37(query, max) {
-      const keys = aiAnalyzeQuery37(query);
-      if (!keys.length) return [];
-      const scored = [];
-      for (let i = 0; i < aiKbIndex37.length; i++) {
-        const e = aiKbIndex37[i];
-        if (!e || !e.path || aiLoadedPaths37[e.path]) continue;
-        const kws = (Array.isArray(e.keywords) ? e.keywords : []).map(function (k) { return String(k).toLowerCase(); });
-        const title = String(e.title || '').toLowerCase();
-        let s = 0;
-        for (let j = 0; j < keys.length; j++) {
-          const k = keys[j];
-          let strong = false;
-          for (let m = 0; m < kws.length; m++) {
-            const kw37 = kws[m];
-            if (kw37 === k.w || kw37 === k.stem) { strong = true; break; }
-            if (kw37.length >= 4 && (k.w.indexOf(kw37) === 0 || (k.stem.length >= 4 && k.stem.indexOf(kw37) === 0))) { strong = true; break; }
-            if (kw37.length > 4 && kw37.indexOf(k.stem) === 0) { strong = true; break; }
-          }
-          if (strong) s += 3;
-          else if (title.indexOf(k.w) !== -1 || (k.stem.length >= 4 && title.indexOf(k.stem) !== -1)) s += 1;
-          else {
-            for (let m = 0; m < kws.length; m++) {
-              if (k.w.length >= 4 && kws[m].indexOf(k.w) === 0) { s += 2; break; }
-            }
-          }
-        }
-        if (s > 0) scored.push({ path: e.path, s: s });
-      }
-      scored.sort(function (a, b) { return b.s - a.s; });
-      return scored.slice(0, max || 2).map(function (x) { return x.path; });
-    }
-
-    async function aiEnsureKb37(query) {
+    async function aiEnsureKb37() {
       try {
         if (aiHfState37 === 'off' && Date.now() - aiHfLastTry37 > 90000) { try { aiHfLoad37(); } catch (eHfR37) {} }
-        if (!aiKbIndex37.length) return;
-        const picks = aiSelectKbFiles37(query, 2);
-        for (let i = 0; i < picks.length; i++) await aiLoadKbPath37(picks[i]);
       } catch (eKb37) {}
     }
 
     async function aiLoadFiles() {
       if (typeof fetch !== 'function') { updateAiStatus(); return; }
-      aiLoading37 = true;
+      aiLoadBuiltin37();
       updateAiStatus();
-      try { aiHfLoad37(); } catch (eHfKick37) { /* HF не блокирует локальную загрузку */ }
-      let legacy = false;
-      try {
-        const res = await fetch(AI_KB_INDEX37, { cache: 'no-cache' });
-        if (res.ok) {
-          const data = JSON.parse(await res.text());
-          const list = Array.isArray(data) ? data : (data && Array.isArray(data.files) ? data.files : []);
-          aiKbIndex37 = list.filter(function (e) { return e && e.path; });
-        } else { legacy = true; }
-      } catch (eIdx37) { legacy = true; }
-      if (legacy) {
-        for (let i = 0; i < AI_FILES_LEGACY37.length; i++) {
-          const name = AI_FILES_LEGACY37[i];
-          try {
-            const res = await fetch(encodeURI(name), { cache: 'no-cache' });
-            if (res.ok) {
-              const text = await res.text();
-              if (text && text.trim()) {
-                if (name === 'b2.txt') { try { aiLoadRules37(text); } catch (eRl37) {} }
-                else { await new Promise(function (resolve) { aiIndexFile(name, text, resolve); }); }
-                aiLoadedPaths37[name] = true;
-                aiLoadedFiles++;
-                updateAiStatus();
-              }
-            }
-          } catch (e) { /* file may be missing - that is fine */ }
-        }
-      } else {
-        for (let i = 0; i < aiKbIndex37.length; i++) {
-          const e = aiKbIndex37[i];
-          if (e && e.alwaysLoad) await aiLoadKbPath37(e.path);
-        }
-      }
-      aiLoading37 = false;
-      updateAiStatus();
+      try { aiHfLoad37(); } catch (eHfKick37) { /* HF не блокирует мини-справку */ }
     }
 
     /* ============================================================
@@ -272,7 +136,7 @@
        Автоматически скачиваются ВСЕ текстовые файлы датасета (.txt, .json,
        .md, .csv) с любыми именами; кэш в памяти на время сессии; поиск по
        всей объединённой базе. Фолбэк: перебор b1.txt, b2.txt, b3.txt… ->
-       локальная kb/ -> Русская Википедия.
+       встроенная мини-справка -> Русская Википедия.
        ============================================================ */
     const AI_HF_API37 = 'https://huggingface.co/api/datasets/radis-76/mentor37-data';
     const AI_HF_RESOLVE37 = 'https://huggingface.co/datasets/radis-76/mentor37-data/resolve/main/';
@@ -934,35 +798,12 @@
     }
 
 
-    /* ============ ЧАСТЬ 1.5: ДВИЖОК ЖИВОГО ОБЩЕНИЯ (b2.txt) И КОМАНД УПРАВЛЕНИЯ ============ */
+    /* ============ ЧАСТЬ 1.5: ДВИЖОК ЖИВОГО ОБЩЕНИЯ И КОМАНД УПРАВЛЕНИЯ ============ */
     let aiLastAnswer37 = '';
     let aiLastFacts37 = [];
     let aiShownFacts37 = 0;
     let aiLastTopic37 = '';
     let aiRules37 = [];
-
-    function aiLoadRules37(text) {
-      const rules = [];
-      let cur = null;
-      String(text || '').split('\n').forEach(function (rawLine) {
-        const line = rawLine.trim();
-        if (!line || line.charAt(0) === '#') return;
-        if (line.indexOf('@rule ') === 0) {
-          cur = { id: line.slice(6).trim(), match: [], say: [], action: '' };
-          rules.push(cur);
-          return;
-        }
-        if (!cur) return;
-        if (line.indexOf('@match ') === 0) {
-          line.slice(7).split('|').forEach(function (m) { const s = m.trim().toLowerCase(); if (s) cur.match.push(s); });
-        } else if (line.indexOf('@action ') === 0) {
-          cur.action = line.slice(8).trim().toLowerCase();
-        } else if (line.indexOf('@say ') === 0) {
-          line.slice(5).split('||').forEach(function (s) { const v = s.trim(); if (v) cur.say.push(v); });
-        }
-      });
-      aiRules37 = rules;
-    }
 
     function aiRuleFill37(tpl) {
       return String(tpl).replace(/\{name\}/g, aiName()).replace(/\{last_topic\}/g, aiLastTopic37 || 'учёба');
@@ -1859,9 +1700,9 @@
       try { updateAiStatusBase37(); } catch (eUs37) {}
       try {
         const el = document.getElementById('ai-db-badge');
-        if (el) el.textContent = ((typeof aiLoadedFiles === 'number' && aiLoadedFiles > 0)
-          ? '📚 База знаний: активна (' + aiLoadedFiles + (aiKbIndex37.length ? ' из ' + aiKbIndex37.length : '') + ' файлов)'
-          : '📚 База знаний: загружается...') + aiHfStatusLine37();
+        if (el) el.textContent = (aiHfState37 === 'active'
+          ? '🤗 База Hugging Face: активна (' + aiHfFiles37 + ' ' + aiHfPlural37(aiHfFiles37) + ')'
+          : '📚 База знаний: ' + fmtAiNum37(aiKnowledge.length) + ' тем') + aiHfStatusLine37();
       } catch (eUb37) {}
     }
     updateAiStatus = updateAiStatusPolish37;
