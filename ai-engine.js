@@ -1,5 +1,5 @@
 /* ============================================================
-   ai-engine.js — МОЗГ «ИИ-Наставника 37» (v4.5 Neural Engine + Hugging Face + мини-справка + Википедия + стриминг)
+   ai-engine.js — МОЗГ «ИИ-Наставника 37» (v4.6 Rewriter Engine + Hugging Face + мини-справка + Википедия + стриминг)
    МБОУ «Лицей №37» г. Нижнекамска
    Вынесено из index.html. Подключается одной строкой:
    <script src="ai-engine.js"></script>
@@ -15,11 +15,21 @@
    резервный перебор b1.txt, b2.txt, b3.txt… Далее встроенная мини-справка о Лицее №37 и
    официальное API Русской Википедии. Статус: «База Hugging Face: активна
    (N файлов)».
-   Приоритет ответов (v4.5): встроенный калькулятор -> файлы всех папок
+   Приоритет ответов (v4.6): встроенный калькулятор -> файлы всех папок
    датасета Hugging Face (data/, licey37/, subjects/, life/ и других) ->
    встроенная мини-справка о Лицее №37 -> официальное API Русской Википедии.
    Локальный каталог kb/ удалён из репозитория: база знаний полностью
    на Hugging Face, репозиторий сайта стал лёгким.
+   ОТВЕТЫ (v4.6, Rewriter): движок никогда не показывает сырые карточки
+   «[ТЕМА | ключи] -> ...» — он собирает 2–3 лучшие карточки, отбирает самые
+   релевантные предложения и пересказывает их живым русским языком в три
+   абзаца: приветствие/переход -> развёрнутое объяснение своими словами
+   (с примерами, а для вопросов о коде — с блоком кода и кнопкой
+   «📋 Копировать») -> дружелюбное завершение. Формулировки каждый раз
+   выбираются из наборов вариантов (AI_OPENQ37, AI_CONT37, AI_MID37,
+   AI_BYE37), чтобы ответы не выглядели одинаковыми. При низкой уверенности
+   движок честно просит уточнить вопрос или берёт точную справку из
+   Википедии вместо выдумывания.
    Встроено: умный калькулятор без eval(), решатель квадратных
    уравнений, перевод систем счисления, проценты, визуальный
    рендер «как у Google»: таблицы с экспортом в CSV, callouts,
@@ -48,11 +58,15 @@
     let aiUserMsgCount = 0;
 
     const AI_HI = ['Привет, {name}! 👋', 'О, приветствую, {name}! ✨', 'Здравствуй, {name}! 🌟', 'Привет-привет, {name}! 😊', 'Рад тебя видеть, {name}! 💫', 'Привет, {name}! Всегда готов помочь! 🤝', 'А вот и {name}! 🙌', 'Добрый день, {name}! ☀️', 'Приветик, {name}! 🍀', 'Хэй, {name}! ⚡', 'Привет, {name}! Какой отличный день, чтобы узнавать новое! 🚀', 'Ооо, {name} на связи! 💙'];
-    const AI_LEAD = ['Вот что я знаю:', 'Смотри, получается вот что:', 'У меня есть кое-что интересное:', 'Держи ответ:', 'Рассказываю по порядку:', 'Проверил свою базу знаний — вот результат:', 'Отличный вопрос! Итак:', 'Хм, дай подумать… Вот что нашлось:', 'О, это как раз моя тема!', 'Ура, вопрос по моей специальности!'];
     const AI_LINK = ['Кстати, ', 'Интересно и то, что ', 'Ещё полезно знать: ', 'И вдобавок: ', 'Бонусом: ', 'Не менее важно: ', 'И ещё один факт: ', 'А кроме того, '];
-    const AI_TAIL = ['Надеюсь, это было полезно! 😊', 'Если что — спрашивай ещё! 💙', 'Обращайся, я всегда на связи! 🤖', 'Удачи в учёбе! 🍀', 'Ты отлично справляешься! 💪', 'Пиши, если будут ещё вопросы! ✨', 'Вместе мы — Первые! 🚀', 'Лицей №37 всегда рядом! 🏫', 'Учись на здоровье! 📚', 'Веришь в тебя! 🔥'];
+    const AI_OPENQ37 = ['Привет, {name}! Отличный вопрос — давай разберёмся по порядку.', 'Здравствуй, {name}! Понял, что тебя интересует тема «{topic}» — сейчас всё подробно объясню.', 'Приветствую, {name}! Рад помочь с темой «{topic}», смотри, как это устроено:', 'Привет, {name}! Хороший вопрос про «{topic}» — расскажу по полочкам.', 'О, {name}, «{topic}» — как раз моя тема! Давай разберём не спеша.'];
+    const AI_OPENQ0_37 = ['Привет, {name}! Отличный вопрос — давай разберёмся по порядку.', 'Здравствуй, {name}! Понял, что тебя интересует — сейчас всё подробно объясню.', 'Приветствую, {name}! Рад помочь, смотри, как это устроено:', 'Привет, {name}! Хороший вопрос — расскажу всё по полочкам.'];
+    const AI_CONT37 = ['Продолжаем разбираться! По теме «{topic}» вот что важно знать:', 'Хорошее уточнение — давай посмотрим глубже:', 'Отлично, идём дальше по теме «{topic}»:', 'Так, продолжим — вот ещё что стоит понять:', 'Смотри, в теме «{topic}» есть ещё интересные детали:'];
+    const AI_CONT0_37 = ['Продолжаем разбираться! Вот что важно знать:', 'Хорошее уточнение — давай посмотрим глубже:', 'Отлично, идём дальше:', 'Так, продолжим — вот ещё что стоит понять:'];
+    const AI_MID37 = ['Если говорить простыми словами, ', 'На практике это работает так: ', 'Важно учитывать, что ', 'Дело в том, что ', 'Кстати, ', 'Кроме того, ', 'Не менее важно: ', 'И вот полезная деталь: '];
+    const AI_BYE37 = ['Если захочешь разобрать это подробнее, посмотреть другой пример или перейти к следующей теме — просто напиши, я на связи!', 'Надеюсь, объяснение помогло! Если останутся вопросы или понадобится разобрать конкретную задачу — смело спрашивай.', 'Обращайся в любое время, если нужно углубиться в детали или проверить другой вариант!', 'Если что-то осталось непонятным — скажи, объясню ещё проще. Всегда на связи!', 'Было приятно помочь! Пиши, если захочешь продолжить — разберём ещё примеры и задачи.'];
     const AI_THINK = ['Дай мне секундочку… ⏳', 'Сейчас посмотрю… 🔍', 'Секунду, проверяю базу… 📚', 'Хм, интересный вопрос… 🤔', 'Пороюсь в своей картотеке… 🗂️'];
-    const AI_DUNNO = ['Хм, я пока не знаю точного ответа 🤔 Но я учусь каждый день! Попробуй спросить о Лицее №37, Нижнекамске или учёбе — тут я силён!', 'В моей картотеке такого не нашлось 📚 Зато я много знаю о школе, городе и предметах. Спроси что-нибудь ещё!'];
+    const AI_DUNNO = ['Хм, кажется, я не до конца понял вопрос 🤔 Могу я уточнить: тебя интересует Лицей №37, какой-то предмет или программирование? Напиши чуть подробнее — и я соберу полный ответ своими словами!', 'Честно скажу: точного материала по этому запросу у меня пока нет, а выдумывать я не буду 📚 Попробуй сформулировать вопрос другими словами или уточни тему — я обязательно разберусь!', 'Пока у меня нет уверенного ответа 🙏 Уточни, пожалуйста, о чём именно ты хочешь узнать — про школу, учёбу, предметы или код? И я подготовлю развёрнутый ответ!'];
 
     function aiName() {
       const u = getCurrentUser();
@@ -276,7 +290,7 @@
     }
 
     /* v3.7 Neural Engine: полный смысловой разбор всего запроса (без срабатывания по первым трём буквам) */
-    const AI_STOP_WORDS37 = ['привет', 'пока', 'спасибо', 'пожалуйста', 'подскажи', 'подскажите', 'объясни', 'объясните', 'расскажи', 'расскажите', 'хочу', 'знать', 'узнать', 'могу', 'можно', 'нужно', 'надо', 'давай', 'давайте', 'например', 'просто', 'очень', 'больше', 'меньше', 'тогда', 'когда', 'почему', 'зачем', 'какой', 'какая', 'какие', 'каково', 'чего', 'чего-то', 'тебя', 'тебе', 'мне', 'нас', 'вас', 'них', 'него', 'неё', 'себя', 'твой', 'твоя', 'моё', 'моя', 'твои', 'мои', 'это', 'эта', 'эти', 'тот', 'та', 'те', 'или', 'либо', 'быть', 'будет', 'будут', 'был', 'была', 'были', 'есть', 'значит', 'типа', 'типе', 'the', 'and', 'for', 'you', 'your', 'what', 'how', 'why', 'where', 'please', 'about', 'как', 'кто', 'что', 'такое', 'такой', 'такая', 'такие', 'где', 'куда', 'откуда', 'сколько', 'меня', 'ваш', 'ваши', 'наш', 'наши', 'можешь', 'можете', 'хочешь', 'скажи', 'плиз', 'пж', 'пжл', 'ааа', 'ффф', 'эээ', 'вот', 'тут', 'там'];
+    const AI_STOP_WORDS37 = ['привет', 'пока', 'спасибо', 'пожалуйста', 'подскажи', 'подскажите', 'объясни', 'объясните', 'расскажи', 'расскажите', 'хочу', 'знать', 'узнать', 'могу', 'можно', 'нужно', 'надо', 'давай', 'давайте', 'например', 'просто', 'очень', 'больше', 'меньше', 'тогда', 'когда', 'почему', 'зачем', 'какой', 'какая', 'какие', 'каково', 'чего', 'чего-то', 'тебя', 'тебе', 'мне', 'нас', 'вас', 'них', 'него', 'неё', 'себя', 'твой', 'твоя', 'моё', 'моя', 'твои', 'мои', 'это', 'эта', 'эти', 'тот', 'та', 'те', 'или', 'либо', 'быть', 'будет', 'будут', 'был', 'была', 'были', 'есть', 'значит', 'типа', 'типе', 'the', 'and', 'for', 'you', 'your', 'what', 'how', 'why', 'where', 'please', 'about', 'как', 'кто', 'что', 'такое', 'такой', 'такая', 'такие', 'где', 'куда', 'откуда', 'сколько', 'меня', 'ваш', 'ваши', 'наш', 'наши', 'можешь', 'можете', 'хочешь', 'скажи', 'плиз', 'пж', 'пжл', 'ааа', 'ффф', 'эээ', 'вот', 'тут', 'там', 'про'];
     function aiStem37(w) {
       if (w.length < 6) return w;
       return w.replace(/(ами|ями|ого|его|ому|ему|ыми|ими|ать|ять|еть|ить|ыть|ешь|ишь|ует|ают|яют|ах|ях|ам|ям|ов|ев|ей|ой|ый|ий|ая|яя|ое|ее|ые|ие|ом|ем|ью|ия|ии)$/, '');
@@ -292,17 +306,11 @@
       });
       return keys;
     }
-    let aiLastReasoning37 = null;
-    function aiReasoningLine37(coverage) {
-      const r = aiLastReasoning37;
-      if (!r || !r.length) return '';
-      const pct = typeof coverage === 'number' && coverage > 0 ? ' (покрытие ~' + Math.round(coverage * 100) + '%)' : '';
-      return '🧠 Мысли: прочитал запрос целиком и выделил ключевые слова — «' + r.slice(0, 6).map(function (k) { return k.w; }).join('», «') + '»' + pct + '. ';
-    }
+    let aiLastSearch37 = [];
     function aiSearchKnowledge(query, limit) {
       const keys = aiAnalyzeQuery37(query);
       const lowQuery = String(query).toLowerCase().replace(/\s+/g, ' ').trim();
-      if (!keys.length) return [];
+      if (!keys.length) { aiLastSearch37 = []; return []; }
       const totalW = keys.reduce(function (s, k) { return s + k.weight; }, 0) || 1;
       const scored = [];
       for (let i = 0; i < aiKnowledge.length; i++) {
@@ -331,21 +339,105 @@
         scored.push({ item: aiKnowledge[i], score: score, coverage: coverage });
       }
       scored.sort(function (a, b) { return b.score - a.score || b.coverage - a.coverage; });
-      if (scored.length) aiLastReasoning37 = keys;
-      return scored.slice(0, limit || 3).map(function (x) { return x.item; });
+      aiLastSearch37 = scored.slice(0, limit || 3);
+      return aiLastSearch37.map(function (x) { return x.item; });
     }
 
-    function aiComposeAnswer(query, facts) {
-      const parts = [];
-      if (!aiGreeted) parts.push(aiPick(AI_HI).replace('{name}', aiName()));
-      parts.push(aiPick(AI_LEAD));
-      facts.slice(0, 3).forEach(function (f, i) {
-        let t = String(f.t).replace(/\s+/g, ' ').trim();
-        if (i > 0) t = aiPick(AI_LINK) + t.charAt(0).toLowerCase() + t.slice(1);
-        parts.push(t + (/[.!?…]$/.test(t) ? '' : '.'));
+    /* v4.6 ПЕРЕПИСЧИК: собирает живой ответ «своими словами» из карточек базы —
+       без сырых строк «[ТЕМА | ключи] -> ...», с абзацами, переходами и примерами */
+    function aiCardText37(t) {
+      return String(t).replace(/^\[[^\]]*\]\s*->\s*/, '').replace(/\*\*/g, '').replace(/\s+/g, ' ').trim();
+    }
+    function aiCardSentences37(t) {
+      const s = aiCardText37(t);
+      return s.split(/(?<=[.!?…])\s+/).map(function (x) { return x.trim(); }).filter(function (x) { return x.length > 12; });
+    }
+    function aiIsFirstQ37() {
+      let n = 0;
+      for (let i = 0; i < aiChat.length; i++) { if (aiChat[i].who === 'user') n++; }
+      return n <= 1;
+    }
+    function aiIsGreetQ37(query) {
+      return /^(привет|здравствуй|здравствуйте|приветствую|хай|ку|доброе утро|добрый день|добрый вечер|hello|hi)(\s|[,!?.:)]|$)/i.test(String(query).trim());
+    }
+    function aiTopicOf37(query) {
+      let t = String(query).toLowerCase().replace(/[?!.,]+/g, ' ').replace(/\s+/g, ' ').trim();
+      t = t.replace(/^(привет|здравствуй|здравствуйте|приветствую|хай|hello|hi|доброе утро|добрый день|добрый вечер)\s+/g, '');
+      t = t.replace(/^(скажи|скажете|расскажи|расскажите|объясни|объясните|подскажи|подскажите|что такое|что это такое|что это|кто такой|кто такая|кто такие|зачем нужен|зачем нужна|зачем нужно|как работает|как устроен|как устроена|как сделать|как писать|как написать|как|почему|зачем|чем отличается|про|об|о)\s+/g, '');
+      const words = t.split(' ').filter(function (w) { return w.length > 1; }).slice(0, 4);
+      let joined = words.join(' ');
+      if (joined.length > 60) joined = joined.slice(0, 57).replace(/\s+\S*$/, '') + '…';
+      if (!joined) joined = String(query).replace(/\s+/g, ' ').trim().slice(0, 40);
+      return joined.charAt(0).toUpperCase() + joined.slice(1);
+    }
+    function aiWeave37(sentences) {
+      return sentences.map(function (s, i) {
+        let t = s.replace(/\s+/g, ' ').trim();
+        if (!t) return '';
+        if (i > 0) t = aiPick(AI_MID37) + t;
+        if (!/[.!?…:]$/.test(t)) t += '.';
+        return t;
+      }).filter(Boolean).join(' ');
+    }
+    function aiRewriteParts37(query, facts) {
+      if (!facts || !facts.length) return null;
+      const keys = aiAnalyzeQuery37(query);
+      const pool = [];
+      facts.forEach(function (f, fi) {
+        aiCardSentences37(f.t).forEach(function (s, si) {
+          const low = s.toLowerCase();
+          let hits = 0;
+          for (let k = 0; k < keys.length; k++) {
+            if (low.indexOf(keys[k].w) !== -1 || (keys[k].stem.length >= 4 && low.indexOf(keys[k].stem) !== -1)) hits++;
+          }
+          pool.push({ s: s, hits: hits, fi: fi, si: si });
+        });
       });
-      parts.push(aiPick(AI_TAIL));
-      return parts.join(' ');
+      if (!pool.length) return null;
+      const rel0 = pool.filter(function (x) { return x.hits > 0; });
+      const strong37 = rel0.filter(function (x) { return x.hits >= 2; });
+      const rel = strong37.length >= 2 ? strong37 : rel0;
+      if (rel.length < 2) return null;
+      rel.sort(function (a, b) { return b.hits - a.hits || a.fi - b.fi || a.si - b.si; });
+      const body = rel.slice(0, 6);
+      body.sort(function (a, b) { return a.fi - b.fi || a.si - b.si; });
+      const woven = aiWeave37(body.map(function (x) { return x.s; }));
+      if (!woven) return null;
+      const first = aiIsFirstQ37();
+      const greet = aiIsGreetQ37(query);
+      const topic = aiTopicOf37(query);
+      let p1;
+      if (first) p1 = aiPick(topic.length >= 3 ? AI_OPENQ37 : AI_OPENQ0_37);
+      else p1 = aiPick(topic.length >= 3 ? AI_CONT37 : AI_CONT0_37);
+      if (greet) p1 = aiPick(AI_OPENQ37);
+      p1 = p1.replace('{name}', aiName()).replace('{topic}', topic);
+      return { p1: p1, body: woven };
+    }
+    const AI_CODE_Q37 = /код|программ|питон|python|javascript|\bjs\b|java|html|css|c\+\+|cpp|функци|скрипт|алгоритм|цикл|массив|переменн/i;
+    const AI_CODE37 = {
+      python: { code: '# Пример на Python\ndef factorial(n):\n    if n <= 1:\n        return 1\n    return n * factorial(n - 1)\n\nprint(factorial(5))  # 120', note: 'функция **factorial** вызывает сама себя, пока не дойдёт до базового случая `n <= 1` — это классическая рекурсия: каждый вызов ждёт результата следующего, а потом результаты перемножаются.' },
+      javascript: { code: '// Пример на JavaScript\nfunction factorial(n) {\n  if (n <= 1) return 1;\n  return n * factorial(n - 1);\n}\n\nconsole.log(factorial(5)); // 120', note: 'функция обращается к себе, пока аргумент больше 1, а при возврате результаты перемножаются — так работает рекурсия.' },
+      html: { code: '<!DOCTYPE html>\n<html>\n  <head>\n    <title>Моя первая страница</title>\n  </head>\n  <body>\n    <h1>Привет, Лицей №37!</h1>\n    <p>Это моя первая веб-страница.</p>\n  </body>\n</html>', note: 'HTML описывает структуру страницы: `<h1>` — большой заголовок, `<p>` — абзац текста, а браузер сам рисует всё на экране.' },
+      css: { code: '/* Пример CSS */\n.button {\n  background: #2563eb;\n  color: #ffffff;\n  padding: 10px 20px;\n  border-radius: 8px;\n}\n\n.button:hover {\n  background: #1d4ed8;\n}', note: 'селектор `.button` оформляет кнопку: цвет, отступы и скругления, а блок `:hover` меняет цвет, когда наведён курсор.' },
+      cpp: { code: '#include <iostream>\nusing namespace std;\n\nint main() {\n  int n;\n  cin >> n;\n  int sum = 0;\n  for (int i = 1; i <= n; i++) sum += i;\n  cout << "Сумма от 1 до " << n << " = " << sum << endl;\n  return 0;\n}', note: 'цикл `for` пробегает числа от 1 до n и накапливает сумму в переменной `sum`, а `cout` выводит результат в консоль.' }
+    };
+    function aiCodeBlock37(query) {
+      const q = String(query).toLowerCase();
+      let lang = 'python';
+      if (/javascript|\bjs\b|node|react/.test(q)) lang = 'javascript';
+      else if (/html|страниц|вёрстк|верстк|тег/.test(q)) lang = 'html';
+      else if (/css|стил|оформлен/.test(q)) lang = 'css';
+      else if (/c\+\+|cpp|плюс/.test(q)) lang = 'cpp';
+      const ex = AI_CODE37[lang];
+      return '```' + lang + '\n' + ex.code + '\n```\n\nКак это работает: ' + ex.note;
+    }
+    function aiComposeAnswer(query, facts) {
+      const parts37 = aiRewriteParts37(query, facts);
+      if (!parts37) return '';
+      let out37 = parts37.p1 + '\n\n' + parts37.body;
+      if (AI_CODE_Q37.test(query) && out37.indexOf('```') === -1) out37 += '\n\n' + aiCodeBlock37(query);
+      out37 += '\n\n' + aiPick(AI_BYE37);
+      return out37;
     }
 
     async function aiFetchText(url) {
@@ -630,72 +722,61 @@
         if (typeof fetch !== 'function') return 'Похоже, в этом браузере у меня нет доступа к сети 🙈 Но я всё равно здесь и готов помочь с учёбой!';
         try {
           const facts = await aiReadUrl(urlMatch[0]);
-          if (facts.length) return aiComposeAnswer(text, facts.map(function (t) { return { s: 'web', t: t }; }));
+          if (facts.length) {
+            const urlAns37 = aiComposeAnswer(text, facts.map(function (t) { return { s: 'web', t: t }; }));
+            if (urlAns37) return urlAns37;
+            const urlPlain37 = facts.slice(0, 3).map(function (t) { return String(t).replace(/\s+/g, ' ').trim(); }).join(' ');
+            if (urlPlain37) return (aiIsFirstQ37() ? 'Изучил страницу — вот что там важно:\n\n' : 'Изучил страницу по твоей ссылке:\n\n') + urlPlain37 + '\n\n' + aiPick(AI_BYE37);
+          }
         } catch (e) { /* упадём в заглушку ниже */ }
         return 'Хм, не смог открыть эту страницу 🙈 Проверь ссылку — или попробуй позже, иногда сайты закрыты от гостей.';
       }
       const kbQuery37 = (aiLastTopic37 && /^(продолжай|дальше|ещё|еще|подробнее|распиши|побольше|сделай таблицу|сравни|сделай файл|дай файлом)/i.test(String(text).trim())) ? aiLastTopic37 : text;
       await aiEnsureKb37(kbQuery37);
-      aiLastReasoning37 = aiAnalyzeQuery37(text);
       const local = aiSearchKnowledge(text, 3);
-      const keys37 = aiLastReasoning37 || [];
-      let rel37 = 1;
-      if (keys37.length && local.length) {
-        let bestRel37 = -1;
-        let bestIdx37 = 0;
-        for (let li37 = 0; li37 < local.length; li37++) {
-          const lowLi37 = String(local[li37].t || '').toLowerCase();
-          let relHits37 = 0;
-          keys37.forEach(function (k) {
-            if (lowLi37.indexOf(k.w) !== -1 || (k.stem.length >= 4 && lowLi37.indexOf(k.stem) !== -1)) relHits37++;
-          });
-          const relLi37 = relHits37 / keys37.length;
-          if (relLi37 > bestRel37) { bestRel37 = relLi37; bestIdx37 = li37; }
-        }
-        rel37 = bestRel37;
-        if (bestIdx37 > 0) { const top37 = local.splice(bestIdx37, 1)[0]; local.unshift(top37); }
-      }
-      const topT37 = local.length ? String(local[0].t || '') : '';
       const schoolQ37 = /лицей/i.test(text);
-      const cover37 = local.length && keys37.length ? Math.min(1, 0.6 + 0.4 * (local.length / 3)) : null;
+      const best37 = aiLastSearch37.length && aiLastSearch37[0] ? aiLastSearch37[0].coverage : 0;
+      const composedLocal37 = aiComposeAnswer(text, local);
       const composeLocal37 = function () {
-        const composed37 = aiReasoningLine37(cover37) + aiComposeAnswer(text, local);
-        aiLastAnswer37 = composed37;
+        aiLastAnswer37 = composedLocal37;
         aiLastFacts37 = local.slice();
         aiShownFacts37 = local.length;
         aiLastTopic37 = text.slice(0, 80);
-        return composed37;
+        return composedLocal37;
       };
-      const strongLocal37 = schoolQ37 || (topT37.length >= 180 && rel37 >= 0.6) || (rel37 >= 0.99 && topT37.length >= 140);
-      if (local.length && strongLocal37) return composeLocal37();
+      if (composedLocal37 && (schoolQ37 || best37 >= 0.5)) return composeLocal37();
       if (typeof fetch === 'function') {
         const wiki37 = await aiWikiAnswer37(text);
         if (wiki37) {
-          if (local.length) {
-            const combined37 = composeLocal37() + '\n\n📚 Подробнее из энциклопедии\n\n' + wiki37;
+          if (composedLocal37 && best37 >= 0.3) {
+            const combined37 = composeLocal37() + '\n\n📚 Дополнение из энциклопедии:\n\n' + wiki37;
             aiLastAnswer37 = combined37;
             return combined37;
           }
-          const wikiMsg37 = (!aiGreeted ? aiPick(AI_HI).replace('{name}', aiName()) + ' ' : '')
-            + 'В моей базе точного ответа не нашлось, поэтому я заглянул в энциклопедию 🔍\n\n' + wiki37;
+          const wikiMsg37 = (aiIsFirstQ37() ? aiPick(AI_OPENQ0_37).replace('{name}', aiName()) + ' ' : '')
+            + 'В моей базе точного ответа на это не нашлось, поэтому я заглянул в энциклопедию 🔍\n\n' + wiki37 + '\n\n' + aiPick(AI_BYE37);
           aiLastAnswer37 = wikiMsg37;
           aiLastFacts37 = [{ s: 'wikipedia', t: wiki37 }];
           aiShownFacts37 = 1;
           aiLastTopic37 = text.slice(0, 80);
           return wikiMsg37;
         }
-        if (local.length) return composeLocal37();
+        if (composedLocal37 && best37 >= 0.3) return composeLocal37();
         const web = await aiWebSearch(text);
         if (web.length) {
           aiLastFacts37 = web.map(function (w) { return { s: 'web', t: w }; });
           aiShownFacts37 = aiLastFacts37.length;
-          const intro = aiReasoningLine37(null) + (!aiGreeted ? aiPick(AI_HI).replace('{name}', aiName()) + ' ' : '');
+          const intro = (aiIsFirstQ37() ? aiPick(AI_OPENQ0_37).replace('{name}', aiName()) + '\n\n' : 'Продолжаем разбираться!\n\n');
           const body = web.slice(0, 3).map(function (w, i) {
             return (i === 0 ? 'Вот главное: ' : aiPick(AI_LINK)) + w.replace(/\s+/g, ' ').trim();
           }).join(' ');
-          return intro + 'В моей базе точного ответа не нашлось, поэтому я поискал в интернете 🔎 ' + body + ' ' + aiPick(AI_TAIL);
+          const webMsg37 = intro + 'В моей базе точного ответа не нашлось, поэтому я поискал в интернете 🔍\n\n' + body + '\n\n' + aiPick(AI_BYE37);
+          aiLastAnswer37 = webMsg37;
+          aiLastTopic37 = text.slice(0, 80);
+          return webMsg37;
         }
       }
+      if (composedLocal37 && best37 >= 0.3) return composeLocal37();
       return aiPick(AI_DUNNO);
     }
 
@@ -857,7 +938,7 @@
         }
         aiShownFacts37 += fresh.length;
         const parts = [aiRuleFill37(rule.say.length ? aiPick(rule.say) : 'Продолжаю 👇')];
-        fresh.forEach(function (f) { parts.push('- ' + String(f.t).replace(/\s+/g, ' ').trim()); });
+        fresh.forEach(function (f) { parts.push('- ' + aiCardText37(f.t)); });
         return parts.join('\n');
       }
       if (rule.action === 'stop') {
@@ -875,7 +956,7 @@
         if (!all.length) return 'Хм, по «' + topic + '» подробностей не нашлось 🤔 Спроси по-другому или назови тему точнее!';
         aiShownFacts37 = Math.min(all.length, 6);
         const parts = ['Подробно по теме **' + topic + '** 📖'];
-        all.forEach(function (f, i) { parts.push('Шаг ' + (i + 1) + ': ' + String(f.t).replace(/\s+/g, ' ').trim()); });
+        all.forEach(function (f, i) { parts.push('Шаг ' + (i + 1) + ': ' + aiCardText37(f.t)); });
         return parts.join('\n');
       }
       if (rule.action === 'table') {
