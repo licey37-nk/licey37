@@ -1,9 +1,21 @@
 /* ============================================================
-   ai-engine.js — МОЗГ «ИИ-Наставника 37» (v4.3 Neural Engine + каталог kb/ + Википедия + стриминг)
+   ai-engine.js — МОЗГ «ИИ-Наставника 37» (v4.4 Neural Engine + Hugging Face + каталог kb/ + Википедия + стриминг)
    МБОУ «Лицей №37» г. Нижнекамска
    Вынесено из index.html. Подключается одной строкой:
    <script src="ai-engine.js"></script>
-   База знаний: структурированный каталог kb/ с общим индексом
+   База знаний (v4.4): внешняя база на Hugging Face — публичный датасет
+   radis-76/mentor37-data. Список файлов берётся из официального API
+   https://huggingface.co/api/datasets/radis-76/mentor37-data (поле siblings),
+   скачивание — https://huggingface.co/datasets/radis-76/mentor37-data/resolve/main/.
+   Движок автоматически находит и скачивает ВСЕ текстовые файлы (.txt, .json,
+   .md, .csv) с любыми именами (b1.txt, b2.txt и другими), кэширует их в памяти
+   на время сессии и ведёт поиск по всей объединённой базе. Умный парсер ест и
+   готовые карточки «[ТЕМА | ключевые слова] -> Ответ», и сырой текст/статьи
+   (чистка пустых строк, дублей и мусора). Если API списка недоступен —
+   резервный перебор b1.txt, b2.txt, b3.txt… Далее локальный каталог kb/ и
+   официальное API Русской Википедии. Статус: «База Hugging Face: активна
+   (N файлов)».
+   Локальная база знаний: структурированный каталог kb/ с общим индексом
    kb/index.json (path, title, keywords, alwaysLoad). При старте
    движок читает лёгкий индекс и сразу подгружает только файлы с
    alwaysLoad: true (живое общение); при каждом вопросе ученика
@@ -140,7 +152,7 @@
       const files37 = aiLoading37
         ? ('загружаю… ' + aiLoadedFiles + (total37 ? ' из ' + total37 : ''))
         : (total37 ? 'загружено ' + aiLoadedFiles + ' из ' + total37 + ' доступных' : 'загружено ' + aiLoadedFiles);
-      el.textContent = '📚 База знаний: ' + files37 + ' файлов (' + fmtAiNum37(aiKnowledge.length) + ' тем)';
+      el.textContent = '📚 База знаний: ' + files37 + ' файлов (' + fmtAiNum37(aiKnowledge.length) + ' тем)' + aiHfStatusLine37();
     }
 
     function aiKbEntry37(path) {
@@ -207,6 +219,7 @@
 
     async function aiEnsureKb37(query) {
       try {
+        if (aiHfState37 === 'off' && Date.now() - aiHfLastTry37 > 90000) { try { aiHfLoad37(); } catch (eHfR37) {} }
         if (!aiKbIndex37.length) return;
         const picks = aiSelectKbFiles37(query, 2);
         for (let i = 0; i < picks.length; i++) await aiLoadKbPath37(picks[i]);
@@ -217,6 +230,7 @@
       if (typeof fetch !== 'function') { updateAiStatus(); return; }
       aiLoading37 = true;
       updateAiStatus();
+      try { aiHfLoad37(); } catch (eHfKick37) { /* HF не блокирует локальную загрузку */ }
       let legacy = false;
       try {
         const res = await fetch(AI_KB_INDEX37, { cache: 'no-cache' });
@@ -250,6 +264,141 @@
         }
       }
       aiLoading37 = false;
+      updateAiStatus();
+    }
+
+    /* ============================================================
+       v4.4 HUGGING FACE: прямая привязка к датасету radis-76/mentor37-data.
+       Автоматически скачиваются ВСЕ текстовые файлы датасета (.txt, .json,
+       .md, .csv) с любыми именами; кэш в памяти на время сессии; поиск по
+       всей объединённой базе. Фолбэк: перебор b1.txt, b2.txt, b3.txt… ->
+       локальная kb/ -> Русская Википедия.
+       ============================================================ */
+    const AI_HF_API37 = 'https://huggingface.co/api/datasets/radis-76/mentor37-data';
+    const AI_HF_RESOLVE37 = 'https://huggingface.co/datasets/radis-76/mentor37-data/resolve/main/';
+    const AI_HF_EXT37 = /\.(txt|json|md|csv)$/i;
+    const AI_HF_MAX_FILES37 = 300;
+    const AI_HF_MAX_BYTES37 = 4000000;
+    const AI_HF_PROBE_MAX37 = 40;
+    let aiHfFiles37 = 0;
+    let aiHfState37 = 'idle';
+    let aiHfLastTry37 = 0;
+    const aiHfCache37 = {};
+
+    function aiHfPlural37(n) {
+      const d10 = n % 10, d100 = n % 100;
+      if (d10 === 1 && d100 !== 11) return 'файл';
+      if (d10 >= 2 && d10 <= 4 && (d100 < 12 || d100 > 14)) return 'файла';
+      return 'файлов';
+    }
+    function aiHfStatusLine37() {
+      if (aiHfState37 === 'loading') return ' • 🤖 База Hugging Face: подключение…';
+      if (aiHfState37 === 'active') return ' • 🤖 База Hugging Face: активна (' + aiHfFiles37 + ' ' + aiHfPlural37(aiHfFiles37) + ')';
+      return ' • 🤖 База Hugging Face: недоступна';
+    }
+    async function aiHfFetch37(url, ms) {
+      const ctrl = typeof AbortController === 'function' ? new AbortController() : null;
+      const timer = ctrl ? setTimeout(function () { try { ctrl.abort(); } catch (eT37) {} }, ms || 15000) : null;
+      try {
+        const res = await fetch(url, { cache: 'no-cache', signal: ctrl ? ctrl.signal : undefined });
+        if (!res.ok) return null;
+        return await res.text();
+      } catch (eF37) { return null; }
+      finally { if (timer) clearTimeout(timer); }
+    }
+    async function aiHfList37() {
+      const raw = await aiHfFetch37(AI_HF_API37, 12000);
+      if (!raw) return null;
+      try {
+        const data = JSON.parse(raw);
+        if (!data || !Array.isArray(data.siblings)) return null;
+        return data.siblings
+          .map(function (s) { return s && s.rfilename ? String(s.rfilename) : ''; })
+          .filter(function (n) { return n && AI_HF_EXT37.test(n) && n.charAt(0) !== '.'; });
+      } catch (eJ37) { return null; }
+    }
+    async function aiHfDownload37(name) {
+      const url = AI_HF_RESOLVE37 + String(name).split('/').map(encodeURIComponent).join('/');
+      let text = await aiHfFetch37(url, 20000);
+      if (!text || !text.trim()) return null;
+      if (text.length > AI_HF_MAX_BYTES37) text = text.slice(0, AI_HF_MAX_BYTES37);
+      return text;
+    }
+    async function aiHfProbe37() {
+      const out = [];
+      for (let i = 1; i <= AI_HF_PROBE_MAX37; i++) {
+        const text = await aiHfDownload37('b' + i + '.txt');
+        if (!text) break;
+        out.push({ name: 'b' + i + '.txt', text: text });
+      }
+      return out;
+    }
+    function aiHfIsCard37(line) { return /^\[[^\]]+\]\s*->/.test(line); }
+    function aiHfPushCard37(name, line) {
+      const t = String(line).replace(/\s+/g, ' ').trim();
+      if (t.length < 25 || t.length > 1200 || t.indexOf('\uFFFD') !== -1) return;
+      const key = t.toLowerCase();
+      if (aiSeenLines37.has(key)) return;
+      aiSeenLines37.add(key);
+      aiKnowledge.push({ s: name, t: t, lt: key });
+    }
+    function aiHfIndexLine37(name, raw) {
+      let line = String(raw || '').replace(/^#+\s*/, '').replace(/\*\*/g, '').replace(/\s+/g, ' ').trim();
+      if (!line) return;
+      if (aiHfIsCard37(line)) { aiHfPushCard37(name, line); return; }
+      if (line.length < 25) return;
+      let rest = line;
+      while (rest.length) {
+        if (rest.length <= 300) { aiPushChunk37(name, rest); break; }
+        let cut = -1;
+        for (let j = 120; j < Math.min(300, rest.length); j++) {
+          if ('.!;?'.indexOf(rest[j]) !== -1) { cut = j + 1; break; }
+        }
+        if (cut === -1) cut = 200;
+        aiPushChunk37(name, rest.slice(0, cut));
+        rest = rest.slice(cut).trim();
+      }
+    }
+    function aiHfIndexText37(name, text) {
+      const src = String(text || '');
+      if (/^\s*[\[{]/.test(src)) {
+        try {
+          const data = JSON.parse(src);
+          const lines = [];
+          (function walk37(v) {
+            if (typeof v === 'string') { if (v.trim()) lines.push(v.trim()); return; }
+            if (Array.isArray(v)) { v.forEach(walk37); return; }
+            if (v && typeof v === 'object') { Object.keys(v).forEach(function (k37) { walk37(v[k37]); }); }
+          })(data);
+          if (lines.length >= 3) { lines.forEach(function (l37) { aiHfIndexLine37(name, l37); }); return; }
+        } catch (eJs37) { /* не JSON — обычный текст */ }
+      }
+      src.split(/\n+/).forEach(function (l37) { aiHfIndexLine37(name, l37); });
+    }
+    async function aiHfLoad37() {
+      if (typeof fetch !== 'function') return;
+      if (aiHfState37 === 'loading' || aiHfState37 === 'active') return;
+      aiHfLastTry37 = Date.now();
+      aiHfState37 = 'loading';
+      updateAiStatus();
+      let names = null;
+      try { names = await aiHfList37(); } catch (eL37) { names = null; }
+      let entries = [];
+      if (names && names.length) {
+        for (let i = 0; i < names.length && i < AI_HF_MAX_FILES37; i++) {
+          const text = await aiHfDownload37(names[i]);
+          if (text) entries.push({ name: names[i], text: text });
+        }
+      }
+      if (!entries.length) {
+        try { entries = await aiHfProbe37(); } catch (eP37) { entries = []; }
+      }
+      entries.forEach(function (en) {
+        if (aiHfCache37[en.name]) return;
+        aiHfCache37[en.name] = en.text;
+        try { aiHfIndexText37('🤗 HF: ' + en.name, en.text); aiHfFiles37++; } catch (eI37) {}
+      });
+      aiHfState37 = aiHfFiles37 > 0 ? 'active' : 'off';
       updateAiStatus();
     }
 
@@ -1701,9 +1850,9 @@
       try { updateAiStatusBase37(); } catch (eUs37) {}
       try {
         const el = document.getElementById('ai-db-badge');
-        if (el) el.textContent = (typeof aiLoadedFiles === 'number' && aiLoadedFiles > 0)
+        if (el) el.textContent = ((typeof aiLoadedFiles === 'number' && aiLoadedFiles > 0)
           ? '📚 База знаний: активна (' + aiLoadedFiles + (aiKbIndex37.length ? ' из ' + aiKbIndex37.length : '') + ' файлов)'
-          : '📚 База знаний: загружается...';
+          : '📚 База знаний: загружается...') + aiHfStatusLine37();
       } catch (eUb37) {}
     }
     updateAiStatus = updateAiStatusPolish37;
