@@ -99,6 +99,7 @@ pre.jsonview { background:#05070d; border:1px solid var(--line); border-radius:1
     <button data-t="compl">🚨 Жалобы</button>
     <button data-t="ailim">🚀 Лимиты ИИ</button>
     <button data-t="market">🛒 Лицей-Маркет</button>
+    <button data-t="vedit">🎨 Редактор блоков</button>
     <button data-t="clean">🧹 Очистка</button>
   </nav>
   <main>
@@ -188,6 +189,41 @@ console.log('Переводов Квантов:', QUANT_TXS.length);</textarea>
         <button class="btn-d" id="ai-toggle">…</button>
       </div>
       <div class="term" id="ai-out">Ожидание…</div>
+    </section>
+
+    <section class="tab" id="sec-vedit">
+      <div class="tool-head"><h2>🎨 Визуальный редактор блоков</h2>
+        <button class="hbtn" id="vc-publish">🚀 Опубликовать на сайт</button>
+        <button class="hbtn" id="vc-html">📋 HTML</button>
+        <button class="hbtn" id="vc-clear">🗑 Очистить холст</button>
+      </div>
+      <p class="hint">Профессиональный редактор: <b>зажми палец (или мышь) на пустом месте и обведи рамкой</b> кнопки, тексты и блоки — они выделятся. <b>Тяни выделенное</b> — оно двигается группой. <b>Двойной тап или долгое нажатие</b> на элемент — редактировать. Добавляй кнопки, тексты, сообщения и код — код сразу подсвечивается как в профессиональном редакторе. Готовую конструкцию публикуй на сайт одной кнопкой.</p>
+      <div class="row" style="margin:10px 0; flex-wrap:wrap; gap:8px;">
+        <button class="hbtn" id="vc-add-btn">🔘 Кнопка</button>
+        <button class="hbtn" id="vc-add-text">📝 Текст</button>
+        <button class="hbtn" id="vc-add-code">💻 Код</button>
+        <button class="hbtn" id="vc-add-msg">💬 Сообщение</button>
+        <button class="hbtn" id="vc-del">🗑 Удалить выбранное</button>
+        <span class="badge" id="vc-count"></span>
+      </div>
+      <div id="vc-canvas"></div>
+      <div id="vc-editor" style="display:none; margin-top:12px; padding:12px; border:1px solid var(--line); border-radius:12px;">
+        <div class="row" style="align-items:center;"><b id="vc-ed-title">Свойства элемента</b><button class="hbtn" id="vc-ed-close" style="margin-left:auto;">✕</button></div>
+        <div style="margin-top:8px;"><label>Текст / заголовок</label><textarea id="vc-ed-text" rows="2" style="width:100%;"></textarea></div>
+        <div id="vc-ed-code-wrap" style="margin-top:8px; display:none;">
+          <label>Код (подсветится автоматически)</label>
+          <textarea id="vc-ed-code" rows="7" spellcheck="false" style="width:100%; font-family:monospace;"></textarea>
+          <label style="display:block; margin-top:6px;">Язык</label>
+          <select id="vc-ed-lang" style="width:100%;">
+            <option>JavaScript</option><option>Python</option><option>C++</option><option>HTML</option><option>CSS</option>
+          </select>
+        </div>
+        <div class="row" style="margin-top:8px; gap:12px;">
+          <label>Ширина, px <input id="vc-ed-w" type="number" min="80" max="900" style="width:80px;"></label>
+          <label id="vc-ed-color-wrap">Цвет <select id="vc-ed-color"></select></label>
+        </div>
+      </div>
+      <div class="term" id="vc-out">Холст готов. Зажми пустое место и обведи элементы рамкой — они выделятся. Тяни — двигаются.</div>
     </section>
 
     <section class="tab" id="sec-clean">
@@ -959,6 +995,9 @@ console.log('Переводов Квантов:', QUANT_TXS.length);</textarea>
   });
   document.getElementById('market-refresh').addEventListener('click', function () { bootData(); });
 
+  try { vcInit(); } catch (eVcInit37) { try { console.error(eVcInit37); } catch (e2) {} }
+  try { vcRender(); } catch (eVcR37) { /* тихо */ }
+
   function aiHidden37() {
     var v = parseCloudVal(DB['ai_hidden']);
     if (v === null || v === undefined || v === '') return true;
@@ -996,6 +1035,392 @@ console.log('Переводов Квантов:', QUANT_TXS.length);</textarea>
     }).catch(function (e) {
       term('ai-out', '❌ Ошибка сохранения: ' + (e && e.message ? e.message : e));
     }).then(function () { b.disabled = false; });
+  });
+
+  /* ==== 🎨 Визуальный редактор блоков (рамка-выделение, перетаскивание, подсветка кода) ==== */
+  var VC = { els: [], sel: {}, seq: 1, zTop: 10 };
+  try { VC.els = JSON.parse(localStorage.getItem('lp37_admin_vedit') || '[]') || []; } catch (eVc37) { VC.els = []; }
+  VC.els.forEach(function (e37) { if (Number(e37.id) >= VC.seq) VC.seq = Number(e37.id) + 1; if (Number(e37.z || 0) >= VC.zTop) VC.zTop = Number(e37.z) + 1; });
+
+  var VC_COLORS = {
+    blue: ['#4f8cff', 'Синий'], green: ['#22c55e', 'Зелёный'], orange: ['#f59e0b', 'Оранжевый'],
+    red: ['#ef4444', 'Красный'], purple: ['#8b5cf6', 'Фиолетовый'], dark: ['#1e293b', 'Тёмный']
+  };
+  var VC_KW = {
+    'JavaScript': 'function return if else for while var let const new class this typeof of in break continue switch case default try catch throw true false null undefined async await import export from',
+    'Python': 'def return if elif else for while import from as class try except finally with lambda None True False and or not in is print range len self pass raise global',
+    'C++': 'int float double char bool void return if else for while class struct public private protected new delete include using namespace std cout cin endl const static true false nullptr auto template typename switch case break',
+    'HTML': 'html head body div span script style link meta title button input textarea select header footer section nav',
+    'CSS': 'color background margin padding border font width height display flex grid position top left right bottom important media keyframes animation transition transform'
+  };
+
+  var VC_CSS = '' +
+    '.vc-wrap37{position:relative;width:100%;max-width:760px;margin:0 auto;border-radius:16px;overflow:hidden;font-family:inherit;}' +
+    '.vc-el{position:absolute;user-select:none;-webkit-user-select:none;cursor:move;}' +
+    '.vc-btn37{display:inline-block;width:100%;border:0;border-radius:12px;padding:12px 18px;font-size:15px;font-weight:700;color:#fff;cursor:pointer;font-family:inherit;box-shadow:0 4px 14px rgba(15,23,42,.18);}' +
+    '.vc-text37{font-size:15px;line-height:1.45;color:#e5e7eb;white-space:pre-wrap;word-break:break-word;padding:6px 8px;border-radius:10px;background:rgba(148,163,184,.08);}' +
+    '.vc-codehead37{display:flex;justify-content:space-between;align-items:center;background:#21252b;color:#9da5b4;font-size:12px;font-weight:600;padding:7px 12px;}' +
+    '.vc-pre37{margin:0;background:#282c34;color:#abb2bf;font-family:ui-monospace,Consolas,monospace;font-size:13px;line-height:1.55;padding:12px 14px;overflow-x:auto;white-space:pre;}' +
+    '.vc-msg37{background:#1f2937;border:1px solid #374151;border-radius:14px;padding:12px 14px;}' +
+    '.vc-msg-head37{font-size:15px;font-weight:700;color:#f9fafb;margin-bottom:6px;}' +
+    '.vc-msg-code37{border-radius:10px;}' +
+    '.vc-c-kw{color:#c678dd;}.vc-c-str{color:#98c379;}.vc-c-com{color:#7f848e;font-style:italic;}.vc-c-num{color:#d19a66;}.vc-c-fn{color:#61afef;}' +
+    '.vc-codebox37{border-radius:12px;overflow:hidden;border:1px solid #3b4252;}' +
+    '#vc-canvas{position:relative;height:540px;border:1px solid var(--line);border-radius:12px;overflow:hidden;touch-action:none;' +
+    'background-color:#111827;background-image:radial-gradient(rgba(148,163,184,.16) 1px,transparent 1px);background-size:22px 22px;}' +
+    '#vc-canvas .vc-el{cursor:grab;}' +
+    '#vc-canvas .vc-el.selected{outline:2.5px solid #4f8cff;outline-offset:3px;border-radius:10px;}' +
+    '.vc-marquee{position:absolute;border:1.5px dashed #4f8cff;background:rgba(79,140,255,.13);pointer-events:none;z-index:900;display:none;}';
+  (function vcInjectCss37() {
+    var st = document.createElement('style');
+    st.textContent = VC_CSS;
+    document.head.appendChild(st);
+  })();
+
+  function vcEsc(s) { return esc(String(s === undefined || s === null ? '' : s)); }
+  function vcById(id) { var f = null; VC.els.forEach(function (e37) { if (Number(e37.id) === Number(id)) f = e37; }); return f; }
+  function vcSelIds() { return Object.keys(VC.sel).map(Number); }
+  function vcKwSet(lang) {
+    var set = {}, arr = (VC_KW[lang] || '').split(' ');
+    arr.forEach(function (w) { if (w) set[w] = 1; });
+    return set;
+  }
+  function vcHl(code, lang) {
+    code = String(code === undefined || code === null ? '' : code);
+    var kwSet = vcKwSet(lang || 'JavaScript');
+    var re = new RegExp(
+      (lang === 'Python' ? '#[^\\n]*|' : '') +
+      '\\/\\/[^\\n]*|/\\*[\\s\\S]*?\\*/|' +
+      '"(?:[^"\\\\\\n]|\\\\.)*"|\'(?:[^\'\\\\\\n]|\\\\.)*\'|`(?:[^`\\\\]|\\\\.)*`|' +
+      '\\b\\d+(?:\\.\\d+)?\\b|' +
+      '[A-Za-z_$@.][\\w$.-]*', 'g');
+    var out = '', last = 0, m;
+    function cls(tok) {
+      var c = tok.charAt(0);
+      if (tok.indexOf('//') === 0 || tok.indexOf('/*') === 0 || (lang === 'Python' && c === '#')) return 'com';
+      if (c === '"' || c === "'" || c === '`') return 'str';
+      if (c >= '0' && c <= '9') return 'num';
+      if (kwSet[tok]) return 'kw';
+      return 'fn';
+    }
+    while ((m = re.exec(code))) {
+      out += vcEsc(code.slice(last, m.index));
+      out += '<span class="vc-c-' + cls(m[0]) + '">' + vcEsc(m[0]) + '</span>';
+      last = m.index + m[0].length;
+    }
+    out += vcEsc(code.slice(last));
+    return out;
+  }
+  function vcElHtml(e37, sel) {
+    var cls = 'vc-el vc-' + e37.type + (sel ? ' selected' : '');
+    var st = 'left:' + Number(e37.x || 0) + 'px;top:' + Number(e37.y || 0) + 'px;width:' + Number(e37.w || 200) + 'px;z-index:' + Number(e37.z || 1) + ';';
+    var inner = '';
+    if (e37.type === 'btn') {
+      var col = (VC_COLORS[e37.color || 'blue'] || VC_COLORS.blue)[0];
+      inner = '<button type="button" class="vc-btn37" style="background:' + col + ';">' + vcEsc(e37.text || 'Кнопка') + '</button>';
+    } else if (e37.type === 'text') {
+      inner = '<div class="vc-text37">' + vcEsc(e37.text || 'Текст').replace(/\n/g, '<br>') + '</div>';
+    } else if (e37.type === 'code') {
+      inner = '<div class="vc-codebox37"><div class="vc-codehead37"><span>📄 ' + vcEsc(e37.lang || 'JavaScript') + '</span></div>' +
+        '<pre class="vc-pre37">' + vcHl(e37.code || '', e37.lang) + '</pre></div>';
+    } else if (e37.type === 'msg') {
+      inner = '<div class="vc-msg37"><div class="vc-msg-head37">🤖 ' + vcEsc(e37.text || 'Сообщение') + '</div>' +
+        (e37.code ? '<pre class="vc-pre37 vc-msg-code37">' + vcHl(e37.code, e37.lang) + '</pre>' : '') + '</div>';
+    }
+    return '<div class="' + cls + '" data-id="' + e37.id + '" style="' + st + '">' + inner + '</div>';
+  }
+  function vcRender() {
+    var c = document.getElementById('vc-canvas');
+    if (!c) return;
+    var html = '';
+    VC.els.forEach(function (e37) { html += vcElHtml(e37, !!VC.sel[e37.id]); });
+    html += '<div class="vc-marquee" id="vc-marquee"></div>';
+    c.innerHTML = html;
+    vcUpdateCount();
+    vcSyncEditor();
+    try { localStorage.setItem('lp37_admin_vedit', JSON.stringify(VC.els)); } catch (eLs37) { /* тихо */ }
+  }
+  function vcUpdateCount() {
+    var el = document.getElementById('vc-count');
+    if (el) el.textContent = VC.els.length + ' эл. · выбрано: ' + vcSelIds().length;
+  }
+  function vcRenderSelOnly() {
+    var c = document.getElementById('vc-canvas');
+    if (!c) return;
+    VC.els.forEach(function (e37) {
+      var d = c.querySelector('.vc-el[data-id="' + e37.id + '"]');
+      if (d) d.classList.toggle('selected', !!VC.sel[e37.id]);
+    });
+    vcUpdateCount();
+    vcSyncEditor();
+  }
+  function vcReplaceElDiv(el) {
+    var c = document.getElementById('vc-canvas');
+    var d = c.querySelector('.vc-el[data-id="' + el.id + '"]');
+    if (!d) { vcRender(); return; }
+    var tmp = document.createElement('div');
+    tmp.innerHTML = vcElHtml(el, !!VC.sel[el.id]);
+    d.parentNode.replaceChild(tmp.firstChild, d);
+  }
+  function vcPos(e37, c) {
+    var b = c.getBoundingClientRect();
+    return { x: Math.round(e37.clientX - b.left), y: Math.round(e37.clientY - b.top) };
+  }
+  function vcAdd(type) {
+    var c = document.getElementById('vc-canvas');
+    var base = { id: VC.seq++, type: type, x: 40 + (VC.seq % 6) * 24, y: 40 + (VC.seq % 6) * 20, w: 220, z: ++VC.zTop };
+    if (type === 'btn') { base.text = 'Нажми меня'; base.color = 'blue'; }
+    if (type === 'text') { base.text = 'Новый текст — двойной тап, чтобы отредактировать.'; base.w = 260; }
+    if (type === 'code') {
+      base.lang = 'JavaScript'; base.w = 340;
+      base.code = '// Красивый код с подсветкой\nfunction privet37(name) {\n  const msg = "Привет, " + name + "!";\n  for (let i = 1; i <= 3; i++) {\n    console.log(msg, i);\n  }\n  return msg;\n}\nprivet37("Лицей 37");';
+    }
+    if (type === 'msg') {
+      base.text = 'Разбор задачи'; base.lang = 'Python'; base.w = 340;
+      base.code = '# Сумма чисел списка\ndef summa37(nums):\n    total = 0\n    for n in nums:\n        total += n\n    return total\n\nprint(summa37([10, 20, 37]))  # 67';
+    }
+    VC.els.push(base);
+    VC.sel = {}; VC.sel[base.id] = true;
+    vcRender();
+    var out = document.getElementById('vc-out');
+    if (out) { out.innerHTML = ''; term('vc-out', 'Добавлен элемент — тяни, чтобы двигать, двойной тап — свойства.'); }
+  }
+  function vcDelete() {
+    var ids = vcSelIds();
+    if (!ids.length) { term('vc-out', 'Сначала выдели элементы рамкой или тапом.'); return; }
+    VC.els = VC.els.filter(function (e37) { return ids.indexOf(Number(e37.id)) === -1; });
+    VC.sel = {};
+    vcRender();
+    term('vc-out', '🗑 Удалено: ' + ids.length);
+  }
+  function vcSyncEditor() {
+    var ids = vcSelIds();
+    var panel = document.getElementById('vc-editor');
+    if (!panel) return;
+    if (ids.length !== 1) {
+      if (ids.length > 1) { panel.style.display = 'block'; document.getElementById('vc-ed-title').textContent = 'Выбрано элементов: ' + ids.length + ' (тяни их вместе или удали 🗑)'; document.getElementById('vc-ed-text').parentNode.style.display = 'none'; document.getElementById('vc-ed-code-wrap').style.display = 'none'; document.getElementById('vc-ed-color-wrap').style.display = 'none'; }
+      else panel.style.display = 'none';
+      return;
+    }
+    var el = vcById(ids[0]);
+    if (!el) { panel.style.display = 'none'; return; }
+    panel.style.display = 'block';
+    document.getElementById('vc-ed-title').textContent = 'Свойства: ' + ({ btn: 'Кнопка', text: 'Текст', code: 'Код', msg: 'Сообщение' }[el.type] || 'Элемент');
+    document.getElementById('vc-ed-text').parentNode.style.display = 'block';
+    document.getElementById('vc-ed-text').value = el.text || '';
+    var codeWrap = document.getElementById('vc-ed-code-wrap');
+    if (el.type === 'code' || el.type === 'msg') {
+      codeWrap.style.display = 'block';
+      document.getElementById('vc-ed-code').value = el.code || '';
+      document.getElementById('vc-ed-lang').value = el.lang || 'JavaScript';
+    } else codeWrap.style.display = 'none';
+    document.getElementById('vc-ed-w').value = el.w || 200;
+    var colorWrap = document.getElementById('vc-ed-color-wrap');
+    if (el.type === 'btn') {
+      colorWrap.style.display = 'inline-block';
+      var selC = document.getElementById('vc-ed-color');
+      if (!selC.options.length) {
+        Object.keys(VC_COLORS).forEach(function (k) {
+          var o = document.createElement('option'); o.value = k; o.textContent = VC_COLORS[k][1]; selC.appendChild(o);
+        });
+      }
+      selC.value = el.color || 'blue';
+    } else colorWrap.style.display = 'none';
+  }
+  function vcInit() {
+    var c = document.getElementById('vc-canvas');
+    if (!c || c.dataset.init37) return;
+    c.dataset.init37 = '1';
+    var drag = null, lpTimer = null;
+    function clearLp() { if (lpTimer) { clearTimeout(lpTimer); lpTimer = null; } }
+    c.addEventListener('pointerdown', function (e37) {
+      var elDiv = e37.target && e37.target.closest ? e37.target.closest('.vc-el') : null;
+      if (c.setPointerCapture) { try { c.setPointerCapture(e37.pointerId); } catch (eCap37) { /* тихо */ } }
+      var p = vcPos(e37, c);
+      if (elDiv) {
+        var id = Number(elDiv.getAttribute('data-id'));
+        if (!VC.sel[id]) {
+          if (!e37.shiftKey && !e37.ctrlKey) VC.sel = {};
+          VC.sel[id] = true;
+          vcRenderSelOnly();
+        }
+        var el = vcById(id);
+        if (el) { el.z = ++VC.zTop; elDiv.style.zIndex = el.z; }
+        var items = vcSelIds().map(function (i37) { var q = vcById(i37); return q ? { id: i37, x: q.x, y: q.y, div: c.querySelector('.vc-el[data-id="' + i37 + '"]') } : null; }).filter(Boolean);
+        drag = { mode: 'move', sx: p.x, sy: p.y, moved: false, items: items };
+        clearLp();
+        lpTimer = setTimeout(function () {
+          if (drag && !drag.moved) { vcSyncEditor(); var t = document.getElementById('vc-ed-text'); if (t) t.focus(); drag = null; }
+        }, 600);
+      } else {
+        var addMode = e37.shiftKey || e37.ctrlKey;
+        var base = {};
+        if (addMode) vcSelIds().forEach(function (i37) { base[i37] = true; });
+        else VC.sel = {};
+        drag = { mode: 'marquee', sx: p.x, sy: p.y, moved: false, add: addMode, base: base };
+        vcRenderSelOnly();
+      }
+      e37.preventDefault();
+    });
+    c.addEventListener('pointermove', function (e37) {
+      if (!drag) return;
+      var p = vcPos(e37, c);
+      var dx = p.x - drag.sx, dy = p.y - drag.sy;
+      if (!drag.moved && Math.abs(dx) < 4 && Math.abs(dy) < 4) return;
+      drag.moved = true;
+      clearLp();
+      if (drag.mode === 'move') {
+        drag.items.forEach(function (it) {
+          var el = vcById(it.id);
+          if (!el || !it.div) return;
+          el.x = Math.max(0, Math.round(it.x + dx));
+          el.y = Math.max(0, Math.round(it.y + dy));
+          it.div.style.left = el.x + 'px';
+          it.div.style.top = el.y + 'px';
+        });
+      } else {
+        var m = document.getElementById('vc-marquee');
+        if (!m) return;
+        m.style.display = 'block';
+        m.style.left = Math.min(drag.sx, p.x) + 'px';
+        m.style.top = Math.min(drag.sy, p.y) + 'px';
+        m.style.width = Math.abs(dx) + 'px';
+        m.style.height = Math.abs(dy) + 'px';
+        var cb = c.getBoundingClientRect();
+        var r = { x1: Math.min(drag.sx, p.x), y1: Math.min(drag.sy, p.y), x2: Math.max(drag.sx, p.x), y2: Math.max(drag.sy, p.y) };
+        var sel = {};
+        Object.keys(drag.base).forEach(function (k) { sel[k] = true; });
+        c.querySelectorAll('.vc-el').forEach(function (d) {
+          var b = d.getBoundingClientRect();
+          var x1 = b.left - cb.left, y1 = b.top - cb.top, x2 = x1 + b.width, y2 = y1 + b.height;
+          if (x1 < r.x2 && x2 > r.x1 && y1 < r.y2 && y2 > r.y1) sel[d.getAttribute('data-id')] = true;
+        });
+        VC.sel = sel;
+        vcRenderSelOnly();
+      }
+    });
+    function up() {
+      clearLp();
+      if (!drag) return;
+      var wasMarq = drag.mode === 'marquee', moved = drag.moved;
+      drag = null;
+      var m = document.getElementById('vc-marquee');
+      if (m) { m.style.display = 'none'; m.style.width = '0'; m.style.height = '0'; }
+      if (wasMarq && !moved) VC.sel = {};
+      vcRender();
+    }
+    c.addEventListener('pointerup', up);
+    c.addEventListener('pointercancel', up);
+    c.addEventListener('dblclick', function (e37) {
+      var elDiv = e37.target && e37.target.closest ? e37.target.closest('.vc-el') : null;
+      if (!elDiv) return;
+      var id = Number(elDiv.getAttribute('data-id'));
+      VC.sel = {}; VC.sel[id] = true;
+      vcRender();
+      var t = document.getElementById('vc-ed-text');
+      if (t) t.focus();
+    });
+    ['add-btn:btn', 'add-text:text', 'add-code:code', 'add-msg:msg'].forEach(function (pair) {
+      var parts = pair.split(':');
+      var b = document.getElementById('vc-' + parts[0]);
+      if (b) b.addEventListener('click', function () { vcAdd(parts[1]); });
+    });
+    var delBtn = document.getElementById('vc-del');
+    if (delBtn) delBtn.addEventListener('click', vcDelete);
+    var clrBtn = document.getElementById('vc-clear');
+    if (clrBtn) clrBtn.addEventListener('click', function () {
+      if (!VC.els.length) return;
+      if (!confirm('🗑 Очистить весь холст?')) return;
+      VC.els = []; VC.sel = {};
+      vcRender();
+      term('vc-out', 'Холст очищен.');
+    });
+    var edClose = document.getElementById('vc-ed-close');
+    if (edClose) edClose.addEventListener('click', function () { document.getElementById('vc-editor').style.display = 'none'; });
+    var edText = document.getElementById('vc-ed-text');
+    if (edText) edText.addEventListener('input', function () {
+      var ids = vcSelIds();
+      if (ids.length !== 1) return;
+      var el = vcById(ids[0]);
+      if (!el) return;
+      el.text = edText.value;
+      vcReplaceElDiv(el);
+      try { localStorage.setItem('lp37_admin_vedit', JSON.stringify(VC.els)); } catch (eLs2) { /* тихо */ }
+    });
+    var edCode = document.getElementById('vc-ed-code');
+    if (edCode) edCode.addEventListener('input', function () {
+      var ids = vcSelIds();
+      if (ids.length !== 1) return;
+      var el = vcById(ids[0]);
+      if (!el) return;
+      el.code = edCode.value;
+      vcReplaceElDiv(el);
+      try { localStorage.setItem('lp37_admin_vedit', JSON.stringify(VC.els)); } catch (eLs3) { /* тихо */ }
+    });
+    var edLang = document.getElementById('vc-ed-lang');
+    if (edLang) edLang.addEventListener('change', function () {
+      var ids = vcSelIds();
+      if (ids.length !== 1) return;
+      var el = vcById(ids[0]);
+      if (!el) return;
+      el.lang = edLang.value;
+      vcReplaceElDiv(el);
+    });
+    var edW = document.getElementById('vc-ed-w');
+    if (edW) edW.addEventListener('input', function () {
+      var ids = vcSelIds();
+      if (ids.length !== 1) return;
+      var el = vcById(ids[0]);
+      if (!el) return;
+      el.w = Math.max(80, Math.min(900, Number(edW.value) || 200));
+      vcReplaceElDiv(el);
+    });
+    var edColor = document.getElementById('vc-ed-color');
+    if (edColor) edColor.addEventListener('change', function () {
+      var ids = vcSelIds();
+      if (ids.length !== 1) return;
+      var el = vcById(ids[0]);
+      if (!el) return;
+      el.color = edColor.value;
+      vcReplaceElDiv(el);
+    });
+  }
+  function vcBuildHtml() {
+    var H = 540;
+    VC.els.forEach(function (e37) { H = Math.max(H, Number(e37.y || 0) + 120); });
+    var css = VC_CSS.replace(/#vc-canvas\{[^}]*\}/, '').replace('#vc-canvas .vc-el{cursor:grab;}', '')
+      .replace('#vc-canvas .vc-el.selected{outline:2.5px solid #4f8cff;outline-offset:3px;border-radius:10px;}', '')
+      .replace(/\.vc-marquee\{[^}]*\}/, '');
+    var body = '';
+    VC.els.forEach(function (e37) { body += vcElHtml(e37, false); });
+    return '<style>' + css + '.vc-wrap37{height:' + H + 'px;background-color:#111827;background-image:radial-gradient(rgba(148,163,184,.16) 1px,transparent 1px);background-size:22px 22px;}</style>\n<div class="vc-wrap37">\n' + body + '\n</div>';
+  }
+  var vcPubBtn = document.getElementById('vc-publish');
+  if (vcPubBtn) vcPubBtn.addEventListener('click', function () {
+    if (!VC.els.length) { term('vc-out', 'Холст пуст — добавь элементы.'); return; }
+    var b = this;
+    b.disabled = true;
+    var arr = Array.isArray(DB.customScripts) ? DB.customScripts.slice() : [];
+    arr.push({
+      id: 'scr' + Date.now().toString(36),
+      name: '🎨 Визуальный блок от ' + new Date().toLocaleDateString('ru-RU'),
+      kind: 'html',
+      code: vcBuildHtml(),
+      active: false,
+      ts: Date.now()
+    });
+    upsertKey('customScripts', arr).then(function () {
+      term('vc-out', '🚀 Опубликовано! Портал → Библиотека скриптов → ▶, чтобы показать блок на сайте.');
+    }).catch(function (e37) {
+      term('vc-out', '❌ Ошибка публикации: ' + (e37 && e37.message ? e37.message : e37));
+    }).then(function () { b.disabled = false; });
+  });
+  var vcHtmlBtn = document.getElementById('vc-html');
+  if (vcHtmlBtn) vcHtmlBtn.addEventListener('click', function () {
+    if (!VC.els.length) { term('vc-out', 'Холст пуст.'); return; }
+    var code = vcBuildHtml();
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(code);
+    term('vc-out', '📋 HTML скопирован в буфер обмена (' + code.length + ' символов).');
   });
 
   /* ==== 🧹 Очистка с авто-бэкапом ==== */
