@@ -900,6 +900,38 @@
       color: #fff;
     }
 
+    /* Мгновенный простой дропдаун для всех select — без анимаций */
+    .plain-dd37 {
+      position: fixed;
+      z-index: 3800;
+      background: var(--surface, #fff);
+      border: 1.5px solid var(--border, #cbd5e1);
+      border-radius: 12px;
+      box-shadow: 0 12px 32px rgba(15, 23, 42, 0.18);
+      overflow-y: auto;
+      max-height: 264px;
+      min-width: 150px;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .plain-dd-item37 {
+      padding: 12px 16px;
+      font-size: 0.95rem;
+      color: var(--text, #0f172a);
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .plain-dd-item37.sel {
+      font-weight: 700;
+      color: var(--primary, #1d4ed8);
+      background: var(--primary-soft, rgba(29, 78, 216, 0.08));
+    }
+
+    .plain-dd-item37:active {
+      background: var(--primary-soft, rgba(29, 78, 216, 0.12));
+    }
+
     .field-hint {
       font-size: 0.78rem;
       color: var(--muted);
@@ -6465,10 +6497,13 @@
       profile: document.getElementById('tab-profile')
     };
 
-    /* ============ ВИДИМОСТЬ ЛИЦЕЙ-МАРКЕТА (управляется из Супер-Админки) ============ */
+    /* ============ ВИДИМОСТЬ ЛИЦЕЙ-МАРКЕТА (управляется из Супер-Админки;
+       по умолчанию вкладка СКРЫТА — вернуть можно кнопкой в админке) ============ */
     function isMarketHidden37() {
       const v = dbLoad('market_hidden', null);
-      return !!(v && (v === true || (typeof v === 'object' && v.hidden === true)));
+      if (v === null || v === undefined || v === '') return true;
+      if (typeof v === 'object') return v.hidden !== false;
+      return v !== false;
     }
 
     function applyMarketVisibility37() {
@@ -6641,6 +6676,67 @@
       renderChips37(gradeWrap, CLASS_GRADES.map(function (g) { return String(g); }), gradeHidden);
       renderChips37(letterWrap, CLASS_LETTERS, letterHidden);
     }
+
+    /* ============ МГНОВЕННЫЙ СПИСОК ДЛЯ ВСЕХ SELECT (без анимаций, открывается
+       сразу на любом устройстве — replaces нативный пикер, который не раскрывался) ============ */
+    (function initPlainSelects37() {
+      let openDD37 = null;
+      function closeDD37() {
+        if (openDD37) { try { openDD37.remove(); } catch (eRm37) { /* тихо */ } openDD37 = null; }
+      }
+      function openPlainDD37(sel) {
+        closeDD37();
+        const opts = Array.prototype.slice.call(sel.options).filter(function (o) { return o && !o.disabled; });
+        if (!opts.length) return;
+        const dd = document.createElement('div');
+        dd.className = 'plain-dd37';
+        opts.forEach(function (o) {
+          const it = document.createElement('div');
+          it.className = 'plain-dd-item37' + (o.selected ? ' sel' : '');
+          it.textContent = o.textContent;
+          let picked37 = false;
+          it.addEventListener('pointerup', pick37);
+          it.addEventListener('click', pick37);
+          function pick37(ev) {
+            if (picked37) return;
+            picked37 = true;
+            try { ev.stopPropagation(); } catch (eSt37) { /* тихо */ }
+            sel.value = o.value;
+            try { sel.dispatchEvent(new Event('change', { bubbles: true })); } catch (eEv37) { /* тихо */ }
+            closeDD37();
+          }
+          dd.appendChild(it);
+        });
+        document.body.appendChild(dd);
+        const rect = sel.getBoundingClientRect();
+        let top = rect.bottom + 4;
+        if (top + dd.offsetHeight > window.innerHeight - 8) {
+          top = Math.max(8, rect.top - dd.offsetHeight - 4);
+        }
+        let left = Math.max(8, Math.min(rect.left, window.innerWidth - dd.offsetWidth - 8));
+        dd.style.top = top + 'px';
+        dd.style.left = left + 'px';
+        openDD37 = dd;
+      }
+      function onDocDown37(e) {
+        const t = e.target;
+        if (t && t.closest && t.closest('.plain-dd37')) return;
+        const sel = t && t.closest ? t.closest('select') : null;
+        if (!sel || sel.disabled || sel.multiple) { closeDD37(); return; }
+        try { e.preventDefault(); } catch (ePd37) { /* тихо */ }
+        openPlainDD37(sel);
+      }
+      try { document.addEventListener('pointerdown', onDocDown37, true); } catch (eP37) { /* тихо */ }
+      try { document.addEventListener('mousedown', onDocDown37, true); } catch (eM37) { /* тихо */ }
+      try { document.addEventListener('click', function (e) {
+        const t = e.target;
+        if (t && t.closest && t.closest('.plain-dd37')) return;
+        if (t && t.closest && t.closest('select')) return;
+        closeDD37();
+      }, true); } catch (eC37) { /* тихо */ }
+      try { document.addEventListener('scroll', closeDD37, true); } catch (eS37) { /* тихо */ }
+      try { window.addEventListener('resize', closeDD37); } catch (eR37) { /* тихо */ }
+    })();
 
     /* ============ ВЫБОР АВАТАРА ============ */
     let pendingAvatar = null;
