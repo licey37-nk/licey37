@@ -6304,7 +6304,6 @@
       try { startRealtime(); } catch (eSr37) { try { console.error('Синхронизация: канал Realtime не запущен —', eSr37); } catch (eSr237) {} }
       try { liveSyncTick(); } catch (eSl37) { /* тихо */ }
       try { startDmSync(); } catch (eSd37) { /* тихо */ }
-      try { startDmFastSync37(); } catch (eFt37) { /* тихо */ }
     }
 
     /* ============ ПОЛЬЗОВАТЕЛИ И СЕССИЯ ============ */
@@ -9134,7 +9133,6 @@
       renderDmPlate();
       renderDmMessages();
       openModal('modal-dm');
-      try { startDmFastSync37(); } catch (eFs37) { /* тихо */ }
       try {
         if (sb37) {
           const ckKick37 = dmCloudKey(user.id, partnerId);
@@ -10085,68 +10083,6 @@
       } catch (eRac37) {}
     }
 
-    let dmFastTimer37 = null;
-    let dmFastSig37 = '';
-    function l37DmFeedSig37() {
-      try {
-        const user = getCurrentUser();
-        if (!user || !currentDmPartner) return '';
-        const arr = getDmMsgs(user.id, currentDmPartner);
-        return arr.map(function (m37) {
-          return (m37 && m37.id ? m37.id : '') + ':' + (m37 && m37.read ? 1 : 0) + ':' + (m37 && m37.text ? String(m37.text).length : 0) + ':' + (m37 && m37.edited ? 1 : 0) + ':' + (m37 && Array.isArray(m37.deletedFor) ? m37.deletedFor.length : 0);
-        }).join(',') + '#' + arr.length;
-      } catch (eSg37) { return ''; }
-    }
-    function startDmFastSync37() {
-      if (dmFastTimer37) return;
-      dmFastTimer37 = setInterval(function () {
-        try {
-          if (document.visibilityState !== 'visible' || !sb37) return;
-          const dmModal = document.getElementById('modal-dm');
-          if (!(dmModal && dmModal.classList.contains('open') && currentDmPartner)) { dmFastSig37 = ''; return; }
-          const user = getCurrentUser();
-          if (!user) return;
-          const a37 = String(user.id || '').trim().toLowerCase();
-          const b37 = String(currentDmPartner || '').trim().toLowerCase();
-          const ck = dmCloudKey(a37, b37);
-          const ckRev37 = 'dm__' + b37 + '_' + a37;
-          const keys = [ck, ckRev37, 'dm_index'];
-          const before = dmSyncSnapshot(keys);
-          const lastMine37 = (function () { const aPre37 = getDmMsgs(user.id, currentDmPartner); return aPre37.length ? (aPre37[aPre37.length - 1].id || '') : ''; })();
-          pullKeys(keys).then(function () {
-            try {
-              const altArr37 = readLs(ckRev37);
-              if (Array.isArray(altArr37) && altArr37.length) {
-                const uni37 = mergeLists(getDmMsgs(user.id, currentDmPartner), altArr37);
-                writeLs(ck, uni37);
-                writeLs(ckRev37, []);
-              }
-            } catch (eUn37) { /* тихо */ }
-            const sig37 = l37DmFeedSig37();
-            if (sig37 !== dmFastSig37 || dmSyncSnapshot(keys) !== before) {
-              dmFastSig37 = sig37;
-              try {
-                const aNow37 = getDmMsgs(user.id, currentDmPartner);
-                if (aNow37.length && (aNow37[aNow37.length - 1].id || '') !== lastMine37 && aNow37[aNow37.length - 1].from !== user.id) playDmSound37('in');
-              } catch (eSn37) { /* тихо */ }
-              try {
-                if (document.hidden) {
-                  const aN37 = getDmMsgs(user.id, currentDmPartner);
-                  const lmN37 = aN37[aN37.length - 1];
-                  if (lmN37 && lmN37.from !== user.id) {
-                    const suF37 = getUserById(lmN37.from);
-                    l37ShowNotif37('dm:' + (lmN37.id || ''), (suF37 && suF37.name) || 'Новое сообщение', (lmN37.text || '📷 Фото').slice(0, 160), 'dm:' + lmN37.from);
-                  }
-                }
-              } catch (eNf37) { /* тихо */ }
-              try { renderActiveChatMessages(); } catch (eRa37) {}
-              try { renderDms(); } catch (eRd37) {}
-            }
-          }).catch(function () {});
-        } catch (eFt37) { /* тихо */ }
-      }, 400);
-    }
-
     function startDmSync() {
       if (dmSyncTimer) return;
       let tick37 = 0;
@@ -10172,10 +10108,10 @@
               if (afterP37 !== beforeP37) { try { renderProductChat(); } catch (ePc37) {} }
             }).catch(function () {});
           }
-        } else if (tick37 % 3 === 0) {
+        } else {
           dmSyncTick();
         }
-      }, 1500);
+      }, 60000);
     }
 
     /* ============================================================
