@@ -3394,6 +3394,109 @@
       border-radius: 22px;
       padding: 10px 16px;
     }
+    /* ---- Реакции на посты (Telegram-стиль) ---- */
+    .post-reactions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 8px 0 2px; position: relative; }
+    .post-react {
+      border: 1.5px solid var(--border);
+      background: var(--surface-soft);
+      border-radius: 999px;
+      padding: 3px 10px;
+      font-size: 0.95rem;
+      line-height: 1.4;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      transition: transform 0.15s, border-color 0.15s, background 0.15s;
+    }
+    .post-react span { font-size: 0.8rem; font-weight: 700; color: var(--text-soft); }
+    .post-react:hover { transform: translateY(-1px); }
+    .post-react.on { border-color: var(--primary); background: var(--primary-soft); }
+    .post-react.on span { color: var(--primary); }
+    .post-react.pop { animation: reactPop37 0.45s ease; }
+    @keyframes reactPop37 {
+      0% { transform: scale(1); }
+      35% { transform: scale(1.35) translateY(-3px); }
+      70% { transform: scale(0.95); }
+      100% { transform: scale(1); }
+    }
+    .react-more-pop {
+      position: absolute;
+      bottom: calc(100% + 8px);
+      left: 0;
+      display: flex;
+      gap: 6px;
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: 14px;
+      padding: 8px 10px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+      z-index: 30;
+      animation: reactFade37 0.18s ease;
+    }
+    @keyframes reactFade37 { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+    .react-more-pop button { border: none; background: transparent; font-size: 1.3rem; cursor: pointer; padding: 2px 4px; border-radius: 8px; transition: transform 0.12s, background 0.12s; }
+    .react-more-pop button:hover { transform: scale(1.25); background: var(--primary-soft); }
+    /* ---- Голосовые сообщения ---- */
+    .voice-bubble { display: flex; align-items: center; gap: 8px; margin: 6px 0 2px; min-width: 170px; }
+    .voice-play-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: none;
+      flex-shrink: 0;
+      cursor: pointer;
+      color: #fff;
+      font-size: 0.8rem;
+      background: linear-gradient(135deg, #1d4ed8, #059669);
+      box-shadow: 0 3px 10px rgba(29, 78, 216, 0.3);
+      transition: transform 0.15s;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+    }
+    .voice-play-btn:active { transform: scale(0.92); }
+    .voice-wave { display: inline-flex; align-items: center; gap: 2px; height: 30px; flex: 1; min-width: 60px; overflow: hidden; }
+    .voice-wave i { display: inline-block; width: 3px; border-radius: 2px; background: var(--border); transition: background 0.12s; }
+    .voice-wave i.on { background: linear-gradient(135deg, #1d4ed8, #059669); }
+    .voice-dur { font-size: 0.78rem; color: var(--text-soft); flex-shrink: 0; font-variant-numeric: tabular-nums; }
+    .dm-photo-btn.rec, .cmt-mic-btn37.rec { background: #ef4444; animation: micPulse37 1s ease-in-out infinite; }
+    @keyframes micPulse37 {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.5); }
+      50% { box-shadow: 0 0 0 8px rgba(239, 68, 68, 0.12); }
+    }
+    .voice-rec-bar37 {
+      position: fixed;
+      left: 50%;
+      bottom: 18px;
+      transform: translateX(-50%);
+      display: none;
+      align-items: center;
+      gap: 10px;
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: 16px;
+      padding: 10px 14px;
+      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.35);
+      z-index: 9999;
+      max-width: calc(100vw - 24px);
+    }
+    .voice-rec-bar37 .rec-dot { width: 10px; height: 10px; border-radius: 50%; background: #ef4444; animation: recBlink37 1s ease-in-out infinite; flex-shrink: 0; }
+    @keyframes recBlink37 { 0%, 100% { opacity: 1; } 50% { opacity: 0.25; } }
+    .voice-rec-bar37 .rec-time { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .voice-rec-bar37 .rec-hint { color: var(--text-soft); font-size: 0.8rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .voice-rec-bar37 .rec-send {
+      border: none;
+      border-radius: 10px;
+      padding: 7px 12px;
+      cursor: pointer;
+      color: #fff;
+      font-weight: 700;
+      background: linear-gradient(135deg, #1d4ed8, #059669);
+    }
+    .voice-rec-bar37 .rec-cancel { border: 1.5px solid var(--border); border-radius: 10px; padding: 7px 12px; cursor: pointer; background: transparent; color: var(--text); }
+    @media (max-width: 560px) { .voice-rec-bar37 .rec-hint { display: none; } }
     .dm-send-btn {
       width: 44px;
       height: 44px;
@@ -5124,6 +5227,7 @@
       <div id="dm-compose-plate" style="display:none;"></div>
       <div class="chat-form dm-input-bar">
         <button type="button" class="dm-photo-btn" id="dm-photo-btn" title="Прикрепить фото">📷</button>
+        <button type="button" class="dm-photo-btn" id="dm-mic-btn" title="Голосовое сообщение (до 20 секунд)">🎤</button>
         <textarea id="dm-input" rows="1" placeholder="Напишите сообщение..."></textarea>
         <button type="button" class="dm-send-btn" id="dm-send" title="Отправить">➤</button>
         <input type="file" id="dm-photo-input" accept="image/*" hidden>
@@ -9656,6 +9760,7 @@
                 fwdHtml +
                 quoteHtml +
                 (m.photo ? '<img class="dm-photo" data-dm-photo="' + esc(m.id) + '" src="' + m.photo + '" alt="Фото">' : '') +
+                (m.voice ? voiceBubbleHtml37(m, mine) : '') +
                 (m.text ? '<div class="dm-text">' + esc(m.text) + '</div>' : '') +
                 (reactHtml ? '<div class="dm-reacts">' + reactHtml + '</div>' : '') +
                 (mine ? '<div class="mini-actions"><button type="button" data-dmmsg-edit="' + esc(m.id) + '">✏️</button><button type="button" data-dmmsg-del="' + esc(m.id) + '">🗑️</button></div>' : '') +
@@ -9745,6 +9850,418 @@
       saveDmMsgs(user.id, currentDmPartner, arr);
       instantSend('row', { key: dmCloudKey(user.id, currentDmPartner) });
       try { if (typeof l37SyncSend === 'function') l37SyncSend('chat_action', { chatKey: dmCloudKey(user.id, currentDmPartner), kind: 'update', ts: Date.now() }); } catch (eCaS37) {}
+    }
+
+    /* ============ РЕАКЦИИ НА ПОСТЫ + ГОЛОСОВЫЕ СООБЩЕНИЯ (чистый Supabase Realtime, без polling) ============ */
+
+    const POST_REACT_FAST37 = ['🔥', '❤️', '😂', '👏', '🤯'];
+    const POST_REACT_MORE37 = ['😮', '😢', '🎉', '👍', '💯'];
+    let reactPopEl37 = null;
+
+    function closeReactMore37() {
+      try { if (reactPopEl37 && reactPopEl37.parentNode) reactPopEl37.parentNode.removeChild(reactPopEl37); } catch (e37) {}
+      reactPopEl37 = null;
+    }
+
+    function postReactionsHtml37(p, user) {
+      try {
+        const reacts = (p && p.reactions) || {};
+        const hasAny = Object.keys(reacts).some(function (em) { return reacts[em] && reacts[em].length; });
+        if (!user && !hasAny) return '';
+        let html = '<div class="post-reactions">';
+        for (let i = 0; i < POST_REACT_FAST37.length; i++) {
+          const em = POST_REACT_FAST37[i];
+          const lst = Array.isArray(reacts[em]) ? reacts[em] : [];
+          const on = !!(user && lst.indexOf(user.id) !== -1);
+          if (!lst.length && !user) continue;
+          html += '<button type="button" class="post-react' + (on ? ' on' : '') + '" data-post-react="' + esc(p.id) + '|' + em + '">' + em + (lst.length ? ' <span>' + lst.length + '</span>' : '') + '</button>';
+        }
+        Object.keys(reacts).forEach(function (em) {
+          if (POST_REACT_FAST37.indexOf(em) !== -1) return;
+          const lst2 = Array.isArray(reacts[em]) ? reacts[em] : [];
+          if (!lst2.length) return;
+          const on2 = !!(user && lst2.indexOf(user.id) !== -1);
+          html += '<button type="button" class="post-react' + (on2 ? ' on' : '') + '" data-post-react="' + esc(p.id) + '|' + em + '">' + em + ' <span>' + lst2.length + '</span></button>';
+        });
+        if (user) html += '<button type="button" class="post-react" data-react-more="' + esc(p.id) + '" title="Ещё реакции">➕</button>';
+        html += '</div>';
+        return html;
+      } catch (ePr37) { return ''; }
+    }
+
+    function applyPostReactsDom37(postId, reacts) {
+      try {
+        const card = document.querySelector('[data-post-id="' + String(postId).replace(/"/g, '') + '"]');
+        if (!card) return;
+        const holder = card.querySelector('.post-reactions');
+        if (!holder) return;
+        const user = getCurrentUser();
+        if (reacts && typeof reacts === 'object') {
+          holder.outerHTML = postReactionsHtml37({ id: postId, reactions: reacts }, user) || '<div class="post-reactions"></div>';
+        } else {
+          const posts = getList('posts');
+          const p = posts.find(function (x) { return x.id === postId; });
+          if (p) holder.outerHTML = postReactionsHtml37(p, user) || '<div class="post-reactions"></div>';
+        }
+        const fresh = card.querySelector('.post-react.on');
+        if (fresh) fresh.classList.add('pop');
+      } catch (e37) {}
+    }
+
+    function updatePostReactionsDom37(postId) {
+      try { closeReactMore37(); } catch (e37) {}
+      applyPostReactsDom37(postId, null);
+    }
+
+    function togglePostReaction(postId, emoji) {
+      const user = getCurrentUser();
+      if (!user) { openModal('modal-login'); toast('Войди, чтобы ставить реакции.', 'info'); return; }
+      const posts = getList('posts');
+      const p = posts.find(function (x) { return x.id === postId; });
+      if (!p) return;
+      p.reactions = p.reactions || {};
+      const lst = Array.isArray(p.reactions[emoji]) ? p.reactions[emoji] : [];
+      const idx = lst.indexOf(user.id);
+      const putting = idx === -1;
+      if (!putting) lst.splice(idx, 1); else lst.push(user.id);
+      if (lst.length) p.reactions[emoji] = lst; else delete p.reactions[emoji];
+      dbSave('posts', posts);
+      try { instantSend('row', { key: 'posts' }); } catch (eIs37) { /* тихо */ }
+      try { l37SyncSend('post_react', { postId: postId, reacts: p.reactions, userId: user.id, ts: Date.now() }); } catch (eSr37) { /* тихо */ }
+      updatePostReactionsDom37(postId);
+      if (putting) { try { playDmSound37('in'); } catch (eSn37) { /* тихо */ } }
+    }
+
+    function toggleReactMore37(btn) {
+      try {
+        if (reactPopEl37) { closeReactMore37(); return; }
+        const postId = btn.getAttribute('data-react-more');
+        const holder = btn.closest('.post-reactions');
+        if (!holder || !postId) return;
+        const pop = document.createElement('div');
+        pop.className = 'react-more-pop';
+        pop.innerHTML = POST_REACT_MORE37.map(function (em) {
+          return '<button type="button" data-post-react="' + postId + '|' + em + '">' + em + '</button>';
+        }).join('');
+        holder.appendChild(pop);
+        reactPopEl37 = pop;
+      } catch (e37) {}
+    }
+
+    /* Мгновенное точечное обновление счётчиков у всех по broadcast post_react (без pull, без renderFeed) */
+    function l37HandlePostReact37(pl) {
+      try {
+        if (!pl || !pl.postId) return;
+        const user = getCurrentUser();
+        if (user && pl.userId === user.id) return;
+        if (pl.reacts && typeof pl.reacts === 'object') applyPostReactsDom37(pl.postId, pl.reacts);
+        if (typeof pullKeys === 'function' && sb37) {
+          pullKeys(['posts']).then(function () { try { applyPostReactsDom37(pl.postId, null); } catch (e37) {} }).catch(function () {});
+        }
+      } catch (e37) {}
+    }
+
+    /* ---- Голосовые сообщения: запись до 20 c, opus ~16 kbps, волна хранится в сообщении ---- */
+
+    const VOICE_MAX37 = 20;
+    const VOICE_BARS37 = 28;
+    let voiceRec37 = null;
+    let voiceRecTimer37 = null;
+    let voiceRecBtn37 = null;
+    let voiceAudio37 = null;
+    let voicePlayState37 = null;
+
+    function fmtVoiceDur37(sec) {
+      const n = Math.max(0, Math.round(Number(sec) || 0));
+      return Math.floor(n / 60) + ':' + ('0' + (n % 60)).slice(-2);
+    }
+
+    function voiceWaveHtml37(wave) {
+      try {
+        const w = Array.isArray(wave) && wave.length ? wave : [3, 5, 7, 4, 6, 8, 5, 3, 6, 7, 4, 5, 8, 6, 4, 7, 5, 6, 3, 5, 7, 4, 6, 5, 7, 4, 6, 5];
+        let html = '<span class="voice-wave">';
+        for (let i = 0; i < w.length; i++) html += '<i style="height:' + (3 + (Number(w[i]) || 0) * 2.2).toFixed(1) + 'px"></i>';
+        return html + '</span>';
+      } catch (e37) { return '<span class="voice-wave"></span>'; }
+    }
+
+    function voiceBubbleHtml37(m, mine) {
+      try {
+        if (!m || !m.voice || !m.voice.d) return '';
+        return '<div class="voice-bubble" data-voice-for="' + esc(m.id) + '">' +
+          '<button type="button" class="voice-play-btn" data-voice-btn="dm|' + esc(m.id) + '" title="Прослушать">▶</button>' +
+          voiceWaveHtml37(m.voice.wave) +
+          '<span class="voice-dur">🎣 ' + fmtVoiceDur37(m.voice.dur) + '</span>' +
+          '</div>';
+      } catch (e37) { return ''; }
+    }
+
+    function voiceCmtHtml37(postId, c) {
+      try {
+        if (!c || !c.voice || !c.voice.d) return '';
+        return '<div class="voice-bubble" data-voice-for="' + esc(c.id) + '">' +
+          '<button type="button" class="voice-play-btn" data-voice-btn="cmt|' + esc(postId) + '|' + esc(c.id) + '" title="Прослушать">▶</button>' +
+          voiceWaveHtml37(c.voice.wave) +
+          '<span class="voice-dur">🎣 ' + fmtVoiceDur37(c.voice.dur) + '</span>' +
+          '</div>';
+      } catch (e37) { return ''; }
+    }
+
+    function findVoiceSrc37(kind, a, b) {
+      try {
+        if (kind === 'dm') {
+          const found = findDmMsgById(a);
+          return found && found.msg && found.msg.voice ? found.msg.voice : null;
+        }
+        const posts = getList('posts');
+        const p = posts.find(function (x) { return x.id === a; });
+        if (!p || !Array.isArray(p.comments)) return null;
+        const c = p.comments.find(function (x) { return x.id === b; });
+        return c && c.voice ? c.voice : null;
+      } catch (e37) { return null; }
+    }
+
+    function resetVoicePlayUi37() {
+      try {
+        if (voicePlayState37 && voicePlayState37.el) {
+          const btn = voicePlayState37.el.querySelector('.voice-play-btn');
+          if (btn) btn.textContent = '▶';
+          const bars = voicePlayState37.el.querySelectorAll('.voice-wave i');
+          for (let i = 0; i < bars.length; i++) bars[i].classList.remove('on');
+        }
+      } catch (e37) {}
+      voicePlayState37 = null;
+      try { if (voiceAudio37) { voiceAudio37.pause(); voiceAudio37.removeAttribute('src'); } } catch (e37) {}
+      voiceAudio37 = null;
+    }
+
+    function handleVoiceBtnClick37(val) {
+      try {
+        const parts = String(val || '').split('|');
+        if (parts[0] !== 'dm' && parts[0] !== 'cmt') return;
+        const key = parts[0] + '|' + parts.slice(1).join('|');
+        if (voicePlayState37 && voicePlayState37.key === key && voiceAudio37) {
+          const btn = voicePlayState37.el.querySelector('.voice-play-btn');
+          if (voiceAudio37.paused) { voiceAudio37.play().catch(function () {}); if (btn) btn.textContent = '⏸'; }
+          else { voiceAudio37.pause(); if (btn) btn.textContent = '▶'; }
+          return;
+        }
+        resetVoicePlayUi37();
+        const v = findVoiceSrc37(parts[0], parts[1], parts[2]);
+        if (!v || !v.d) { toast('🔇 Голосовое сообщение не найдено.', 'error'); return; }
+        const lastId37 = parts[parts.length - 1];
+        const holder = document.querySelector('[data-voice-for="' + String(lastId37).replace(/"/g, '') + '"]');
+        if (!holder) return;
+        voiceAudio37 = new Audio(v.d);
+        voicePlayState37 = { key: key, el: holder };
+        const btn0 = holder.querySelector('.voice-play-btn');
+        if (btn0) btn0.textContent = '⏸';
+        voiceAudio37.addEventListener('timeupdate', function () {
+          try {
+            if (!voicePlayState37 || !voiceAudio37 || !voiceAudio37.duration || !isFinite(voiceAudio37.duration)) return;
+            const ratio = voiceAudio37.currentTime / voiceAudio37.duration;
+            const bars = voicePlayState37.el.querySelectorAll('.voice-wave i');
+            const n = Math.round(ratio * bars.length);
+            for (let i = 0; i < bars.length; i++) bars[i].classList.toggle('on', i < n);
+          } catch (e37) {}
+        });
+        voiceAudio37.addEventListener('ended', resetVoicePlayUi37);
+        voiceAudio37.addEventListener('error', resetVoicePlayUi37);
+        voiceAudio37.play().catch(function () { try { resetVoicePlayUi37(); } catch (e37) {} });
+      } catch (e37) {}
+    }
+
+    function voiceRecUi37() {
+      let bar = document.getElementById('voice-rec-bar37');
+      if (!bar) {
+        bar = document.createElement('div');
+        bar.id = 'voice-rec-bar37';
+        bar.className = 'voice-rec-bar37';
+        bar.setAttribute('role', 'status');
+        document.body.appendChild(bar);
+      }
+      return bar;
+    }
+
+    function renderVoiceRecBar37() {
+      try {
+        if (!voiceRec37) return;
+        const bar = voiceRecUi37();
+        const secs = (Date.now() - voiceRec37.startTs) / 1000;
+        bar.innerHTML = '<span class="rec-dot"></span>' +
+          '<span class="rec-time">' + fmtVoiceDur37(secs) + ' / 0:20</span>' +
+          '<span class="rec-hint">' + (voiceRec37.target === 'dm' ? 'Голосовое в личные сообщения' : 'Голосовой комментарий') + '</span>' +
+          '<button type="button" class="rec-send" id="voice-rec-send37">&#10148; Отправить</button>' +
+          '<button type="button" class="rec-cancel" id="voice-rec-cancel37">&#10005; Отмена</button>';
+        bar.style.display = 'flex';
+        const sendBtn = bar.querySelector('#voice-rec-send37');
+        const cancelBtn = bar.querySelector('#voice-rec-cancel37');
+        if (sendBtn) sendBtn.addEventListener('click', function () { stopVoiceRec37(true); });
+        if (cancelBtn) cancelBtn.addEventListener('click', function () { stopVoiceRec37(false); });
+      } catch (e37) {}
+    }
+
+    function toggleVoiceRec37(target, postId) {
+      try {
+        if (voiceRec37) { toast('🔴 Запись уже идёт — сначала отправь или отмени её.', 'info'); return; }
+        const user = getCurrentUser();
+        if (!user) { openModal('modal-login'); toast('Войди, чтобы записывать голосовые.', 'info'); return; }
+        if (target === 'dm' && !currentDmPartner) return;
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === 'undefined') { toast('Браузер не поддерживает запись звука.', 'error'); return; }
+        voiceRecBtn37 = target === 'dm' ? document.getElementById('dm-mic-btn') : document.querySelector('[data-cmt-mic="' + String(postId).replace(/"/g, '') + '"]');
+        if (voiceRecBtn37) voiceRecBtn37.classList.add('rec');
+        navigator.mediaDevices.getUserMedia({ audio: true }).then(function (stream) {
+          try { startVoiceRecNow37(target, postId, stream); } catch (eS37) {
+            try { stream.getTracks().forEach(function (t) { t.stop(); }); } catch (eT37) {}
+          }
+        }).catch(function () {
+          if (voiceRecBtn37) { try { voiceRecBtn37.classList.remove('rec'); } catch (e37) {} }
+          voiceRecBtn37 = null;
+          toast('🎤 Нет доступа к микрофону. Разреши запись в настройках браузера.', 'error');
+        });
+      } catch (e37) { toast('Не удалось начать запись.', 'error'); }
+    }
+
+    function startVoiceRecNow37(target, postId, stream) {
+      try {
+        let mime = '';
+        try {
+          if (MediaRecorder.isTypeSupported) {
+            if (MediaRecorder.isTypeSupported('audio/webm;codecs=opus')) mime = 'audio/webm;codecs=opus';
+            else if (MediaRecorder.isTypeSupported('audio/webm')) mime = 'audio/webm';
+          }
+        } catch (eM37) { /* тихо */ }
+        const rec = mime ? new MediaRecorder(stream, { mimeType: mime, audioBitsPerSecond: 16000 }) : new MediaRecorder(stream);
+        voiceRec37 = { rec: rec, stream: stream, chunks: [], wave: [], target: target, postId: postId, startTs: Date.now(), ac: null, an: null, sendFlag: false };
+        rec.ondataavailable = function (ev) { try { if (ev && ev.data && ev.data.size) voiceRec37.chunks.push(ev.data); } catch (e37) {} };
+        rec.onstop = function () { try { finishVoiceRec37(); } catch (e37) { cleanupVoiceRec37(); } };
+        rec.start(250);
+        try {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) {
+            voiceRec37.ac = new AC();
+            const src = voiceRec37.ac.createMediaStreamSource(stream);
+            const an = voiceRec37.ac.createAnalyser();
+            an.fftSize = 256;
+            src.connect(an);
+            voiceRec37.an = an;
+          }
+        } catch (eA37) { /* тихо */ }
+        voiceRecTimer37 = setInterval(function () {
+          try {
+            if (!voiceRec37) return;
+            const secs = (Date.now() - voiceRec37.startTs) / 1000;
+            let v = 0.2;
+            try {
+              if (voiceRec37.an) {
+                const buf = new Uint8Array(voiceRec37.an.frequencyBinCount);
+                voiceRec37.an.getByteTimeDomainData(buf);
+                let sum = 0;
+                for (let i = 0; i < buf.length; i++) { const d = (buf[i] - 128) / 128; sum += d * d; }
+                v = Math.sqrt(sum / buf.length);
+              }
+            } catch (eW37) { /* тихо */ }
+            voiceRec37.wave.push(Math.max(1, Math.min(10, Math.round(v * 22))));
+            renderVoiceRecBar37();
+            if (secs >= VOICE_MAX37) stopVoiceRec37(true); /* жёсткий лимит 20 секунд */
+          } catch (e37) {}
+        }, 140);
+        renderVoiceRecBar37();
+      } catch (e37) {
+        try { stream.getTracks().forEach(function (t) { t.stop(); }); } catch (eT37) {}
+        cleanupVoiceRec37();
+        toast('Не удалось начать запись.', 'error');
+      }
+    }
+
+    function stopVoiceRec37(send) {
+      try {
+        if (voiceRec37 && voiceRec37.rec && voiceRec37.rec.state !== 'inactive') {
+          voiceRec37.sendFlag = !!send;
+          try { voiceRec37.rec.stop(); } catch (e37) { cleanupVoiceRec37(); }
+          return;
+        }
+      } catch (e37) {}
+      cleanupVoiceRec37();
+    }
+
+    function cleanupVoiceRec37() {
+      try { if (voiceRecTimer37) { clearInterval(voiceRecTimer37); voiceRecTimer37 = null; } } catch (e37) {}
+      try { if (voiceRec37 && voiceRec37.stream) voiceRec37.stream.getTracks().forEach(function (t) { t.stop(); }); } catch (e37) {}
+      try { if (voiceRec37 && voiceRec37.ac) voiceRec37.ac.close(); } catch (e37) {}
+      const bar = document.getElementById('voice-rec-bar37');
+      if (bar) { try { bar.style.display = 'none'; bar.innerHTML = ''; } catch (e37) {} }
+      if (voiceRecBtn37) { try { voiceRecBtn37.classList.remove('rec'); } catch (e37) {} }
+      voiceRecBtn37 = null;
+      voiceRec37 = null;
+    }
+
+    function finishVoiceRec37() {
+      try {
+        const st = voiceRec37;
+        if (!st) return;
+        const dur = Math.min(VOICE_MAX37, (Date.now() - st.startTs) / 1000);
+        const blob = new Blob(st.chunks, { type: (st.chunks.length && st.chunks[0].type) ? st.chunks[0].type : 'audio/webm' });
+        cleanupVoiceRec37();
+        if (!st.sendFlag) return;
+        if (!blob.size) { toast('Запись пустая — попробуй ещё раз.', 'error'); return; }
+        let wave = Array.isArray(st.wave) ? st.wave.slice(0, 60) : [];
+        const res = [];
+        if (wave.length) {
+          const step = wave.length / VOICE_BARS37;
+          for (let i = 0; i < VOICE_BARS37; i++) res.push(wave[Math.min(wave.length - 1, Math.floor(i * step))]);
+        } else {
+          for (let j = 0; j < VOICE_BARS37; j++) res.push(3 + (j % 5));
+        }
+        wave = res;
+        const reader = new FileReader();
+        reader.onload = function () {
+          try {
+            const dataUrl = String(reader.result || '');
+            if (dataUrl.length > 220000) { toast('🎧 Голосовое слишком большое — попробуй короче.', 'error'); return; }
+            if (st.target === 'dm') sendVoiceDm37(dataUrl, dur, wave);
+            else sendVoiceComment37(st.postId, dataUrl, dur, wave);
+          } catch (e37) {}
+        };
+        reader.onerror = function () { toast('Не удалось обработать запись.', 'error'); };
+        reader.readAsDataURL(blob);
+      } catch (e37) { try { cleanupVoiceRec37(); } catch (e2) {} }
+    }
+
+    function sendVoiceDm37(dataUrl, dur, wave) {
+      const user = getCurrentUser();
+      if (!user || !currentDmPartner) return;
+      if (isUserBlocked(currentDmPartner)) { toast('🚫 Пользователь заблокирован — отправка недоступна.', 'error'); return; }
+      if (!l37CanWriteTo37(user.id, currentDmPartner)) { l37PrivacyBlockedToast37(); return; }
+      try { if (typeof l37CleanBlock37 === 'function' && l37CleanBlock37(user, currentDmPartner)) return; } catch (eCb37) { /* тихо */ }
+      const arr = getDmMsgs(user.id, currentDmPartner);
+      const newMsg37 = {
+        id: makeId('dm'), key: dmKey(user.id, currentDmPartner), from: user.id, name: user.name, avatar: user.avatar,
+        text: '', voice: { d: dataUrl, dur: Math.round(dur * 10) / 10, wave: wave }, photo: null, replyTo: null, ts: Date.now()
+      };
+      arr.push(newMsg37);
+      saveDmMsgs(user.id, currentDmPartner, arr);
+      instantSend('msg', { chatKey: dmCloudKey(user.id, currentDmPartner), msg: newMsg37 });
+      instantSend('row', { key: dmCloudKey(user.id, currentDmPartner) });
+      try { if (typeof l37SyncSend === 'function') l37SyncSend('new_dm', { chatKey: dmCloudKey(user.id, currentDmPartner), msg: newMsg37, from: user.id, to: currentDmPartner, ts: Date.now() }); } catch (eNd37) { /* тихо */ }
+      renderDmMessages();
+      try { playDmSound37('out'); } catch (eSn37) { /* тихо */ }
+    }
+
+    function sendVoiceComment37(postId, dataUrl, dur, wave) {
+      const user = getCurrentUser();
+      if (!user || !postId) return;
+      const posts = getList('posts');
+      const p = posts.find(function (x) { return x.id === postId; });
+      if (!p) return;
+      try { if (typeof l37CanComment37 === 'function' && !l37CanComment37(p, user)) { toast('🔒 Автор ограничил круг лиц, которые могут комментировать его посты.', 'error'); return; } } catch (eCw37) { /* тихо */ }
+      p.comments = p.comments || [];
+      p.comments.push({ id: makeId('cmt'), userId: user.id, name: user.name, avatar: user.avatar, text: '', voice: { d: dataUrl, dur: Math.round(dur * 10) / 10, wave: wave }, ts: Date.now() });
+      dbSave('posts', posts);
+      try { instantSend('row', { key: 'posts' }); } catch (eIs37) { /* тихо */ }
+      openPostComments[postId] = true;
+      renderFeed();
+      toast('🎤 Голосовой комментарий отправлен.', 'success');
     }
 
     function toggleDmReaction(msgId, emoji) {
@@ -10274,6 +10791,7 @@
         l37SyncChannel.on('broadcast', { event: 'chat_read' }, function (m) { l37HandleChatRead37(m && m.payload); });
         l37SyncChannel.on('broadcast', { event: 'chat_action' }, function (m) { l37HandleChatAction37(m && m.payload); });
         l37SyncChannel.on('broadcast', { event: 'new_post' }, function (m) { l37HandleNewPost37(); });
+        l37SyncChannel.on('broadcast', { event: 'post_react' }, function (m) { l37HandlePostReact37(m && m.payload); });
         l37SyncChannel.on('broadcast', { event: 'users_changed' }, function (m) { l37HandleUsersChanged37(); });
         l37SyncChannel.on('broadcast', { event: 'user_registered' }, function (m) { l37HandleUsersChanged37(); });
         l37SyncChannel.on('broadcast', { event: 'market_changed' }, function (m) { l37HandleMarketChanged37(); });
@@ -10430,6 +10948,8 @@
           setAiFabVisible(true);
           return;
         }
+        const micBtn37 = e.target.closest('#dm-mic-btn');
+        if (micBtn37) { toggleVoiceRec37('dm', null); return; }
         const photoBtn = e.target.closest('#dm-photo-btn');
         if (photoBtn) { const inp = document.getElementById('dm-photo-input'); if (inp) inp.click(); return; }
         const rc = e.target.closest('#dm-reply-cancel');
@@ -10459,6 +10979,8 @@
         if (!user) return;
         const photoEl = e.target.closest('[data-dm-photo]');
         if (photoEl) { showPhotoViewer(photoEl.getAttribute('src')); return; }
+        const voiceBtnDm37 = e.target.closest('[data-voice-btn]');
+        if (voiceBtnDm37) { handleVoiceBtnClick37(voiceBtnDm37.getAttribute('data-voice-btn')); return; }
         const reactBtn = e.target.closest('[data-dm-react]');
         if (reactBtn) {
           const val = reactBtn.getAttribute('data-dm-react') || '';
@@ -10703,6 +11225,7 @@
           (p.repostText ? '<div class="dm-quote" style="margin:8px 0 2px;">↪️ <b>' + esc(p.repostFrom || 'Пост') + '</b> · ' + esc(String(p.repostText || '').slice(0, 300)) + '</div>' : '') +
           (p.repostPhoto ? '<img class="post-photo" src="' + p.repostPhoto + '" alt="">' : '') +
           (p.photo ? '<img class="post-photo" src="' + p.photo + '" alt="">' : '') +
+          postReactionsHtml37(p, user) +
           pollHtml37(p, user) +
           '<div class="post-foot">' +
             '<button type="button" class="btn btn-ghost btn-sm" data-post-like="' + esc(p.id) + '">' + (liked ? '❤️' : '🤍') + ' ' + (p.likes || []).length + '</button>' +
@@ -10729,7 +11252,8 @@
                     avatarHtml(c.avatar) +
                     '<div class="comment-body">' +
                       '<div class="mini-head"><span class="mini-author">' + esc(c.name) + '</span><span>' + fmtAgo37(c.ts) + '</span></div>' +
-                      '<div>' + esc(c.text) + '</div>' +
+                      (c.voice ? voiceCmtHtml37(p.id, c) : '') +
+                      (c.text ? '<div>' + esc(c.text) + '</div>' : '') +
                       (user && !mineC ? '<div class="mini-actions"><button type="button" data-cmt-reply="' + esc(p.id) + '|' + esc(c.id) + '|' + esc(c.name) + '" title="Ответить">↩️ Ответить</button> <button type="button" data-cmt-report="' + esc(p.id) + '|' + esc(c.id) + '" title="Пожаловаться">🚩</button></div>' : '') +
                       (canEditC ? '<div class="mini-actions"><button type="button" data-comment-edit="' + esc(p.id) + '|' + esc(c.id) + '">✏️</button><button type="button" data-comment-del="' + esc(p.id) + '|' + esc(c.id) + '">🗑️</button></div>' : '') +
                     '</div>' +
@@ -10737,7 +11261,7 @@
                 }).join('')
               : '<p class="empty-line">Комментариев пока нет.</p>') +
             (user
-              ? '<div class="comment-form"><input type="text" data-comment-input="' + esc(p.id) + '" placeholder="Комментарий... (Enter — отправить)" maxlength="300"></div>'
+              ? '<div class="comment-form" style="display:flex;align-items:center;gap:6px;"><input type="text" data-comment-input="' + esc(p.id) + '" placeholder="Комментарий... (Enter — отправить)" maxlength="300"><button type="button" class="cmt-mic-btn37" data-cmt-mic="' + esc(p.id) + '" title="Голосовой комментарий (до 20 секунд)" style="flex-shrink:0;border:none;background:var(--primary-soft);border-radius:50%;width:36px;height:36px;font-size:1rem;cursor:pointer;padding:0;">🎤</button></div>'
               : '') +
           '</div>' +
         '</div>';
@@ -10787,6 +11311,19 @@
           lastPhotoTap37 = { id: pid37, ts: tapNow37 };
           return;
         }
+        if (reactPopEl37 && !e.target.closest('.react-more-pop') && !e.target.closest('[data-react-more]')) closeReactMore37();
+        const pReactBtn37 = e.target.closest('[data-post-react]');
+        if (pReactBtn37) {
+          const rv37 = (pReactBtn37.getAttribute('data-post-react') || '').split('|');
+          if (rv37.length >= 2) togglePostReaction(rv37[0], rv37.slice(1).join('|'));
+          return;
+        }
+        const pMoreBtn37 = e.target.closest('[data-react-more]');
+        if (pMoreBtn37) { toggleReactMore37(pMoreBtn37); return; }
+        const cmtMic37 = e.target.closest('[data-cmt-mic]');
+        if (cmtMic37) { toggleVoiceRec37('cmt', cmtMic37.getAttribute('data-cmt-mic')); return; }
+        const cmtVoice37 = e.target.closest('[data-voice-btn]');
+        if (cmtVoice37 && (cmtVoice37.getAttribute('data-voice-btn') || '').indexOf('cmt|') === 0) { handleVoiceBtnClick37(cmtVoice37.getAttribute('data-voice-btn')); return; }
         const likeBtn = e.target.closest('[data-post-like]');
         if (likeBtn) {
           if (!user) { openModal('modal-login'); toast('Войди, чтобы ставить лайки.', 'info'); return; }
@@ -16956,7 +17493,7 @@ try {
       const q = ((document.getElementById('dm-search-input') || {}).value) || '';
       const lastId37 = messages.length ? (messages[messages.length - 1].id || '') : '';
       const sig37 = String(currentDmPartner) + '|' + messages.length + '|' + lastId37 + '|' + q + '|' + messages.map(function (m) {
-        return (m.read ? '1' : '0') + (m.text || '').length + (m.edited ? 'e1' : 'e0') + (m.pinned ? 'p1' : 'p0') + (m.photo ? 'ph1' : 'ph0') + JSON.stringify(m.reactions || {});
+        return (m.read ? '1' : '0') + (m.text || '').length + (m.edited ? 'e1' : 'e0') + (m.pinned ? 'p1' : 'p0') + (m.photo ? 'ph1' : 'ph0') + (m.voice ? 'vc1' : 'vc0') + JSON.stringify(m.reactions || {});
       }).join(',');
       if (sig37 === wrap.dataset.lastSig37) return;
       if (!messages.length && wrap.dataset.lastPeer37 === String(currentDmPartner) && Number(wrap.dataset.lastMsgCount37 || '0') > 0) return;
@@ -17009,6 +17546,7 @@ try {
                 fwdHtml +
                 quoteHtml +
                 (m.photo ? '<img class="dm-photo" data-dm-photo="' + esc(m.id) + '" src="' + m.photo + '" alt="Фото">' : '') +
+                (m.voice ? voiceBubbleHtml37(m, mine) : '') +
                 (m.text ? '<div class="dm-text">' + bodyText + '</div>' : '') +
                 (reactHtml ? '<div class="dm-reacts">' + reactHtml + '</div>' : '') +
                 (mine ? '<div class="mini-actions"><button type="button" data-dmmsg-edit="' + esc(m.id) + '">✏️</button><button type="button" data-dmmsg-del="' + esc(m.id) + '">🗑️</button></div>' : '') +
