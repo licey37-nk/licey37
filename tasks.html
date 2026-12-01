@@ -1,0 +1,1059 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Задания · Лицей №37</title>
+<style>
+:root { --bg:#0b1220; --panel:#111a2e; --line:#253352; --acc:#4f8cff; --ok:#22c55e; --bad:#ef4444; --warn:#f59e0b; --tx:#e7eefc; --mut:#8ea3c8; }
+* { box-sizing:border-box; margin:0; padding:0; }
+body { background:var(--bg); color:var(--tx); font-family:'Segoe UI', system-ui, -apple-system, sans-serif; min-height:100vh; }
+.top { display:flex; align-items:center; gap:10px; padding:12px 16px; border-bottom:1px solid var(--line); position:sticky; top:0; background:rgba(11,18,32,.96); z-index:50; flex-wrap:wrap; }
+.logo { font-weight:800; font-size:17px; white-space:nowrap; }
+.who { display:flex; gap:6px; margin-left:auto; flex-wrap:wrap; }
+.chip { background:var(--panel); border:1px solid var(--line); border-radius:999px; padding:4px 12px; font-size:13px; white-space:nowrap; }
+main { max-width:900px; margin:0 auto; padding:16px 12px 60px; }
+.card { background:var(--panel); border:1px solid var(--line); border-radius:16px; padding:18px; margin-bottom:16px; }
+h2 { font-size:20px; } h3 { font-size:16px; }
+.row { display:flex; gap:10px; align-items:center; }
+.between { justify-content:space-between; flex-wrap:wrap; }
+.center { text-align:center; }
+.btn { background:var(--acc); color:#fff; border:0; border-radius:10px; padding:10px 16px; font-size:14px; font-weight:600; cursor:pointer; font-family:inherit; }
+.btn:disabled { opacity:.55; cursor:default; }
+.btn.ghost { background:transparent; border:1px solid var(--line); color:var(--tx); }
+.btn.ok { background:var(--ok); } .btn.bad { background:var(--bad); } .btn.warn { background:var(--warn); color:#1a1a1a; }
+.btn.sm { padding:6px 10px; font-size:12px; } .btn.big { padding:14px 30px; font-size:16px; }
+.muted { color:var(--mut); } .sm { font-size:12px; }
+.code-big { font-size:26px; font-weight:800; letter-spacing:4px; color:var(--acc); font-variant-numeric:tabular-nums; }
+.room-row { display:flex; gap:12px; align-items:center; border:1px solid var(--line); border-radius:12px; padding:10px 12px; margin-top:10px; flex-wrap:wrap; }
+.room-info { flex:1; min-width:180px; }
+.room-btns { display:flex; gap:6px; flex-wrap:wrap; }
+textarea, input { background:#0d1526; border:1px solid var(--line); color:var(--tx); border-radius:8px; padding:9px 11px; font-size:14px; width:100%; font-family:inherit; }
+textarea { resize:vertical; }
+input:focus, textarea:focus { outline:none; border-color:var(--acc); }
+input.good, .code-in.good { border-color:var(--ok); }
+input.bad, .code-in.bad { border-color:var(--bad); }
+input[type=radio] { width:auto; }
+.cls-actions { display:flex; gap:8px; align-items:center; margin:8px 0; flex-wrap:wrap; }
+.cls-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(54px, 1fr)); gap:6px; }
+.cls-btn { padding:9px 0; border-radius:9px; border:1px solid var(--line); background:#0d1526; color:var(--tx); cursor:pointer; font-weight:600; font-size:14px; font-family:inherit; }
+.cls-btn.on { background:var(--acc); border-color:var(--acc); color:#fff; }
+.tcard { border:1px solid var(--line); border-radius:12px; padding:12px; margin-top:12px; background:rgba(255,255,255,.02); }
+.tc-head { display:flex; align-items:center; gap:8px; }
+.tc-tools { margin-left:auto; display:flex; gap:5px; }
+.drag-handle { cursor:grab; touch-action:none; padding:2px 8px; color:var(--mut); font-size:18px; user-select:none; -webkit-user-select:none; }
+.tc-text { margin-top:8px; }
+.tc-type { display:flex; gap:8px; margin-top:8px; flex-wrap:wrap; }
+.opt-row { display:flex; gap:8px; align-items:center; margin-top:6px; }
+.opt-in.good { border-color:var(--ok); }
+.tc-in { margin-top:8px; }
+.tc-media { margin-top:8px; }
+.img-prev img { max-width:180px; border-radius:8px; display:block; margin-bottom:4px; border:1px solid var(--line); }
+.file-chip { display:inline-flex; gap:6px; align-items:center; background:#0d1526; border:1px solid var(--line); border-radius:8px; padding:5px 9px; font-size:12px; margin-top:6px; }
+.media-btns { display:flex; gap:8px; align-items:center; margin-top:8px; flex-wrap:wrap; }
+.opts-tr { margin-top:6px; }
+.opt { display:block; width:100%; text-align:left; background:#0d1526; border:1px solid var(--line); color:var(--tx); border-radius:10px; padding:12px 14px; margin-top:8px; cursor:pointer; font-size:15px; font-family:inherit; }
+.opt.correct { background:rgba(34,197,94,.18); border-color:var(--ok); }
+.opt.wrong { background:rgba(239,68,68,.18); border-color:var(--bad); }
+.progressbar { height:10px; background:#0d1526; border-radius:99px; overflow:hidden; margin:10px 0; }
+.progressbar .bar { height:100%; background:linear-gradient(90deg, var(--acc), #7aa8ff); transition:width .3s; }
+.tr-top { display:flex; justify-content:space-between; font-size:13px; color:var(--mut); }
+.streak { color:var(--warn); font-weight:700; }
+.q-text { margin-top:10px; font-size:17px; line-height:1.45; white-space:pre-wrap; }
+.q-img { max-width:100%; border-radius:10px; margin-top:10px; border:1px solid var(--line); }
+.file-link { display:inline-block; margin-top:10px; color:var(--acc); font-size:13px; word-break:break-all; }
+.ex-row { display:flex; gap:8px; margin-top:10px; }
+.code-in { font-size:24px; text-align:center; letter-spacing:8px; max-width:220px; }
+.tr-bottom { display:flex; justify-content:space-between; margin-top:14px; gap:8px; flex-wrap:wrap; }
+.warn-p { color:var(--warn); margin-top:10px; }
+.ok-p { color:var(--ok); margin-top:8px; font-weight:700; }
+.bad-p { color:var(--bad); margin-top:8px; font-weight:700; }
+.hint-p { background:rgba(79,140,255,.1); border:1px solid var(--line); padding:10px; border-radius:10px; margin-top:8px; line-height:1.45; }
+.bigstats { display:grid; grid-template-columns:repeat(auto-fit, minmax(120px,1fr)); gap:10px; margin:14px 0; }
+.bigstat { background:#0d1526; border:1px solid var(--line); border-radius:12px; padding:12px; text-align:center; }
+.bigstat b { font-size:22px; display:block; }
+.bigstat span { font-size:12px; color:var(--mut); }
+.grade-big { font-size:64px; font-weight:800; margin:8px 0; }
+.g5 { color:var(--ok); } .g4 { color:var(--acc); } .g3 { color:var(--warn); } .g2 { color:var(--bad); }
+.chart { display:flex; align-items:flex-end; gap:10px; height:158px; padding:10px 4px 4px; overflow-x:auto; }
+.bar-g { display:flex; flex-direction:column; align-items:center; min-width:46px; }
+.bar-pair { display:flex; gap:3px; align-items:flex-end; height:120px; }
+.bar-col { display:flex; flex-direction:column; align-items:center; justify-content:flex-end; }
+.bar { width:16px; border-radius:4px 4px 0 0; }
+.bar.done { background:var(--ok); } .bar.none { background:#3a4a6e; } .bar.err { background:var(--bad); }
+.bar-lbl { font-size:11px; color:var(--mut); margin-top:4px; }
+.bar-num { font-size:10px; color:var(--mut); }
+.pie-wrap { display:flex; gap:18px; align-items:center; justify-content:center; flex-wrap:wrap; margin-top:8px; }
+.pie { width:150px; height:150px; border-radius:50%; position:relative; }
+.pie::after { content:''; position:absolute; inset:38px; background:var(--panel); border-radius:50%; }
+.pie-legend { display:flex; gap:10px; flex-wrap:wrap; }
+.pie-legend span { font-size:13px; }
+table.res { width:100%; border-collapse:collapse; margin-top:10px; font-size:13px; }
+table.res th, table.res td { border-bottom:1px solid var(--line); padding:7px 8px; text-align:left; vertical-align:top; }
+.tag { border-radius:99px; padding:2px 9px; font-size:11px; font-weight:700; white-space:nowrap; }
+.tag.ok { background:rgba(34,197,94,.15); color:var(--ok); }
+.tag.no { background:rgba(239,68,68,.15); color:var(--bad); }
+.toast { position:fixed; left:50%; bottom:24px; transform:translateX(-50%) translateY(80px); background:var(--panel); border:1px solid var(--line); padding:11px 20px; border-radius:12px; opacity:0; transition:.25s; z-index:999; max-width:92vw; }
+.toast.show { opacity:1; transform:translateX(-50%) translateY(0); }
+.toast.bad { border-color:var(--bad); }
+.anim-in { animation:fadeUp .3s ease; }
+@keyframes fadeUp { from { opacity:0; transform:translateY(10px); } to { opacity:1; transform:none; } }
+.sec-t { margin-top:22px; padding-top:14px; border-top:1px solid var(--line); }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="logo">🎓 Задания · Лицей №37</div>
+  <div id="who" class="who"></div>
+  <a class="btn ghost sm" href="index.html" style="text-decoration:none">🏠 Портал</a>
+</header>
+<main id="app"></main>
+<div id="toast" class="toast"></div>
+<script>
+(function () {
+'use strict';
+
+/* ============ SUPABASE ============ */
+var SB_URL = atob('aHR0cHM6Ly9la3R5eGJuemtyZWVrZGpyZG5uay5zdXBhYmFzZS5jbw==');
+var SB_KEY = atob('c2JfcHVibGlzaGFibGVfSlBJT1BTdktsQ2ppLW9pZTJLNnEzQV9TOXMxWk5aYg==');
+var K_ROOMS = 'tasks37_rooms';
+var K_RESULTS = 'tasks37_results';
+
+function rest(path, method, body, extra) {
+  var opts = {
+    method: method || 'GET',
+    headers: {
+      'apikey': SB_KEY,
+      'Authorization': 'Bearer ' + SB_KEY,
+      'Content-Type': 'application/json'
+    }
+  };
+  if (extra) { for (var k in extra) { opts.headers[k] = extra[k]; } }
+  if (body) { opts.body = JSON.stringify(body); }
+  return fetch(SB_URL + '/rest/v1' + path, opts);
+}
+function parseVal(v) {
+  if (v === null || v === undefined) return null;
+  if (typeof v === 'object') return v;
+  try { return JSON.parse(v); } catch (e) { return null; }
+}
+function loadArr(key) {
+  return rest('/site_content?select=value&key=eq.' + encodeURIComponent(key)).then(function (r) {
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    return r.json();
+  }).then(function (rows) {
+    var v = rows && rows.length ? parseVal(rows[0].value) : null;
+    var arr = Array.isArray(v) ? v : [];
+    try { localStorage.setItem('lp37_' + key, JSON.stringify(arr)); } catch (eLs) { /* тихо */ }
+    return arr;
+  }).catch(function (eLd) {
+    try { var v = JSON.parse(localStorage.getItem('lp37_' + key) || 'null'); return Array.isArray(v) ? v : []; } catch (eLs2) { return []; }
+  });
+}
+function saveArr(key, arr) {
+  try { localStorage.setItem('lp37_' + key, JSON.stringify(arr)); } catch (eLs) { /* тихо */ }
+  return rest('/site_content', 'POST', [{ key: key, value: arr }], { 'Prefer': 'resolution=merge-duplicates' });
+}
+function upsertById(key, rec) {
+  return loadArr(key).then(function (arr) {
+    var i = -1;
+    for (var j = 0; j < arr.length; j++) { if (arr[j].id === rec.id) { i = j; break; } }
+    if (i >= 0) arr[i] = rec; else arr.push(rec);
+    return saveArr(key, arr);
+  });
+}
+function removeById(key, id) {
+  return loadArr(key).then(function (arr) {
+    var out = [];
+    for (var j = 0; j < arr.length; j++) { if (arr[j].id !== id) out.push(arr[j]); }
+    return saveArr(key, out);
+  });
+}
+
+/* ============ ЛИЧНОСТЬ (авто-идентификация) ============ */
+function lsGet(k, fb) {
+  try { var v = localStorage.getItem('lp37_' + k); return v === null ? fb : JSON.parse(v); } catch (e) { return fb; }
+}
+function classIdOf(g, l) {
+  if (g === null || g === undefined || g === '' || Number(g) === 0) return '';
+  return String(g) + String(l || '').toUpperCase();
+}
+var ME = null;
+var USERS = [];
+function identify() {
+  var sid = lsGet('session', null);
+  if (!sid) return Promise.resolve(null);
+  var me = null;
+  var local = lsGet('users', []);
+  for (var i = 0; i < local.length; i++) { if (local[i].id === sid) { me = local[i]; break; } }
+  return loadArr('users').then(function (cloud) {
+    USERS = Array.isArray(cloud) ? cloud : [];
+    for (var i = 0; i < USERS.length; i++) { if (USERS[i].id === sid) { me = USERS[i]; break; } }
+    ME = me;
+    return me;
+  });
+}
+
+/* ============ СОСТОЯНИЕ ============ */
+var VIEW = 'guest';
+var ROOMS = [];
+var RESULTS = [];
+var ED = null;   /* черновик конструктора */
+var TR = null;   /* состояние тренажёра */
+var RP = null;   /* состояние отчётов */
+var currentCardId = null;
+
+var GRADES = [];
+(function () {
+  var L = ['А', 'Б', 'В', 'Г', 'Д'];
+  for (var g = 1; g <= 11; g++) { for (var i = 0; i < L.length; i++) { GRADES.push(g + L[i]); } }
+})();
+
+/* ============ УТИЛИТЫ ============ */
+function esc(s) {
+  return String(s === null || s === undefined ? '' : s)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+var toastTimer = null;
+function toast(msg, bad) {
+  var t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast show' + (bad ? ' bad' : '');
+  if (toastTimer) clearTimeout(toastTimer);
+  toastTimer = setTimeout(function () { t.className = 'toast'; }, 3400);
+}
+function gradeOf(p) { return p >= 90 ? '5' : (p >= 70 ? '4' : (p >= 50 ? '3' : '2')); }
+function fmtTime(sec) {
+  sec = Math.max(0, Number(sec) || 0);
+  var m = Math.floor(sec / 60), s = sec % 60;
+  return m + ':' + (s < 10 ? '0' : '') + s;
+}
+function normAns(s) {
+  s = String(s === null || s === undefined ? '' : s).toLowerCase().replace(/ё/g, 'е').replace(/,/g, '.').replace(/\s+/g, ' ').trim();
+  while (s.length && (s.charAt(s.length - 1) === '.' || s.charAt(s.length - 1) === '!' || s.charAt(s.length - 1) === '?')) { s = s.slice(0, -1).trim(); }
+  return s;
+}
+function isExactOk(given, answer) {
+  var g = normAns(given), a = normAns(answer);
+  if (!g) return false;
+  if (g === a) return true;
+  var gn = parseFloat(g.replace(/\s/g, '')), an = parseFloat(a.replace(/\s/g, ''));
+  if (!isNaN(gn) && !isNaN(an) && gn === an) return true;
+  return false;
+}
+function uid(p) { return p + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+
+/* ============ РЕНДЕР: ШАПКА ============ */
+function renderWho() {
+  var w = document.getElementById('who');
+  if (!ME) { w.innerHTML = '<span class="chip">Гость</span>'; return; }
+  var role = ME.role === 'teacher' ? 'Учитель' : 'Ученик';
+  var cl = classIdOf(ME.grade, ME.letter);
+  w.innerHTML = '<span class="chip">' + esc(ME.name || 'Без имени') + '</span>' +
+    '<span class="chip">' + role + (cl ? ' · ' + esc(cl) : '') + '</span>';
+}
+
+/* ============ РОУТЕР ============ */
+function render(keepScroll) {
+  if (RP && RP.timer && VIEW !== 'reports') { clearInterval(RP.timer); RP.timer = null; }
+  var y = window.scrollY || 0;
+  var app = document.getElementById('app');
+  if (!ME) { renderGuest(app); return; }
+  if (VIEW === 'teacher') renderTeacher(app);
+  else if (VIEW === 'editor') renderEditor(app);
+  else if (VIEW === 'reports') renderReports();
+  else if (VIEW === 'trainer') renderTrainer(app);
+  else if (VIEW === 'result') renderResult(app);
+  else renderStudentEntry(app);
+  if (keepScroll) { try { window.scrollTo(0, y); } catch (eSc) { /* тихо */ } }
+}
+
+/* ============ ГОСТЬ ============ */
+function renderGuest(app) {
+  app.innerHTML = '<div class="card anim-in center">' +
+    '<h2>🎓 Модуль заданий</h2>' +
+    '<p class="muted" style="margin:12px 0">Чтобы выполнять задания учителя или создавать свои, сначала войдите на портал лицея №37.</p>' +
+    '<a class="btn ok big" href="index.html" style="text-decoration:none">🏠 Войти на портал</a>' +
+    '</div>';
+}
+
+/* ============ КАБИНЕТ УЧИТЕЛЯ: СПИСОК КОМНАТ ============ */
+function renderTeacher(app) {
+  var my = [];
+  for (var i = 0; i < ROOMS.length; i++) { if (ROOMS[i].teacherId === ME.id) my.push(ROOMS[i]); }
+  my.sort(function (a, b) { return (b.ts || 0) - (a.ts || 0); });
+  var h = '<div class="card anim-in">' +
+    '<div class="row between"><h2>📋 Мои задания</h2>' +
+    '<button class="btn ok" id="btn-new">＋ Новое задание</button></div>';
+  if (!my.length) {
+    h += '<p class="muted" style="margin-top:12px">Пока нет созданных заданий. Нажмите «Новое задание» — система сгенерирует уникальный 4-значный код комнаты для учеников.</p>';
+  }
+  for (var j = 0; j < my.length; j++) {
+    var r = my[j];
+    var cnt = 0;
+    for (var k = 0; k < RESULTS.length; k++) { if (RESULTS[k].roomId === r.id) cnt++; }
+    h += '<div class="room-row">' +
+      '<div class="code-big">' + esc(r.code) + '</div>' +
+      '<div class="room-info"><b>' + esc(r.title) + '</b>' +
+      '<div class="muted sm">Классы: ' + esc((r.classes || []).join(', ')) + ' · Вопросов: ' + (r.cards || []).length + ' · Выполнили: ' + cnt + ' · ' +
+      (r.active ? '<span class="tag ok">активна</span>' : '<span class="tag no">на паузе</span>') + '</div></div>' +
+      '<div class="room-btns">' +
+      '<button class="btn sm" data-act="edit" data-id="' + esc(r.id) + '">✏️ Изменить</button>' +
+      '<button class="btn sm ok" data-act="rep" data-id="' + esc(r.id) + '">📊 Отчёты</button>' +
+      '<button class="btn sm warn" data-act="toggle" data-id="' + esc(r.id) + '">' + (r.active ? '⏸ Пауза' : '▶️ Запустить') + '</button>' +
+      '<button class="btn sm bad" data-act="del" data-id="' + esc(r.id) + '">🗑</button>' +
+      '</div></div>';
+  }
+  h += '</div>';
+  app.innerHTML = h;
+}
+function newRoom() {
+  ED = { id: uid('r'), code: '', title: '', classes: [], cards: [newCard()], active: true, ts: Date.now() };
+  VIEW = 'editor';
+  render();
+}
+function newCard() {
+  return { id: uid('c'), text: '', type: 'choice', options: ['', '', '', ''], answer: 0, exact: '', hint: '', img: '', file: null };
+}
+
+/* ============ КОНСТРУКТОР ============ */
+function cardHtml(c, i, n) {
+  var h = '<div class="tcard" data-idx="' + i + '">' +
+    '<div class="tc-head"><span class="drag-handle" data-idx="' + i + '" title="Перетащите, чтобы поменять порядок">✥</span>' +
+    '<b>Карточка ' + (i + 1) + '</b>' +
+    '<span class="tc-tools">' +
+    (i > 0 ? '<button class="btn sm ghost" data-cact="up" data-idx="' + i + '">↑</button>' : '') +
+    (i < n - 1 ? '<button class="btn sm ghost" data-cact="down" data-idx="' + i + '">↓</button>' : '') +
+    '<button class="btn sm bad" data-cact="del" data-idx="' + i + '">✕</button>' +
+    '</span></div>';
+  h += '<textarea class="tc-text" data-f="text" data-idx="' + i + '" rows="3" placeholder="Текст задания…">' + esc(c.text) + '</textarea>';
+  h += '<div class="tc-type">' +
+    '<button class="btn sm ' + (c.type === 'choice' ? 'ok' : 'ghost') + '" data-cact="type-choice" data-idx="' + i + '">🔘 Выбор варианта</button>' +
+    '<button class="btn sm ' + (c.type === 'exact' ? 'ok' : 'ghost') + '" data-cact="type-exact" data-idx="' + i + '">⌨️ Точный ответ</button>' +
+    '</div>';
+  if (c.type === 'choice') {
+    h += '<div class="opts">';
+    for (var k = 0; k < 4; k++) {
+      var isGood = Number(c.answer) === k;
+      h += '<div class="opt-row"><input type="radio" name="corr' + i + '" ' + (isGood ? 'checked' : '') + ' data-f="corr" data-idx="' + i + '" data-k="' + k + '" title="Отметить правильным">' +
+        '<input class="opt-in' + (isGood ? ' good' : '') + '" data-f="opt" data-idx="' + i + '" data-k="' + k + '" placeholder="Вариант ' + (k + 1) + '" value="' + esc(c.options[k] || '') + '"></div>';
+    }
+    h += '</div>';
+  } else {
+    h += '<input class="tc-in" data-f="exact" data-idx="' + i + '" placeholder="Точный ответ (например: 42 или кислород)" value="' + esc(c.exact || '') + '">';
+  }
+  h += '<input class="tc-in" data-f="hint" data-idx="' + i + '" placeholder="🤖 Подсказка ИИ-наставника для этого вопроса (необязательно)" value="' + esc(c.hint || '') + '">';
+  h += '<div class="tc-media">';
+  if (c.img) {
+    h += '<div class="img-prev"><img src="' + c.img + '" alt="фото"><button class="btn sm bad" data-cact="img-del" data-idx="' + i + '">✕ убрать фото</button></div>';
+  }
+  if (c.file) {
+    h += '<div class="file-chip">📎 ' + esc(c.file.name) + ' (' + Math.round((c.file.size || 0) / 1024) + ' КБ) <button class="btn sm bad" data-cact="file-del" data-idx="' + i + '">✕</button></div>';
+  }
+  h += '<div class="media-btns">' +
+    '<button class="btn sm ghost" data-cact="img" data-idx="' + i + '">📷 Фото / скриншот</button>' +
+    '<button class="btn sm ghost" data-cact="file" data-idx="' + i + '">📎 Файл (.pdf, .docx, .txt…)</button>' +
+    '<span class="muted sm">скриншот можно вставить через Ctrl+V</span>' +
+    '</div></div>';
+  h += '</div>';
+  return h;
+}
+function renderEditor(app) {
+  if (!ED) { VIEW = 'teacher'; render(); return; }
+  var h = '<div class="card anim-in">' +
+    '<div class="row between"><button class="btn ghost sm" id="btn-back">← Назад</button><b>🛠 Конструктор задания</b></div>' +
+    '<input id="ed-title" placeholder="Название задания (например: Контрольная по дробям)" value="' + esc(ED.title) + '" style="margin-top:12px">';
+  h += '<div id="cards">';
+  for (var i = 0; i < ED.cards.length; i++) { h += cardHtml(ED.cards[i], i, ED.cards.length); }
+  h += '</div>';
+  h += '<button class="btn ghost" id="btn-addcard" style="margin-top:12px">＋ Добавить карточку</button>';
+  h += '<div class="sec-t"><h3>🏫 Классы, которым доступно задание</h3>' +
+    '<div class="cls-actions">' +
+    '<button class="btn sm ok" id="btn-allcls">✅ Выбрать все классы</button>' +
+    '<button class="btn sm ghost" id="btn-nocls">Очистить</button>' +
+    '<span class="muted sm" id="cls-count">Выбрано: ' + ED.classes.length + '</span>' +
+    '</div><div class="cls-grid">';
+  for (var g = 0; g < GRADES.length; g++) {
+    h += '<button class="cls-btn' + (ED.classes.indexOf(GRADES[g]) >= 0 ? ' on' : '') + '" data-cls="' + GRADES[g] + '">' + GRADES[g] + '</button>';
+  }
+  h += '</div></div>';
+  h += '<button class="btn ok big" id="btn-save" style="margin-top:18px">🚀 Опубликовать задание' + (ED.code ? ' (код ' + ED.code + ')' : '') + '</button>';
+  h += '<input type="file" id="file-img" accept="image/*" style="display:none">' +
+    '<input type="file" id="file-doc" style="display:none">';
+  h += '</div>';
+  app.innerHTML = h;
+}
+function handleCardAct(act, idx) {
+  if (!ED) return;
+  var c = ED.cards[idx];
+  if (!c) return;
+  currentCardId = c.id;
+  if (act === 'up' && idx > 0) { ED.cards.splice(idx, 1); ED.cards.splice(idx - 1, 0, c); render(true); }
+  else if (act === 'down' && idx < ED.cards.length - 1) { ED.cards.splice(idx, 1); ED.cards.splice(idx + 1, 0, c); render(true); }
+  else if (act === 'del') { ED.cards.splice(idx, 1); render(true); }
+  else if (act === 'type-choice') { c.type = 'choice'; render(true); }
+  else if (act === 'type-exact') { c.type = 'exact'; render(true); }
+  else if (act === 'img') { var fi = document.getElementById('file-img'); if (fi) { fi.setAttribute('data-idx', idx); fi.click(); } }
+  else if (act === 'file') { var fd = document.getElementById('file-doc'); if (fd) { fd.setAttribute('data-idx', idx); fd.click(); } }
+  else if (act === 'img-del') { c.img = ''; render(true); }
+  else if (act === 'file-del') { c.file = null; render(true); }
+}
+function toggleClass(cls) {
+  if (!ED) return;
+  var i = ED.classes.indexOf(cls);
+  if (i >= 0) ED.classes.splice(i, 1); else ED.classes.push(cls);
+  var btns = document.querySelectorAll('.cls-btn');
+  for (var j = 0; j < btns.length; j++) {
+    if (btns[j].getAttribute('data-cls') === cls) { btns[j].className = 'cls-btn' + (i < 0 ? ' on' : ''); }
+  }
+  var cnt = document.getElementById('cls-count');
+  if (cnt) cnt.textContent = 'Выбрано: ' + ED.classes.length;
+}
+function genCode() {
+  var used = {};
+  for (var i = 0; i < ROOMS.length; i++) {
+    if (ROOMS[i].active && ROOMS[i].id !== ED.id) { used[String(ROOMS[i].code)] = 1; }
+  }
+  for (var t = 0; t < 500; t++) {
+    var c = String(1000 + Math.floor(Math.random() * 9000));
+    if (!used[c]) return c;
+  }
+  return String(Date.now()).slice(-4);
+}
+function saveRoom() {
+  if (!ED) return;
+  if (!String(ED.title || '').trim()) { toast('Введите название задания 🙂', true); return; }
+  if (!ED.classes.length) { toast('Выберите хотя бы один класс — иначе никто не сможет войти 🙂', true); return; }
+  for (var i = 0; i < ED.cards.length; i++) {
+    var c = ED.cards[i];
+    if (!String(c.text || '').trim()) { toast('Карточка ' + (i + 1) + ': введите текст задания 🙂', true); return; }
+    if (c.type === 'choice') {
+      var filled = 0;
+      for (var k = 0; k < 4; k++) { if (String(c.options[k] || '').trim()) filled++; }
+      if (filled < 2) { toast('Карточка ' + (i + 1) + ': нужно минимум 2 варианта ответа 🙂', true); return; }
+      if (!String(c.options[Number(c.answer)] || '').trim()) { toast('Карточка ' + (i + 1) + ': отметьте правильный вариант 🙂', true); return; }
+    } else if (!String(c.exact || '').trim()) {
+      toast('Карточка ' + (i + 1) + ': введите точный ответ 🙂', true); return;
+    }
+  }
+  if (!ED.code) ED.code = genCode();
+  ED.ts = Date.now();
+  var btn = document.getElementById('btn-save');
+  if (btn) { btn.disabled = true; btn.textContent = 'Сохраняем…'; }
+  upsertById(K_ROOMS, ED).then(function () {
+    return loadArr(K_ROOMS);
+  }).then(function (r) {
+    ROOMS = r;
+    toast('Опубликовано! Код комнаты: ' + ED.code + ' ✅');
+    ED = null;
+    VIEW = 'teacher';
+    render();
+  }).catch(function (eSv) {
+    toast('Не удалось сохранить в облако — проверьте интернет 😕', true);
+    if (btn) { btn.disabled = false; btn.textContent = '🚀 Опубликовать задание'; }
+  });
+}
+function handleRoomAct(act, id) {
+  var room = null;
+  for (var i = 0; i < ROOMS.length; i++) { if (ROOMS[i].id === id) { room = ROOMS[i]; break; } }
+  if (!room) return;
+  if (act === 'edit') {
+    ED = JSON.parse(JSON.stringify(room));
+    VIEW = 'editor';
+    render();
+  } else if (act === 'rep') {
+    openReports(id);
+  } else if (act === 'toggle') {
+    room.active = !room.active;
+    upsertById(K_ROOMS, room).then(function () { return loadArr(K_ROOMS); }).then(function (r) {
+      ROOMS = r; render();
+      toast(room.active ? 'Комната запущена ✅' : 'Комната приостановлена ⏸');
+    });
+  } else if (act === 'del') {
+    if (!confirm('Удалить задание «' + room.title + '» вместе со всеми результатами?')) return;
+    removeById(K_ROOMS, id).then(function () { return loadArr(K_ROOMS); }).then(function (r) {
+      ROOMS = r;
+      return loadArr(K_RESULTS);
+    }).then(function (r2) {
+      var keep = [];
+      for (var j = 0; j < r2.length; j++) { if (r2[j].roomId !== id) keep.push(r2[j]); }
+      return saveArr(K_RESULTS, keep);
+    }).then(function () { return loadArr(K_RESULTS); }).then(function (r3) {
+      RESULTS = r3; render();
+      toast('Задание удалено 🗑');
+    });
+  }
+}
+
+/* ============ ВХОД УЧЕНИКА ============ */
+function renderStudentEntry(app) {
+  app.innerHTML = '<div class="card anim-in center">' +
+    '<h2>🎓 Вход в задание</h2>' +
+    '<p class="muted" style="margin:10px 0">Здравствуйте, ' + esc(ME.name || '') + '! Введите 4 цифры кода комнаты от учителя:</p>' +
+    '<input id="code-in" class="code-in" maxlength="4" inputmode="numeric" placeholder="••••" autocomplete="off" style="margin:10px auto">' +
+    '<div><button class="btn ok big" id="btn-enter">Войти ➜</button></div>' +
+    '<div id="enter-msg"></div>' +
+    '</div>';
+}
+function tryEnterRoom(codeStr) {
+  var msg = document.getElementById('enter-msg');
+  codeStr = String(codeStr || '').replace(/\D/g, '');
+  if (codeStr.length !== 4) {
+    if (msg) msg.innerHTML = '<p class="warn-p">Введите, пожалуйста, все 4 цифры кода 🙂</p>';
+    return;
+  }
+  var btn = document.getElementById('btn-enter');
+  if (btn) { btn.disabled = true; btn.textContent = 'Проверяем…'; }
+  loadArr(K_ROOMS).then(function (rs) {
+    ROOMS = rs;
+    var room = null;
+    for (var i = 0; i < ROOMS.length; i++) { if (String(ROOMS[i].code) === codeStr) { room = ROOMS[i]; break; } }
+    if (btn) { btn.disabled = false; btn.textContent = 'Войти ➜'; }
+    if (!room) { if (msg) msg.innerHTML = '<p class="warn-p">😕 Комната с кодом ' + esc(codeStr) + ' не найдена. Проверьте код у учителя.</p>'; return; }
+    if (!room.active) { if (msg) msg.innerHTML = '<p class="warn-p">🔒 Комната пока закрыта — учитель ещё не запустил задание.</p>'; return; }
+    var myClass = classIdOf(ME.grade, ME.letter);
+    if (!myClass || (room.classes || []).indexOf(myClass) < 0) {
+      if (msg) msg.innerHTML = '<p class="warn-p">🙂 Это задание предназначено для других классов (' + esc((room.classes || []).join(', ')) + ').</p>';
+      return;
+    }
+    startTrainer(room);
+  }).catch(function () {
+    if (btn) { btn.disabled = false; btn.textContent = 'Войти ➜'; }
+    if (msg) msg.innerHTML = '<p class="warn-p">Нет связи с облаком — проверьте интернет 😕</p>';
+  });
+}
+
+/* ============ ТРЕНАЖЁР ============ */
+function startTrainer(room) {
+  TR = { room: room, idx: 0, score: 0, streak: 0, best: 0, t0: Date.now(), answers: [], answered: false, triedExact: false, sent: false, rec: null };
+  VIEW = 'trainer';
+  render();
+}
+function updateStreak() {
+  var s = document.getElementById('streak-lbl');
+  if (s) s.textContent = '🔥 Серия: ' + TR.streak;
+}
+function renderTrainer(app) {
+  var cards = TR.room.cards || [];
+  var i = TR.idx;
+  var c = cards[i];
+  if (!c) { finishTrainer(); return; }
+  var pct = Math.round(100 * i / cards.length);
+  var h = '<div class="card anim-in">' +
+    '<div class="tr-top"><span>Вопрос ' + (i + 1) + ' из ' + cards.length + '</span><span class="streak" id="streak-lbl">🔥 Серия: ' + TR.streak + '</span></div>' +
+    '<div class="progressbar"><div class="bar" style="width:' + pct + '%"></div></div>' +
+    '<div class="q-text">' + esc(c.text).replace(/\n/g, '<br>') + '</div>';
+  if (c.img) h += '<img class="q-img" src="' + c.img + '" alt="материал">';
+  if (c.file) h += '<a class="file-link" href="' + c.file.data + '" download="' + esc(c.file.name) + '">📎 Открыть материал: ' + esc(c.file.name) + '</a>';
+  if (c.type === 'choice') {
+    h += '<div class="opts-tr">';
+    for (var k = 0; k < 4; k++) {
+      if (!String(c.options[k] || '').trim()) continue;
+      h += '<button class="opt" data-opt="' + k + '">' + esc(c.options[k]) + '</button>';
+    }
+    h += '</div><div id="tr-msg"></div>';
+  } else {
+    h += '<div class="ex-row"><input id="ex-in" placeholder="Введите ответ…" autocomplete="off">' +
+      '<button class="btn ok" id="btn-check">Проверить</button></div><div id="tr-msg"></div>';
+  }
+  h += '<div class="tr-bottom">' +
+    '<button class="btn ghost sm" id="btn-hint">🤖 Подсказка ИИ</button>' +
+    '<button class="btn ok" id="btn-next" style="display:none">Далее ➜</button>' +
+    '</div></div>';
+  app.innerHTML = h;
+  if (c.type === 'exact') { try { document.getElementById('ex-in').focus(); } catch (eF) { /* тихо */ } }
+}
+function answerChoice(k) {
+  if (!TR || TR.answered) return;
+  TR.answered = true;
+  var c = TR.room.cards[TR.idx];
+  var ok = Number(c.answer) === Number(k);
+  if (ok) { TR.score++; TR.streak++; if (TR.streak > TR.best) TR.best = TR.streak; }
+  else { TR.streak = 0; }
+  TR.answers.push({ i: TR.idx, ok: ok, given: c.options[k] });
+  var opts = document.querySelectorAll('.opt');
+  for (var j = 0; j < opts.length; j++) {
+    var kk = Number(opts[j].getAttribute('data-opt'));
+    opts[j].disabled = true;
+    if (kk === Number(c.answer)) opts[j].className = 'opt correct';
+    else if (kk === Number(k)) opts[j].className = 'opt wrong';
+  }
+  var msg = document.getElementById('tr-msg');
+  if (msg) msg.innerHTML = ok ? '<p class="ok-p">✅ Верно! Отлично!</p>' : '<p class="bad-p">❌ Неверно. Правильный ответ подсвечен зелёным.</p>';
+  var n = document.getElementById('btn-next');
+  if (n) n.style.display = '';
+  updateStreak();
+}
+function checkExact() {
+  if (!TR || TR.answered) return;
+  var inp = document.getElementById('ex-in');
+  if (!inp) return;
+  var val = inp.value;
+  if (!String(val).trim()) { toast('Введите ответ 🙂', true); return; }
+  var c = TR.room.cards[TR.idx];
+  var msg = document.getElementById('tr-msg');
+  if (isExactOk(val, c.exact)) {
+    TR.answered = true;
+    TR.score++; TR.streak++;
+    if (TR.streak > TR.best) TR.best = TR.streak;
+    if (!TR.triedExact) { TR.answers.push({ i: TR.idx, ok: true, given: val }); }
+    inp.className = 'good'; inp.disabled = true;
+    if (msg) msg.innerHTML = '<p class="ok-p">✅ Верно! Отлично!</p>';
+    var n = document.getElementById('btn-next');
+    if (n) n.style.display = '';
+  } else {
+    if (!TR.triedExact) {
+      TR.triedExact = true;
+      TR.streak = 0;
+      TR.answers.push({ i: TR.idx, ok: false, given: val });
+      updateStreak();
+    }
+    inp.value = '';
+    inp.className = 'bad';
+    if (msg) msg.innerHTML = '<p class="bad-p">❌ Пока неверно — попробуй ещё раз! 💪</p>';
+  }
+}
+function showHint() {
+  var c = TR.room.cards[TR.idx];
+  var m = document.getElementById('tr-msg');
+  if (!m) return;
+  if (c.hint) {
+    m.innerHTML = '<p class="hint-p">🤖 <b>Подсказка наставника:</b> ' + esc(c.hint) + '</p>';
+  } else {
+    m.innerHTML = '<p class="hint-p">🤖 ИИ-Наставник сейчас на обучении, а подсказка от учителя для этого вопроса не задана. Подумай ещё немного — у тебя получится! 💪</p>';
+  }
+}
+function nextQ() {
+  if (!TR) return;
+  TR.idx++;
+  TR.answered = false;
+  TR.triedExact = false;
+  if (TR.idx >= TR.room.cards.length) finishTrainer();
+  else { VIEW = 'trainer'; render(); }
+}
+function finishTrainer() {
+  var total = (TR.room.cards || []).length;
+  var pct = total ? Math.round(100 * TR.score / total) : 0;
+  TR.timeSpent = Math.round((Date.now() - TR.t0) / 1000);
+  TR.rec = {
+    id: TR.room.id + '__' + ME.id,
+    roomId: TR.room.id,
+    roomCode: TR.room.code,
+    userId: ME.id,
+    name: ME.name || 'Без имени',
+    className: classIdOf(ME.grade, ME.letter),
+    score: TR.score,
+    total: total,
+    percent: pct,
+    grade: gradeOf(pct),
+    timeSpent: TR.timeSpent,
+    bestStreak: TR.best,
+    answers: TR.answers,
+    ts: Date.now()
+  };
+  VIEW = 'result';
+  render();
+  upsertById(K_RESULTS, TR.rec).then(function () {
+    TR.sent = true;
+    var st = document.getElementById('send-status');
+    if (st && VIEW === 'result') {
+      st.textContent = '✅ Результаты автоматически отправлены учителю!';
+      st.className = 'ok-p';
+    }
+    return loadArr(K_RESULTS);
+  }).then(function (r) { RESULTS = r; }).catch(function () {
+    var st = document.getElementById('send-status');
+    if (st && VIEW === 'result') { st.textContent = '😕 Не удалось отправить результат — проверьте интернет.'; st.className = 'bad-p'; }
+  });
+}
+function renderResult(app) {
+  var pct = TR.rec ? TR.rec.percent : 0;
+  var g = TR.rec ? TR.rec.grade : '2';
+  app.innerHTML = '<div class="card anim-in center">' +
+    '<h2>🎉 Задание завершено!</h2>' +
+    '<div class="grade-big g' + g + '">' + g + '</div>' +
+    '<div class="bigstats">' +
+    '<div class="bigstat"><b>' + pct + '%</b><span>Результат</span></div>' +
+    '<div class="bigstat"><b>' + (TR.rec ? TR.rec.score : 0) + ' / ' + (TR.rec ? TR.rec.total : 0) + '</b><span>Баллы</span></div>' +
+    '<div class="bigstat"><b>' + fmtTime(TR.timeSpent) + '</b><span>Время</span></div>' +
+    '<div class="bigstat"><b>🔥 ' + TR.best + '</b><span>Лучшая серия</span></div>' +
+    '</div>' +
+    '<p id="send-status" class="muted">Отправляем результат учителю…</p>' +
+    '<button class="btn" id="btn-exit" style="margin-top:10px">🏠 На главную</button>' +
+    '</div>';
+}
+
+/* ============ ОТЧЁТЫ И АНАЛИТИКА ============ */
+function openReports(roomId) {
+  RP = { roomId: roomId, timer: null };
+  VIEW = 'reports';
+  render();
+  RP.timer = setInterval(function () {
+    if (VIEW !== 'reports' || !RP) return;
+    loadArr(K_RESULTS).then(function (r) {
+      RESULTS = r;
+      if (VIEW === 'reports') renderReports();
+    }).catch(function () { /* тихо */ });
+  }, 15000);
+}
+function renderReports() {
+  var app = document.getElementById('app');
+  var room = null;
+  for (var i = 0; i < ROOMS.length; i++) { if (ROOMS[i].id === RP.roomId) { room = ROOMS[i]; break; } }
+  if (!room) { app.innerHTML = '<div class="card">Комната не найдена 😕</div>'; return; }
+  var res = [];
+  for (var j = 0; j < RESULTS.length; j++) { if (RESULTS[j].roomId === room.id) res.push(RESULTS[j]); }
+  res.sort(function (a, b) { return (b.percent || 0) - (a.percent || 0); });
+  var doneIds = {};
+  for (var d = 0; d < res.length; d++) { doneIds[res[d].userId] = res[d]; }
+  /* сверка по базе аккаунтов */
+  var byClass = {};
+  var cl, cc;
+  for (cc = 0; cc < (room.classes || []).length; cc++) { byClass[room.classes[cc]] = { done: [], none: [] }; }
+  var students = 0;
+  for (var u = 0; u < USERS.length; u++) {
+    var uu = USERS[u];
+    if (uu.role === 'teacher') continue;
+    cl = classIdOf(uu.grade, uu.letter);
+    if (!cl || !byClass[cl]) continue;
+    students++;
+    if (doneIds[uu.id]) byClass[cl].done.push({ u: uu, r: doneIds[uu.id] });
+    else byClass[cl].none.push(uu);
+  }
+  var avg = 0;
+  if (res.length) {
+    var sum = 0;
+    for (var s = 0; s < res.length; s++) { sum += Number(res[s].percent) || 0; }
+    avg = Math.round(sum / res.length);
+  }
+  var h = '<div class="card anim-in">' +
+    '<div class="row between"><div><h2>📊 Отчёт: ' + esc(room.title) + '</h2>' +
+    '<p class="muted sm">Код комнаты ' + esc(room.code) + ' · обновляется автоматически каждые 15 секунд</p></div>' +
+    '<div class="row"><button class="btn sm" id="btn-csv">⬇️ Скачать CSV</button>' +
+    '<button class="btn sm ghost" id="btn-rep-back">← Назад</button></div></div>' +
+    '<div class="bigstats">' +
+    '<div class="bigstat"><b>' + res.length + '</b><span>Выполнили</span></div>' +
+    '<div class="bigstat"><b>' + Math.max(0, students - res.length) + '</b><span>Не выполнили (из базы)</span></div>' +
+    '<div class="bigstat"><b>' + avg + '%</b><span>Средний результат</span></div>' +
+    '</div>';
+
+  /* Диаграмма 1: сравнение классов */
+  h += '<div class="sec-t"><h3>🏫 Выполнили / не выполнили по классам</h3>';
+  var maxN = 1;
+  for (cc = 0; cc < (room.classes || []).length; cc++) {
+    cl = room.classes[cc];
+    maxN = Math.max(maxN, byClass[cl].done.length, byClass[cl].none.length);
+  }
+  h += '<div class="chart">';
+  for (cc = 0; cc < (room.classes || []).length; cc++) {
+    cl = room.classes[cc];
+    var dN = byClass[cl].done.length, nN = byClass[cl].none.length;
+    h += '<div class="bar-g"><div class="bar-pair">' +
+      '<div class="bar-col"><span class="bar-num">' + dN + '</span><div class="bar done" style="height:' + Math.max(4, Math.round(110 * dN / maxN)) + 'px"></div></div>' +
+      '<div class="bar-col"><span class="bar-num">' + nN + '</span><div class="bar none" style="height:' + Math.max(4, Math.round(110 * nN / maxN)) + 'px"></div></div>' +
+      '</div><span class="bar-lbl">' + esc(cl) + '</span></div>';
+  }
+  h += '</div><p class="muted sm">🟩 — выполнили, ⬛ — ещё не приступали</p></div>';
+
+  /* Диаграмма 2: оценки */
+  h += '<div class="sec-t"><h3>🥧 Распределение оценок</h3>';
+  var gcount = { 5: 0, 4: 0, 3: 0, 2: 0 };
+  var gcol = { 5: '#22c55e', 4: '#4f8cff', 3: '#f59e0b', 2: '#ef4444' };
+  for (s = 0; s < res.length; s++) {
+    var gr = String(res[s].grade);
+    if (gcount[gr] === undefined) gcount[gr] = 0;
+    gcount[gr]++;
+  }
+  if (!res.length) {
+    h += '<p class="muted">Пока нет выполненных работ — диаграмма появится, когда ученики начнут проходить задание.</p>';
+  } else {
+    var stop = 0, stops = [];
+    var order = ['5', '4', '3', '2'];
+    for (var oi = 0; oi < order.length; oi++) {
+      var gg = order[oi];
+      if (!gcount[gg]) continue;
+      var from = stop, to = stop + 100 * gcount[gg] / res.length;
+      stops.push(gcol[gg] + ' ' + from.toFixed(2) + '% ' + to.toFixed(2) + '%');
+      stop = to;
+    }
+    var pieStyle = stops.length ? 'background:conic-gradient(' + stops.join(',') + ')' : 'background:#253352';
+    h += '<div class="pie-wrap"><div class="pie" style="' + pieStyle + '"></div><div class="pie-legend">';
+    for (oi = 0; oi < order.length; oi++) {
+      gg = order[oi];
+      h += '<span style="color:' + gcol[gg] + '">● Оценка ' + gg + ': ' + gcount[gg] + '</span>';
+    }
+    h += '</div></div>';
+  }
+  h += '</div>';
+
+  /* Диаграмма 3: сложность вопросов */
+  h += '<div class="sec-t"><h3>📶 Сложность вопросов (% ошибок)</h3>';
+  if (!res.length) {
+    h += '<p class="muted">Пока нет данных по вопросам.</p>';
+  } else {
+    h += '<div class="chart">';
+    for (var q = 0; q < (room.cards || []).length; q++) {
+      var att = 0, bad = 0;
+      for (s = 0; s < res.length; s++) {
+        var ans = res[s].answers || [];
+        for (var a = 0; a < ans.length; a++) {
+          if (Number(ans[a].i) === q) { att++; if (!ans[a].ok) bad++; }
+        }
+      }
+      var ep = att ? Math.round(100 * bad / att) : 0;
+      h += '<div class="bar-g"><div class="bar-pair">' +
+        '<div class="bar-col"><span class="bar-num">' + ep + '%</span><div class="bar err" style="height:' + Math.max(2, Math.round(110 * ep / 100)) + 'px"></div></div>' +
+        '</div><span class="bar-lbl">№' + (q + 1) + '</span></div>';
+    }
+    h += '</div></div>';
+  }
+
+  /* Списки по классам */
+  h += '<div class="sec-t"><h3>👥 Сверка по классам</h3>';
+  for (cc = 0; cc < (room.classes || []).length; cc++) {
+    cl = room.classes[cc];
+    var grp = byClass[cl];
+    h += '<h3 style="margin-top:14px">Класс ' + esc(cl) + ' — выполнили: ' + grp.done.length + ', не выполнили: ' + grp.none.length + '</h3>';
+    if (grp.done.length) {
+      h += '<table class="res"><tr><th>ФИО</th><th>%</th><th>Балл</th><th>Оценка</th><th>Время</th><th>Ошибки</th></tr>';
+      for (s = 0; s < grp.done.length; s++) {
+        var rr = grp.done[s].r;
+        var errs = [];
+        var ans2 = rr.answers || [];
+        for (a = 0; a < ans2.length; a++) { if (!ans2[a].ok) errs.push(Number(ans2[a].i) + 1); }
+        h += '<tr><td>' + esc(rr.name) + '</td><td>' + (rr.percent || 0) + '%</td><td>' + (rr.score || 0) + '/' + (rr.total || 0) + '</td>' +
+          '<td><span class="tag ' + (Number(rr.grade) >= 4 ? 'ok' : 'no') + '">' + esc(rr.grade) + '</span></td>' +
+          '<td>' + fmtTime(rr.timeSpent) + '</td>' +
+          '<td>' + (errs.length ? '№ ' + errs.join(', ') : '✨ без ошибок') + '</td></tr>';
+      }
+      h += '</table>';
+    }
+    if (grp.none.length) {
+      h += '<table class="res"><tr><th>ФИО</th><th>Класс</th><th>Статус</th></tr>';
+      for (s = 0; s < grp.none.length; s++) {
+        h += '<tr><td>' + esc(grp.none[s].name || 'Без имени') + '</td><td>' + esc(cl) + '</td><td><span class="tag no">НЕ ВЫПОЛНИЛ</span></td></tr>';
+      }
+      h += '</table>';
+    }
+    if (!grp.done.length && !grp.none.length) {
+      h += '<p class="muted sm">В классе ' + esc(cl) + ' пока нет зарегистрированных учеников в базе портала.</p>';
+    }
+  }
+  h += '</div></div>';
+  app.innerHTML = h;
+}
+function exportCsv() {
+  if (!RP) return;
+  var room = null;
+  for (var i = 0; i < ROOMS.length; i++) { if (ROOMS[i].id === RP.roomId) { room = ROOMS[i]; break; } }
+  if (!room) return;
+  var res = [];
+  for (var j = 0; j < RESULTS.length; j++) { if (RESULTS[j].roomId === room.id) res.push(RESULTS[j]); }
+  res.sort(function (a, b) { return String(a.name).localeCompare(String(b.name), 'ru'); });
+  var rows = [['ФИО', 'Класс', 'Процент', 'Балл', 'Оценка', 'Время (сек)', 'Ошибки (№ вопросов)', 'Лучшая серия']];
+  for (var s = 0; s < res.length; s++) {
+    var rr = res[s];
+    var errs = [];
+    var ans = rr.answers || [];
+    for (var a = 0; a < ans.length; a++) { if (!ans[a].ok) errs.push(Number(ans[a].i) + 1); }
+    rows.push([rr.name, rr.className, rr.percent, rr.score + '/' + rr.total, rr.grade, rr.timeSpent, errs.join(', '), rr.bestStreak]);
+  }
+  var csv = '\ufeff' + rows.map(function (row) {
+    return row.map(function (cell) {
+      return '"' + String(cell === null || cell === undefined ? '' : cell).replace(/"/g, '""') + '"';
+    }).join(';');
+  }).join('\r\n');
+  try {
+    var blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+    var link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = 'otchet_' + room.code + '_' + String(room.title).replace(/[^\wа-яА-ЯёЁ\- ]/g, '').slice(0, 30) + '.csv';
+    document.body.appendChild(link);
+    link.click();
+    setTimeout(function () { document.body.removeChild(link); URL.revokeObjectURL(link.href); }, 300);
+    toast('Отчёт скачан ⬇️');
+  } catch (eCsv) { toast('Не удалось сформировать файл 😕', true); }
+}
+
+/* ============ DRAG-AND-DROP КАРТОЧЕК (мышь + палец) ============ */
+var dragIdx = -1;
+document.addEventListener('pointerdown', function (e) {
+  if (VIEW !== 'editor' || !ED) return;
+  var t = e.target;
+  if (!t || !t.closest) return;
+  var hnd = t.closest('.drag-handle');
+  if (!hnd) return;
+  e.preventDefault();
+  dragIdx = Number(hnd.getAttribute('data-idx'));
+});
+document.addEventListener('pointermove', function (e) {
+  if (dragIdx < 0 || VIEW !== 'editor' || !ED) return;
+  var el = document.elementFromPoint(e.clientX, e.clientY);
+  if (!el || !el.closest) return;
+  var card = el.closest('.tcard');
+  if (!card) return;
+  var to = Number(card.getAttribute('data-idx'));
+  if (isNaN(to) || to === dragIdx) return;
+  var c = ED.cards.splice(dragIdx, 1)[0];
+  ED.cards.splice(to, 0, c);
+  dragIdx = to;
+  render(true);
+});
+document.addEventListener('pointerup', function () { dragIdx = -1; });
+document.addEventListener('pointercancel', function () { dragIdx = -1; });
+
+/* ============ ВСТАВКА СКРИНШОТА ИЗ БУФЕРА ============ */
+function idxOfCard(id) {
+  if (!ED) return -1;
+  for (var i = 0; i < ED.cards.length; i++) { if (ED.cards[i].id === id) return i; }
+  return -1;
+}
+document.addEventListener('paste', function (e) {
+  if (VIEW !== 'editor' || !ED || !ED.cards.length) return;
+  var items = e.clipboardData && e.clipboardData.items;
+  if (!items) return;
+  for (var i = 0; i < items.length; i++) {
+    if (items[i].type && items[i].type.indexOf('image') === 0) {
+      var f = items[i].getAsFile();
+      if (!f) return;
+      e.preventDefault();
+      var idx = idxOfCard(currentCardId);
+      if (idx < 0) idx = ED.cards.length - 1;
+      compressImg(f, function (dataUrl) {
+        ED.cards[idx].img = dataUrl;
+        render(true);
+        toast('Скриншот прикреплён к карточке ' + (idx + 1) + ' ✅');
+      });
+      return;
+    }
+  }
+});
+function compressImg(file, cb) {
+  var fr = new FileReader();
+  fr.onload = function () {
+    var img = new Image();
+    img.onload = function () {
+      var max = 900, w = img.width, hgt = img.height;
+      if (w > max || hgt > max) {
+        var k = max / Math.max(w, hgt);
+        w = Math.round(w * k); hgt = Math.round(hgt * k);
+      }
+      var cv = document.createElement('canvas');
+      cv.width = w; cv.height = hgt;
+      var cx = cv.getContext('2d');
+      cx.drawImage(img, 0, 0, w, hgt);
+      cb(cv.toDataURL('image/jpeg', 0.65));
+    };
+    img.onerror = function () { toast('Не удалось прочитать изображение 😕', true); };
+    img.src = fr.result;
+  };
+  fr.onerror = function () { toast('Не удалось прочитать файл 😕', true); };
+  fr.readAsDataURL(file);
+}
+function attachFile(file, idx) {
+  if (file.size > 500 * 1024) { toast('Файл больше 500 КБ — выберите файл поменьше 🙏', true); return; }
+  var fr = new FileReader();
+  fr.onload = function () {
+    ED.cards[idx].file = { name: file.name, data: fr.result, size: file.size };
+    render(true);
+    toast('Файл прикреплён 📎');
+  };
+  fr.onerror = function () { toast('Не удалось прочитать файл 😕', true); };
+  fr.readAsDataURL(file);
+}
+
+/* ============ ОБРАБОТКА ВВОДА ============ */
+document.addEventListener('input', function (e) {
+  var t = e.target;
+  if (!t || !t.getAttribute) return;
+  if (VIEW === 'editor' && ED) {
+    var f = t.getAttribute('data-f');
+    var idx = t.getAttribute('data-idx');
+    if (f && idx !== null) {
+      var c = ED.cards[Number(idx)];
+      if (!c) return;
+      currentCardId = c.id;
+      if (f === 'text') c.text = t.value;
+      else if (f === 'opt') c.options[Number(t.getAttribute('data-k'))] = t.value;
+      else if (f === 'exact') c.exact = t.value;
+      else if (f === 'hint') c.hint = t.value;
+    }
+    if (t.id === 'ed-title') ED.title = t.value;
+  }
+});
+document.addEventListener('change', function (e) {
+  var t = e.target;
+  if (!t || !t.getAttribute) return;
+  if (t.id === 'file-img' && t.files && t.files[0]) {
+    var idx = Number(t.getAttribute('data-idx') || 0);
+    compressImg(t.files[0], function (d) { ED.cards[idx].img = d; t.value = ''; render(true); });
+    return;
+  }
+  if (t.id === 'file-doc' && t.files && t.files[0]) {
+    var idx2 = Number(t.getAttribute('data-idx') || 0);
+    attachFile(t.files[0], idx2);
+    t.value = '';
+    return;
+  }
+  if (VIEW === 'editor' && t.getAttribute('data-f') === 'corr' && ED) {
+    var ci = t.getAttribute('data-idx');
+    var card = ED.cards[Number(ci)];
+    if (card) card.answer = Number(t.getAttribute('data-k'));
+    var ins = document.querySelectorAll('.opt-in[data-idx="' + ci + '"]');
+    for (var j = 0; j < ins.length; j++) {
+      ins[j].className = 'opt-in' + (Number(ins[j].getAttribute('data-k')) === Number(t.getAttribute('data-k')) ? ' good' : '');
+    }
+  }
+});
+document.addEventListener('keydown', function (e) {
+  if (!e.target || !e.target.id) return;
+  if (e.target.id === 'code-in' && e.key === 'Enter') { tryEnterRoom(e.target.value); return; }
+  if (e.target.id === 'ex-in' && e.key === 'Enter') { checkExact(); }
+});
+
+/* ============ КЛИКИ ============ */
+document.addEventListener('click', function (e) {
+  var t = e.target;
+  if (!t || !t.closest) return;
+  var el;
+  if ((el = t.closest('[data-cact]'))) { handleCardAct(el.getAttribute('data-cact'), Number(el.getAttribute('data-idx'))); return; }
+  if ((el = t.closest('[data-act]'))) { handleRoomAct(el.getAttribute('data-act'), el.getAttribute('data-id')); return; }
+  if ((el = t.closest('.cls-btn'))) { toggleClass(el.getAttribute('data-cls')); return; }
+  if ((el = t.closest('[data-opt]')) && VIEW === 'trainer') { answerChoice(Number(el.getAttribute('data-opt'))); return; }
+  if (t.id === 'btn-new') { newRoom(); return; }
+  if (t.id === 'btn-addcard') { if (ED) { ED.cards.push(newCard()); render(true); } return; }
+  if (t.id === 'btn-allcls') { if (ED) { ED.classes = GRADES.slice(); render(true); toast('Выбраны все классы ✅'); } return; }
+  if (t.id === 'btn-nocls') { if (ED) { ED.classes = []; render(true); } return; }
+  if (t.id === 'btn-save') { saveRoom(); return; }
+  if (t.id === 'btn-back') { VIEW = 'teacher'; render(); return; }
+  if (t.id === 'btn-enter') { var ci2 = document.getElementById('code-in'); tryEnterRoom(ci2 ? ci2.value : ''); return; }
+  if (t.id === 'btn-check') { checkExact(); return; }
+  if (t.id === 'btn-next') { nextQ(); return; }
+  if (t.id === 'btn-hint') { showHint(); return; }
+  if (t.id === 'btn-exit') { VIEW = (ME && ME.role === 'teacher') ? 'teacher' : 'student'; TR = null; render(); return; }
+  if (t.id === 'btn-csv') { exportCsv(); return; }
+  if (t.id === 'btn-rep-back') { VIEW = 'teacher'; render(); return; }
+});
+
+/* ============ СТАРТ ============ */
+function boot() {
+  renderWho();
+  identify().then(function (me) {
+    renderWho();
+    if (!me) { VIEW = 'guest'; render(); return; }
+    return Promise.all([loadArr(K_ROOMS), loadArr(K_RESULTS)]).then(function (rs) {
+      ROOMS = rs[0]; RESULTS = rs[1];
+      VIEW = me.role === 'teacher' ? 'teacher' : 'student';
+      render();
+    });
+  }).catch(function () {
+    VIEW = 'guest';
+    render();
+  });
+}
+boot();
+
+})();
+</script>
+</body>
+</html>
