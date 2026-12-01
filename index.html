@@ -5227,7 +5227,7 @@
       <div id="dm-compose-plate" style="display:none;"></div>
       <div class="chat-form dm-input-bar">
         <button type="button" class="dm-photo-btn" id="dm-photo-btn" title="Прикрепить фото">📷</button>
-        <button type="button" class="dm-photo-btn" id="dm-mic-btn" title="Голосовое сообщение (до 5 минут, не сохраняется в базе)">🎤</button>
+        <button type="button" class="dm-photo-btn" id="dm-mic-btn" title="Голосовое сообщение (до 5 минут; хранится, пока его не прослушают)">🎤</button>
         <textarea id="dm-input" rows="1" placeholder="Напишите сообщение..."></textarea>
         <button type="button" class="dm-send-btn" id="dm-send" title="Отправить">➤</button>
         <input type="file" id="dm-photo-input" accept="image/*" hidden>
@@ -9968,9 +9968,10 @@
 
     /* ---- Голосовые сообщения: запись до 20 c, opus ~16 kbps, волна хранится в сообщении ---- */
 
-    /* Голосовые: в личных чатах — до 5 минут и БЕЗ сохранения в базе (эфемерные,
-       доставляются мгновенно через Supabase Realtime и живут только на устройствах
-       получателей в localStorage). В комментариях к постам — до 20 секунд (хранятся). */
+    /* Голосовые: в личных чатах — до 5 минут. Звук хранится в базе ТОЛЬКО до первого
+       прослушивания получателем: при воспроизведении он сохраняется на устройства
+       (localStorage) и сразу удаляется из записи в базе. В комментариях к постам —
+       до 20 секунд (хранятся постоянно). */
     const VOICE_DM_MAX37 = 300;
     const VOICE_CMT_MAX37 = 20;
     const VOICE_MAX37 = VOICE_DM_MAX37; /* совместимость со старым кодом */
@@ -10017,6 +10018,21 @@
       if (m.voice.d) return m.voice.d;
       return l37VoiceData37(m.id);
     }
+    function stripVoiceFromDb37(msgId) {
+      /* Голосовое прослушано получателем: копия звука уже сохраняется в localStorage,
+         из записи в базе звук (d) удаляем — в БД остаётся только карточка-маркер. */
+      try {
+        const user = getCurrentUser();
+        if (!user || !currentDmPartner || !msgId) return;
+        const found = findDmMsgById(msgId);
+        if (!found.arr || !found.msg || !found.msg.voice || !found.msg.voice.d) return;
+        if (String(found.msg.from) === String(user.id)) return; /* у отправителя своя локальная копия */
+        try { localStorage.setItem(l37VoiceKey37(found.msg.id), found.msg.voice.d); l37VoiceRemember37(found.msg.id); } catch (eV37) { /* тихо */ }
+        found.msg.voice.d = '';
+        saveDmArr(found.arr);
+        try { renderActiveChatMessages(); } catch (eRr37) { /* тихо */ }
+      } catch (e37) { /* тихо */ }
+    }
     const VOICE_BARS37 = 28;
     let voiceRec37 = null;
     let voiceRecTimer37 = null;
@@ -10045,7 +10061,7 @@
         if (!voiceDataOf37(m)) {
           /* эфемерное голосовое, звук которого не дошёл (получатель был офлайн) */
           return '<div class="voice-bubble voice-expired37" data-voice-for="' + esc(m.id) + '">' +
-            '<span class="voice-dur">\u{1F3A4} ' + dur37 + ' \u00b7 голосовое уже недоступно</span>' +
+            '<span class="voice-dur">\u{1F3A4} ' + dur37 + ' \u00b7 голосовое недоступно (удалено после прослушивания)</span>' +
             '</div>';
         }
         return '<div class="voice-bubble" data-voice-for="' + esc(m.id) + '">' +
@@ -10110,7 +10126,7 @@
         }
         resetVoicePlayUi37();
         const v = findVoiceSrc37(parts[0], parts[1], parts[2]);
-        if (!v || !v.d) { toast('\u{1F3A4} Это голосовое больше недоступно — оно не хранится в базе и уже исчезло с устройства.', 'error'); return; }
+        if (!v || !v.d) { toast('\u{1F3A4} Это голосовое недоступно — оно удалено из базы после прослушивания.', 'error'); return; }
         const lastId37 = parts[parts.length - 1];
         const holder = document.querySelector('[data-voice-for="' + String(lastId37).replace(/"/g, '') + '"]');
         if (!holder) return;
@@ -10129,7 +10145,10 @@
         });
         voiceAudio37.addEventListener('ended', resetVoicePlayUi37);
         voiceAudio37.addEventListener('error', resetVoicePlayUi37);
-        voiceAudio37.play().catch(function () { try { resetVoicePlayUi37(); } catch (e37) {} });
+        voiceAudio37.play().then(function () {
+          /* получатель прослушал — сохраняем звук себе на устройство и удаляем из базы */
+          if (parts[0] === 'dm') stripVoiceFromDb37(parts[1]);
+        }).catch(function () { try { resetVoicePlayUi37(); } catch (e37) {} });
       } catch (e37) {}
     }
 
@@ -10300,11 +10319,12 @@
       try { if (typeof l37CleanBlock37 === 'function' && l37CleanBlock37(user, currentDmPartner)) return; } catch (eCb37) { /* тихо */ }
       const arr = getDmMsgs(user.id, currentDmPartner);
       const mid37 = makeId('dm');
-      /* ЭФЕМЕРНОЕ голосовое: в базе остаётся только карточка-маркер без звука (d: ''),
-         сам звук мгновенно улетает получателям по Realtime и живёт только локально. */
+      /* Звук едет внутри записи (d) — Realtime доставляет сообщение получателю.
+         Когда получатель прослушает, звук сохранится на его устройство (localStorage)
+         и будет удалён из базы (см. stripVoiceFromDb37). У отправителя — своя копия. */
       const newMsg37 = {
         id: mid37, key: dmKey(user.id, currentDmPartner), from: user.id, name: user.name, avatar: user.avatar,
-        text: '', voice: { d: '', dur: Math.round(dur * 10) / 10, wave: wave, eph: 1 }, photo: null, replyTo: null, ts: Date.now()
+        text: '', voice: { d: dataUrl, dur: Math.round(dur * 10) / 10, wave: wave, eph: 1 }, photo: null, replyTo: null, ts: Date.now()
       };
       arr.push(newMsg37);
       saveDmMsgs(user.id, currentDmPartner, arr);
@@ -21036,6 +21056,17 @@ try {
       } catch (eF37) { /* тихо */ }
     }
     function l37EnhanceSelect37(sel) {
+      /* Нативные списки браузера — максимальная живучесть: ничего не скрываем и не подменяем.
+         Если селект был скрыт/подменён (например, страницей из старого кеша) — восстанавливаем. */
+      try { if (!sel || sel.tagName !== 'SELECT') return; } catch (eT37) { return; }
+      try {
+        sel.classList.remove('l37-csel-native37');
+        if (sel._l37Trg37 && sel._l37Trg37.parentNode) { try { sel._l37Trg37.parentNode.removeChild(sel._l37Trg37); } catch (eTr37) { /* тихо */ } }
+        sel._l37Trg37 = null;
+        sel._l37Csel37 = false;
+      } catch (e37) { /* тихо */ }
+    }
+    function l37EnhanceSelectLegacyDisabled37(sel) {
       if (!sel || sel._l37Csel37) return;
       try { if (sel.closest('#l37-csel-ov37')) return; } catch (eX37) { /* тихо */ }
       sel._l37Csel37 = true;
@@ -21088,7 +21119,6 @@ try {
         const st = document.createElement('style');
         st.id = 'l37-csel-css37';
         st.textContent =
-          '.l37-csel-native37 { display:none !important; }' +
           '.l37-csel-trigger37 { display:flex; align-items:center; gap:10px; width:100%; text-align:left; padding:10px 14px; border-radius:14px; border:1.5px solid rgba(15,23,42,0.16); background:#fff; cursor:pointer; box-shadow:0 2px 8px rgba(15,23,42,0.06); transition:border-color .18s, box-shadow .18s, transform .12s; font-family:inherit; }' +
           '.l37-csel-trigger37:active { transform:scale(0.985); }' +
           '.l37-csel-trigger37:hover { border-color:#6366f1; box-shadow:0 6px 16px rgba(99,102,241,0.16); }' +
@@ -21173,40 +21203,20 @@ try {
     }
 
     function l37InitCustomSelects37() {
+      /* Кастомные «шторки» отключены: работаем только с нативными <select> браузера —
+         они открываются гарантированно на любом устройстве. Один проход + наблюдатель
+         за новыми селектами, чтобы снимать возможные блокировки. */
       l37InjectCselCss37();
       l37EnhanceAllSelects37();
-      try {
-        const healLock37 = function () { try { if (!document.getElementById('l37-csel-ov37')) document.body.classList.remove('l37-csel-lock37'); } catch (eH37) { /* тихо */ } };
-        window.addEventListener('pageshow', healLock37);
-        document.addEventListener('visibilitychange', healLock37);
-      } catch (eH237) { /* тихо */ }
       let moSched37 = false;
       try {
         const mo37 = new MutationObserver(function () {
           if (moSched37) return;
           moSched37 = true;
-          setTimeout(function () { moSched37 = false; try { l37EnhanceAllSelects37(); } catch (eM37) { /* тихо */ } }, 80);
+          setTimeout(function () { moSched37 = false; try { l37EnhanceAllSelects37(); } catch (eM37) { /* тихо */ } }, 120);
         });
         mo37.observe(document.body, { childList: true, subtree: true });
       } catch (eMo37) { /* тихо */ }
-      setInterval(function () { try { l37EnhanceAllSelects37(); } catch (eI37) { /* тихо */ } }, 900);
-      document.addEventListener('submit', function (e) {
-        try {
-          const f = e.target;
-          if (!f || !f.querySelectorAll) return;
-          const req37 = f.querySelectorAll('select.l37-csel-native37[required]');
-          for (let i = 0; i < req37.length; i++) {
-            if (!req37[i].value) {
-              e.preventDefault();
-              e.stopPropagation();
-              toast('Выбери значение: «' + l37CselSelLabel37(req37[i]) + '» 👇', 'info');
-              const trg = req37[i]._l37Trg37;
-              if (trg) trg.click();
-              return;
-            }
-          }
-        } catch (eSub37) { /* тихо */ }
-      }, true);
     }
 
     /* ============================================================
