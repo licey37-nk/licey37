@@ -3647,6 +3647,11 @@
       cursor: zoom-in;
       margin: 6px 0;
     }
+    .dm-circle-wrap37 { position: relative; display: inline-block; margin: 6px 0; }
+    .dm-circle37 { width: 210px; height: 210px; max-width: 62vw; max-height: 62vw; border-radius: 50%; object-fit: cover; cursor: pointer; background: #000; display: block; box-shadow: 0 4px 14px rgba(15,23,42,0.18); }
+    .dm-circle-dur37 { position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); background: rgba(15,23,42,0.72); color: #fff; font-size: 12px; font-weight: 800; border-radius: 999px; padding: 3px 10px; pointer-events: none; white-space: nowrap; }
+    .dm-circle-expired37 { width: 210px; height: 210px; max-width: 62vw; max-height: 62vw; border-radius: 50%; border: 2px dashed #94a3b8; display: flex; align-items: center; justify-content: center; text-align: center; padding: 18px; color: #64748b; font-weight: 700; font-size: 13px; box-sizing: border-box; }
+    .circle-rec-preview37 { width: 110px; height: 110px; border-radius: 50%; object-fit: cover; background: #000; flex-shrink: 0; border: 2px solid rgba(239,68,68,0.6); }
     .dm-reacts { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
     .dm-react {
       border: 1px solid var(--border);
@@ -5227,7 +5232,8 @@
       <div id="dm-compose-plate" style="display:none;"></div>
       <div class="chat-form dm-input-bar">
         <button type="button" class="dm-photo-btn" id="dm-photo-btn" title="Прикрепить фото">📷</button>
-        <button type="button" class="dm-photo-btn" id="dm-mic-btn" title="Голосовое сообщение (до 5 минут; хранится, пока его не прослушают)">🎤</button>
+        <button type="button" class="dm-photo-btn" id="dm-mic-btn" title="Голосовое сообщение (до 5 минут; удаляется из базы сразу после доставки)">🎤</button>
+        <button type="button" class="dm-photo-btn" id="dm-cam-btn" title="Кружок-видео (до 1 минуты; удаляется из базы сразу после доставки)">📹</button>
         <textarea id="dm-input" rows="1" placeholder="Напишите сообщение..."></textarea>
         <button type="button" class="dm-send-btn" id="dm-send" title="Отправить">➤</button>
         <input type="file" id="dm-photo-input" accept="image/*" hidden>
@@ -9740,6 +9746,7 @@
           if (changed37 && typeof l37SyncSend === 'function') { try { l37SyncSend('chat_read', { chatKey: dmCloudKey(user.id, currentDmPartner), reader: user.id, ts: Date.now() }); } catch (eCrR37) {} }
         }
       } catch (eMr37) {}
+      try { absorbIncomingMedia37(getDmMsgs(user.id, currentDmPartner), currentDmPartner); } catch (eAbs37) { /* тихо */ }
       updateDmHeaderStatus();
       const nearBottom37 = wrap.scrollHeight - wrap.scrollTop - wrap.clientHeight < 160;
       const savedTop37 = wrap.scrollTop;
@@ -9766,6 +9773,7 @@
                 quoteHtml +
                 (m.photo ? '<img class="dm-photo" data-dm-photo="' + esc(m.id) + '" src="' + m.photo + '" alt="Фото">' : '') +
                 (m.voice ? voiceBubbleHtml37(m, mine) : '') +
+                (m.circle ? circleBubbleHtml37(m, mine) : '') +
                 (m.text ? '<div class="dm-text">' + esc(m.text) + '</div>' : '') +
                 (reactHtml ? '<div class="dm-reacts">' + reactHtml + '</div>' : '') +
                 (mine ? '<div class="mini-actions"><button type="button" data-dmmsg-edit="' + esc(m.id) + '">✏️</button><button type="button" data-dmmsg-del="' + esc(m.id) + '">🗑️</button></div>' : '') +
@@ -10170,7 +10178,7 @@
         const bar = voiceRecUi37();
         const secs = (Date.now() - voiceRec37.startTs) / 1000;
         bar.innerHTML = '<span class="rec-dot"></span>' +
-          '<span class="rec-time">' + fmtVoiceDur37(secs) + ' / 0:20</span>' +
+          '<span class="rec-time">' + fmtVoiceDur37(secs) + (voiceRec37.target === 'dm' ? ' / 5:00' : ' / 0:20') + '</span>' +
           '<span class="rec-hint">' + (voiceRec37.target === 'dm' ? 'Голосовое в личные сообщения' : 'Голосовой комментарий') + '</span>' +
           '<button type="button" class="rec-send" id="voice-rec-send37">&#10148; Отправить</button>' +
           '<button type="button" class="rec-cancel" id="voice-rec-cancel37">&#10005; Отмена</button>';
@@ -10311,6 +10319,176 @@
       } catch (e37) { try { cleanupVoiceRec37(); } catch (e2) {} }
     }
 
+    /* ============ КРУЖКИ-ВИДЕО (до 1 мин) + ДОСТАВКА МЕДИА «ВАРИАНТ 3» ============
+       Голосовые и кружки едут в записи (d) и хранятся в базе только до доставки:
+       как только сообщение дошло до устройства получателя — медиа сохраняется
+       локально и сразу стирается из записи в базе. Копии остаются у обоих. */
+    const CIRCLE_MAX37 = 60;
+    const CIRCLE_VCAP37 = 2600000;
+    function l37CircleKey37(id) { return LS_PREFIX + 'circle_' + String(id || ''); }
+    function l37CircleData37(id) { try { return localStorage.getItem(l37CircleKey37(id)) || ''; } catch (e37) { return ''; } }
+    function l37CircleRemember37(id) {
+      try {
+        const idxKey = LS_PREFIX + 'circle_idx';
+        let ids = [];
+        try { ids = JSON.parse(localStorage.getItem(idxKey) || '[]'); } catch (eJ37) { ids = []; }
+        if (!Array.isArray(ids)) ids = [];
+        if (ids.indexOf(String(id)) === -1) ids.push(String(id));
+        while (ids.length > 20) { const old37 = ids.shift(); try { localStorage.removeItem(l37CircleKey37(old37)); } catch (eD37) { /* тихо */ } }
+        try { localStorage.setItem(idxKey, JSON.stringify(ids)); } catch (eS37) { /* тихо */ }
+      } catch (e37) { /* тихо */ }
+    }
+    function circleDataOf37(m) {
+      if (!m || !m.circle) return '';
+      if (m.circle.d) return m.circle.d;
+      return l37CircleData37(m.id);
+    }
+    function partnerFromChatKey37(chatKey) {
+      try {
+        const ids = String(chatKey || '').replace(/^dm__/, '').split('_');
+        const user = getCurrentUser();
+        if (ids.length !== 2 || !user) return null;
+        const meL = String(user.id).toLowerCase();
+        return ids[0] === meL ? ids[1] : ids[0];
+      } catch (e37) { return null; }
+    }
+    function absorbIncomingMedia37(arr, partner) {
+      /* «Вариант 3»: медиа из базы — на устройство и мгновенно вне базы. */
+      try {
+        const user = getCurrentUser();
+        if (!user || !arr || !arr.length || !partner) return;
+        let changed = false;
+        for (let i = 0; i < arr.length; i++) {
+          const m = arr[i];
+          try {
+            if (!m || String(m.from) === String(user.id)) continue;
+            const v = m.voice, c = m.circle;
+            if (v && typeof v.d === 'string' && v.d) { try { localStorage.setItem(l37VoiceKey37(m.id), v.d); l37VoiceRemember37(m.id); } catch (eV37) { /* тихо */ } v.d = ''; changed = true; }
+            if (c && typeof c.d === 'string' && c.d) { try { localStorage.setItem(l37CircleKey37(m.id), c.d); l37CircleRemember37(m.id); } catch (eC37) { /* тихо */ } c.d = ''; changed = true; }
+          } catch (eOne37) { /* тихо */ }
+        }
+        if (changed) {
+          saveDmMsgs(user.id, partner, arr);
+          try { instantSend('row', { key: dmCloudKey(user.id, partner) }); } catch (eIs37) { /* тихо */ }
+        }
+      } catch (e37) { /* тихо */ }
+    }
+    function circleBubbleHtml37(m, mine) {
+      try {
+        if (!m || !m.circle) return '';
+        const dur37 = fmtVoiceDur37(m.circle.dur);
+        const src = circleDataOf37(m);
+        if (!src) {
+          return '<div class="dm-circle-wrap37"><div class="dm-circle-expired37">📹 ' + dur37 + '<br>кружок недоступен<br>(удалён после доставки)</div></div>';
+        }
+        return '<div class="dm-circle-wrap37"><video class="dm-circle37" data-dm-circle="' + esc(m.id) + '" src="' + src + '" playsinline preload="metadata"></video><span class="dm-circle-dur37">📹 ' + dur37 + '</span></div>';
+      } catch (e37) { return ''; }
+    }
+    function toggleDmCircle37(el) {
+      try {
+        const id = el.getAttribute('data-dm-circle');
+        const found = findDmMsgById(id);
+        if (!found.msg || !found.msg.circle) return;
+        const src = circleDataOf37(found.msg);
+        if (!src) { toast('📹 Кружок недоступен — он удалён из базы после доставки.', 'error'); return; }
+        if (el.getAttribute('src') !== src) el.setAttribute('src', src);
+        if (el.paused) { el.play().catch(function () {}); } else { el.pause(); }
+      } catch (e37) { /* тихо */ }
+    }
+    function sendDmCircle37(dataUrl, dur) {
+      const user = getCurrentUser();
+      if (!user || !currentDmPartner) return;
+      if (isUserBlocked(currentDmPartner)) { toast('🚫 Пользователь заблокирован — отправка недоступна.', 'error'); return; }
+      if (!l37CanWriteTo37(user.id, currentDmPartner)) { l37PrivacyBlockedToast37(); return; }
+      try { if (typeof l37CleanBlock37 === 'function' && l37CleanBlock37(user, currentDmPartner)) return; } catch (eCb37) { /* тихо */ }
+      if (dataUrl.length > CIRCLE_VCAP37) { toast('📹 Кружок слишком большой — запиши короче (до 1 минуты).', 'error'); return; }
+      const arr = getDmMsgs(user.id, currentDmPartner);
+      const mid37 = makeId('dm');
+      /* Кружок едет в записи (d) и стирается из базы сразу после доставки
+         (см. absorbIncomingMedia37). У отправителя и получателя — свои локальные копии. */
+      const newMsg37 = {
+        id: mid37, key: dmKey(user.id, currentDmPartner), from: user.id, name: user.name, avatar: user.avatar,
+        text: '', circle: { d: dataUrl, dur: Math.round(dur * 10) / 10 }, photo: null, replyTo: null, ts: Date.now()
+      };
+      arr.push(newMsg37);
+      saveDmMsgs(user.id, currentDmPartner, arr);
+      try { localStorage.setItem(l37CircleKey37(mid37), dataUrl); l37CircleRemember37(mid37); } catch (eV37) { /* тихо */ }
+      instantSend('msg', { chatKey: dmCloudKey(user.id, currentDmPartner), msg: newMsg37 });
+      instantSend('row', { key: dmCloudKey(user.id, currentDmPartner) });
+      try { if (typeof l37SyncSend === 'function') l37SyncSend('new_dm', { chatKey: dmCloudKey(user.id, currentDmPartner), msg: newMsg37, from: user.id, to: currentDmPartner, ts: Date.now() }); } catch (eNd37) { /* тихо */ }
+      renderDmMessages();
+      try { playDmSound37('out'); } catch (eSn37) { /* тихо */ }
+    }
+    let circleRec37 = null;
+    function circleRecUi37() {
+      let bar = document.getElementById('circle-rec-bar37');
+      if (!bar) { bar = document.createElement('div'); bar.id = 'circle-rec-bar37'; bar.className = 'voice-rec-bar37'; bar.setAttribute('role', 'status'); document.body.appendChild(bar); }
+      return bar;
+    }
+    function startCircleRec37() {
+      try {
+        if (voiceRec37) { toast('🔴 Сначала заверши запись голосового.', 'info'); return; }
+        if (circleRec37) { toast('🔴 Кружок уже записывается.', 'info'); return; }
+        const user = getCurrentUser();
+        if (!user) { openModal('modal-login'); toast('Войди, чтобы записывать кружки.', 'info'); return; }
+        if (!currentDmPartner) return;
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === 'undefined') { toast('📹 Браузер не поддерживает запись видео.', 'error'); return; }
+        navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 480 }, height: { ideal: 480 }, facingMode: 'user' }, audio: true }).then(function (stream) {
+          try {
+            let mime37 = '';
+            const cands = ['video/webm;codecs=vp8,opus', 'video/webm;codecs=vp9,opus', 'video/webm', 'video/mp4'];
+            for (let i = 0; i < cands.length; i++) { try { if (MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(cands[i])) { mime37 = cands[i]; break; } } catch (eM37) { /* тихо */ } }
+            const rec = new MediaRecorder(stream, mime37 ? { mimeType: mime37, videoBitsPerSecond: 200000, audioBitsPerSecond: 16000 } : undefined);
+            circleRec37 = { rec: rec, stream: stream, chunks: [], startTs: Date.now(), timer: null, sendFlag: true };
+            rec.ondataavailable = function (ev) { try { if (ev && ev.data && ev.data.size && circleRec37) circleRec37.chunks.push(ev.data); } catch (e37) { /* тихо */ } };
+            rec.onstop = finishCircleRec37;
+            rec.start(250);
+            const bar = circleRecUi37();
+            bar.innerHTML = '<video class="circle-rec-preview37" autoplay muted playsinline></video>' +
+              '<span class="rec-dot"></span><span class="rec-time" id="circle-rec-time37">0:00 / 1:00</span>' +
+              '<span class="rec-hint">Кружок · до 1 мин</span>' +
+              '<button type="button" class="rec-send" id="circle-rec-send37">&#10148; Отправить</button>' +
+              '<button type="button" class="rec-cancel" id="circle-rec-cancel37">&#10005; Отмена</button>';
+            bar.style.display = 'flex';
+            const pv = bar.querySelector('video');
+            try { if (pv) pv.srcObject = stream; } catch (eP37) { /* тихо */ }
+            const sb37 = bar.querySelector('#circle-rec-send37'); if (sb37) sb37.addEventListener('click', function () { stopCircleRec37(true); });
+            const cb37 = bar.querySelector('#circle-rec-cancel37'); if (cb37) cb37.addEventListener('click', function () { stopCircleRec37(false); });
+            circleRec37.timer = setInterval(function () {
+              try {
+                if (!circleRec37) return;
+                const s = Math.floor((Date.now() - circleRec37.startTs) / 1000);
+                const t = document.getElementById('circle-rec-time37');
+                if (t) t.textContent = fmtVoiceDur37(s) + ' / 1:00';
+                if (s >= CIRCLE_MAX37) stopCircleRec37(true);
+              } catch (e37) { /* тихо */ }
+            }, 250);
+          } catch (eS37) { try { stream.getTracks().forEach(function (t) { t.stop(); }); } catch (eT37) { /* тихо */ } }
+        }).catch(function () { toast('📹 Не удалось включить камеру — проверь разрешение.', 'error'); });
+      } catch (e37) { /* тихо */ }
+    }
+    function stopCircleRec37(send) {
+      try { if (!circleRec37) return; circleRec37.sendFlag = !!send; try { circleRec37.rec.stop(); } catch (e37) { finishCircleRec37(); } } catch (e37) { /* тихо */ }
+    }
+    function finishCircleRec37() {
+      try {
+        const st = circleRec37;
+        if (!st) return;
+        circleRec37 = null;
+        try { clearInterval(st.timer); } catch (eT37) { /* тихо */ }
+        const bar = document.getElementById('circle-rec-bar37');
+        if (bar) { bar.style.display = 'none'; const pv = bar.querySelector('video'); try { if (pv) pv.srcObject = null; } catch (eP37) { /* тихо */ } }
+        try { st.stream.getTracks().forEach(function (t) { t.stop(); }); } catch (eS37) { /* тихо */ }
+        if (!st.sendFlag) return;
+        const blob = new Blob(st.chunks, { type: (st.chunks.length && st.chunks[0].type) ? st.chunks[0].type : 'video/webm' });
+        if (!blob.size) { toast('Запись пустая — попробуй ещё раз.', 'error'); return; }
+        const dur = Math.min(CIRCLE_MAX37, (Date.now() - st.startTs) / 1000);
+        const reader = new FileReader();
+        reader.onload = function () { try { sendDmCircle37(String(reader.result || ''), dur); } catch (e37) { /* тихо */ } };
+        reader.onerror = function () { toast('Не удалось обработать запись.', 'error'); };
+        reader.readAsDataURL(blob);
+      } catch (e37) { /* тихо */ }
+    }
     function sendVoiceDm37(dataUrl, dur, wave) {
       const user = getCurrentUser();
       if (!user || !currentDmPartner) return;
@@ -10628,6 +10806,7 @@
             list.sort(function (x, y) { return (x.ts || 0) - (y.ts || 0); });
             if (list.length > 300) list.splice(0, list.length - 300);
             writeLs(p.chatKey, list);
+            try { absorbIncomingMedia37(list, partnerFromChatKey37(p.chatKey)); } catch (eAb37) { /* тихо */ }
             refreshChatViews();
             try { renderActiveChatMessages(); } catch (eRa37) {}
             try { if (typeof lp37NewMsgToast === 'function') lp37NewMsgToast(p.chatKey, p.msg); } catch (eT37) {}
@@ -11059,6 +11238,10 @@
         if (micBtn37) { toggleVoiceRec37('dm', null); return; }
         const photoBtn = e.target.closest('#dm-photo-btn');
         if (photoBtn) { const inp = document.getElementById('dm-photo-input'); if (inp) inp.click(); return; }
+        const camBtn = e.target.closest('#dm-cam-btn');
+        if (camBtn) { startCircleRec37(); return; }
+        const circEl = e.target.closest('[data-dm-circle]');
+        if (circEl) { toggleDmCircle37(circEl); return; }
         const rc = e.target.closest('#dm-reply-cancel');
         if (rc) { dmReplyTo = null; renderDmPlate(); return; }
         const ec = e.target.closest('#dm-edit-cancel');
@@ -17583,6 +17766,7 @@ try {
           if (changed37 && typeof l37SyncSend === 'function') { try { l37SyncSend('chat_read', { chatKey: dmCloudKey(user.id, currentDmPartner), reader: user.id, ts: Date.now() }); } catch (eCrR37) {} }
         }
       } catch (eMr37) {}
+      try { absorbIncomingMedia37(getDmMsgs(user.id, currentDmPartner), currentDmPartner); } catch (eAbs37) { /* тихо */ }
       updateDmHeaderStatus();
       const messages = visibleDmMsgs(user.id, currentDmPartner).slice(-80);
       const q = ((document.getElementById('dm-search-input') || {}).value) || '';
@@ -17642,6 +17826,7 @@ try {
                 quoteHtml +
                 (m.photo ? '<img class="dm-photo" data-dm-photo="' + esc(m.id) + '" src="' + m.photo + '" alt="Фото">' : '') +
                 (m.voice ? voiceBubbleHtml37(m, mine) : '') +
+                (m.circle ? circleBubbleHtml37(m, mine) : '') +
                 (m.text ? '<div class="dm-text">' + bodyText + '</div>' : '') +
                 (reactHtml ? '<div class="dm-reacts">' + reactHtml + '</div>' : '') +
                 (mine ? '<div class="mini-actions"><button type="button" data-dmmsg-edit="' + esc(m.id) + '">✏️</button><button type="button" data-dmmsg-del="' + esc(m.id) + '">🗑️</button></div>' : '') +
