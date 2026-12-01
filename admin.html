@@ -98,6 +98,7 @@ pre.jsonview { background:#05070d; border:1px solid var(--line); border-radius:1
     <button data-t="pass">🪪 Паспорта L37</button>
     <button data-t="compl">🚨 Жалобы</button>
     <button data-t="ailim">🚀 Лимиты ИИ</button>
+    <button data-t="market">🛒 Лицей-Маркет</button>
     <button data-t="clean">🧹 Очистка</button>
   </nav>
   <main>
@@ -171,6 +172,15 @@ console.log('Переводов Квантов:', QUANT_TXS.length);</textarea>
       <div class="tool-head"><h2>🚀 Заявки на увеличение лимита ИИ-Наставника</h2><button class="hbtn" id="ailim-refresh">⟳ Обновить</button></div>
       <p class="hint">Ученики отправляют заявки из окна чата («🚀 Увеличить лимит» → «📨 Отправить заявку админу»). Одобри заявку — и лимит памяти чата ученика обновится автоматически, а в его чате появится праздничное уведомление 🎉.</p>
       <div id="ailim-list"></div>
+    </section>
+
+    <section class="tab" id="sec-market">
+      <div class="tool-head"><h2>🛒 Вкладка «Лицей-Маркет» на портале</h2><button class="hbtn" id="market-refresh">↻ Обновить</button></div>
+      <p class="hint">Одна кнопка скрывает или возвращает вкладку «🛍 Лицей-Маркет» на портале для всех учеников: кнопка в меню, карточка на Главной и объявления в поиске. Состояние хранится в Supabase (site_content → market_hidden) и применяется на сайте мгновенно.</p>
+      <div class="row" style="margin-top:14px;">
+        <button class="btn-d" id="market-toggle">…</button>
+      </div>
+      <div class="term" id="market-out">Ожидание…</div>
     </section>
 
     <section class="tab" id="sec-clean">
@@ -395,7 +405,7 @@ console.log('Переводов Квантов:', QUANT_TXS.length);</textarea>
   function fmtTs(ts) { try { return new Date(Number(ts)).toLocaleString('ru-RU'); } catch (e) { return '—'; } }
   function bootData() {
     setCloud(true, '…');
-    return loadAll().then(function () { renderPass(); renderCompl(); renderLimReqs(); renderJson(); renderCleanStats(); })
+    return loadAll().then(function () { renderPass(); renderCompl(); renderLimReqs(); renderJson(); renderCleanStats(); renderMarketFlag(); })
       .catch(function (e) { console.warn(e); });
   }
   document.getElementById('btn-refresh').addEventListener('click', function () { bootData(); });
@@ -902,6 +912,45 @@ console.log('Переводов Квантов:', QUANT_TXS.length);</textarea>
     }
     complSetStatus(id, 'resolved_del');
   }
+
+  /* ==== 🛒 Видимость Лицей-Маркета на портале ==== */
+  function marketHidden37() {
+    var v = parseCloudVal(DB['market_hidden']);
+    return !!(v && (v === true || (typeof v === 'object' && v.hidden === true)));
+  }
+  function renderMarketFlag() {
+    var b = document.getElementById('market-toggle');
+    var out = document.getElementById('market-out');
+    if (!b) return;
+    var hidden = marketHidden37();
+    b.textContent = hidden ? '🛒 Вернуть Лицей-Маркет на сайт' : '🚫 Убрать Лицей-Маркет с сайта';
+    if (out) {
+      termReset('market-out');
+      term('market-out', hidden
+        ? 'Сейчас вкладка «Лицей-Маркет» скрыта с сайта — ученики её не видят.'
+        : 'Сейчас вкладка «Лицей-Маркет» видна на сайте.');
+    }
+  }
+  document.getElementById('market-toggle').addEventListener('click', function () {
+    var b = this;
+    b.disabled = true;
+    var newState = !marketHidden37();
+    rest('/site_content', {
+      method: 'POST',
+      headers: { Prefer: 'resolution=merge-duplicates' },
+      body: JSON.stringify([{ key: 'market_hidden', value: { hidden: newState } }])
+    }).then(function (r) {
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      DB['market_hidden'] = { hidden: newState };
+      renderMarketFlag();
+      term('market-out', newState
+        ? '✅ Вкладка «Лицей-Маркет» скрыта с сайта (у всех учеников обновится автоматически).'
+        : '✅ Вкладка «Лицей-Маркет» возвращена на сайт.');
+    }).catch(function (e) {
+      term('market-out', '❌ Ошибка сохранения: ' + (e && e.message ? e.message : e));
+    }).then(function () { b.disabled = false; });
+  });
+  document.getElementById('market-refresh').addEventListener('click', function () { bootData(); });
 
   /* ==== 🧹 Очистка с авто-бэкапом ==== */
   var CLEAN_KEYS = ['users', 'posts', 'listings', 'quant_txs', 'quantum_ledger', 'friends', 'reaction', 'dms', 'notifications'];

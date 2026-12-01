@@ -870,6 +870,36 @@
       gap: 12px;
     }
 
+    .chip-row37 {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .chip-opt37 {
+      padding: 9px 16px;
+      border-radius: 999px;
+      border: 1.5px solid var(--border);
+      background: var(--input-bg);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      user-select: none;
+      transition: border-color 0.2s, background-color 0.2s, color 0.2s;
+    }
+
+    .chip-opt37:hover {
+      border-color: var(--primary);
+    }
+
+    .chip-opt37.selected {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+
     .field-hint {
       font-size: 0.78rem;
       color: var(--muted);
@@ -4332,7 +4362,7 @@
           <p>Классный уголок онлайн: одноклассники, домашние задания и важные новости класса.</p>
           <button class="btn btn-outline btn-sm" data-tab="class">Перейти →</button>
         </div>
-        <div class="card card-hover feature-card">
+        <div class="card card-hover feature-card" id="market-feature-card">
           <div class="feature-icon">🛍️</div>
           <h3>Лицей-Маркет</h3>
           <p>Учебники, канцелярия, электроника и спортинвентарь — обмен и продажа между учениками.</p>
@@ -4847,14 +4877,10 @@
         </div>
         <div class="field" id="reg-class-field">
           <label>Класс</label>
-          <div class="field-row">
-            <select id="reg-grade" required>
-              <option value="" disabled selected>Цифра</option>
-            </select>
-            <select id="reg-letter" required>
-              <option value="" disabled selected>Буква</option>
-            </select>
-          </div>
+          <input type="hidden" id="reg-grade">
+          <input type="hidden" id="reg-letter">
+          <div class="chip-row37" id="reg-grade-chips"></div>
+          <div class="chip-row37" id="reg-letter-chips" style="margin-top:8px;"></div>
           <div class="field-hint">Цифра 1–11, буква строго А, Б, В, Г или Д.</div>
         </div>
         <div class="field" id="reg-homeroom-field" style="display:none;">
@@ -6197,6 +6223,7 @@
         if (DEVICE_LOCAL_KEYS.indexOf(row.key) !== -1) return;
         const before = liveSyncSnapshot();
         mergeIntoStorage(row.key, row.value);
+        if (row.key === 'market_hidden') { try { applyMarketVisibility37(); } catch (eMv37) { /* тихо */ } }
         if (liveSyncSnapshot() !== before) { refreshActiveViews(); refreshChatViews(); try { l37NotifyKeyChanged37(row.key); } catch (eNk37) { /* тихо */ } }
       } catch (e) {}
     }
@@ -6438,8 +6465,27 @@
       profile: document.getElementById('tab-profile')
     };
 
+    /* ============ ВИДИМОСТЬ ЛИЦЕЙ-МАРКЕТА (управляется из Супер-Админки) ============ */
+    function isMarketHidden37() {
+      const v = dbLoad('market_hidden', null);
+      return !!(v && (v === true || (typeof v === 'object' && v.hidden === true)));
+    }
+
+    function applyMarketVisibility37() {
+      const hidden = isMarketHidden37();
+      document.querySelectorAll('#main-nav button[data-tab="market"]').forEach(function (b) {
+        b.style.display = hidden ? 'none' : '';
+      });
+      const homeCard = document.getElementById('market-feature-card');
+      if (homeCard) homeCard.style.display = hidden ? 'none' : '';
+      if (hidden && panels.market && panels.market.classList.contains('active')) {
+        setTab('home');
+      }
+    }
+
     function setTab(name) {
       if (!panels[name]) return;
+      if (name === 'market' && isMarketHidden37()) name = 'home';
       document.querySelectorAll('.tab-panel').forEach(function (p) {
         p.style.display = 'none';
         p.classList.remove('active');
@@ -6568,22 +6614,32 @@
       });
 } catch (errInit37) { try { console.error("Инициализация модуля:", errInit37); } catch (eI37) {} }
 
-    /* ============ ВЫБОР КЛАССА (1–11 и строго А, Б, В, Г, Д) ============ */
+    /* ============ ВЫБОР КЛАССА (1–11 и строго А, Б, В, Г, Д) — кнопки вместо select,
+       чтобы меню выбора открывалось на любом устройстве ============ */
     function fillClassSelects() {
-      const gradeSel = document.getElementById('reg-grade');
-      const letterSel = document.getElementById('reg-letter');
-      CLASS_GRADES.forEach(function (g) {
-        const opt = document.createElement('option');
-        opt.value = String(g);
-        opt.textContent = g + ' класс';
-        gradeSel.appendChild(opt);
-      });
-      CLASS_LETTERS.forEach(function (l) {
-        const opt = document.createElement('option');
-        opt.value = l;
-        opt.textContent = '«' + l + '»';
-        letterSel.appendChild(opt);
-      });
+      const gradeWrap = document.getElementById('reg-grade-chips');
+      const letterWrap = document.getElementById('reg-letter-chips');
+      const gradeHidden = document.getElementById('reg-grade');
+      const letterHidden = document.getElementById('reg-letter');
+      if (!gradeWrap || !letterWrap || !gradeHidden || !letterHidden) return;
+      function renderChips37(wrap, values, hidden) {
+        wrap.innerHTML = '';
+        values.forEach(function (v) {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'chip-opt37';
+          b.textContent = v;
+          b.addEventListener('click', function () {
+            hidden.value = String(v);
+            wrap.querySelectorAll('.chip-opt37').forEach(function (c) { c.classList.remove('selected'); });
+            b.classList.add('selected');
+            try { showFormError('register-error', ''); } catch (eCe37) { /* тихо */ }
+          });
+          wrap.appendChild(b);
+        });
+      }
+      renderChips37(gradeWrap, CLASS_GRADES.map(function (g) { return String(g); }), gradeHidden);
+      renderChips37(letterWrap, CLASS_LETTERS, letterHidden);
     }
 
     /* ============ ВЫБОР АВАТАРА ============ */
@@ -6708,7 +6764,7 @@
             const hrG37 = document.getElementById('reg-hr-grade') ? document.getElementById('reg-hr-grade').value : '';
             const hrL37 = document.getElementById('reg-hr-letter') ? document.getElementById('reg-hr-letter').value : '';
             if (!isValidClass(hrG37, hrL37)) {
-              showFormError('register-error', 'Выбери класс руководства (1–11 и А–Д) или отметь «Я не классный руководитель».');
+              showFormError('register-error', 'Выбери, пожалуйста, класс своего руководства (цифра 1–11 и буква А, Б, В, Г или Д) или отметь «Я не классный руководитель» 🙂');
               return;
             }
             homeroom37 = classIdOf(hrG37, hrL37);
@@ -6719,7 +6775,10 @@
             userLetter37 = '';
           }
         } else if (!isValidClass(grade, letter)) {
-          showFormError('register-error', 'Выбери класс: цифра 1–11 и буква строго А, Б, В, Г или Д.');
+          const gradeOk37 = CLASS_GRADES.includes(Number(grade));
+          showFormError('register-error', gradeOk37
+            ? 'Осталось выбрать букву класса — строго А, Б, В, Г или Д 🙂'
+            : 'Пожалуйста, выбери цифру своего класса — от 1 до 11 🙂');
           return;
         }
         if (password.length < (isTeacher ? 6 : 4)) {
@@ -13569,6 +13628,7 @@ try {
     /* ============ ЗАПУСК ============ */
     async function boot() {
       fillClassSelects();
+      try { applyMarketVisibility37(); } catch (eMvEarly37) { /* тихо */ }
       renderAvatarPicker();
       fillClassSelect(document.getElementById('view-grade'), document.getElementById('view-letter'));
       fillClassSelect(document.getElementById('cap-grade'), document.getElementById('cap-letter'));
@@ -13585,6 +13645,7 @@ try {
       renderProfileTab();
 
       await pullAll();
+      try { applyMarketVisibility37(); } catch (eMv37) { /* тихо */ }
       try { if (typeof l37MaintCheck37 === 'function') l37MaintCheck37(); } catch (eMt37) { /* тихо */ }
 
       const users = getUsers();
@@ -14789,7 +14850,7 @@ try {
       getList('listings').forEach(function (l) {
         if (res.length >= 20) return;
         if (fuzzyMatch(query, l.title)) {
-          res.push({ ico: '🛍️', title: l.title, sub: 'Лицей-Маркет · объявление', act: function () { setTab('market'); } });
+          if (!isMarketHidden37()) res.push({ ico: '🛍️', title: l.title, sub: 'Лицей-Маркет · объявление', act: function () { setTab('market'); } });
         }
       });
       getList('posts').forEach(function (p) {
