@@ -697,6 +697,10 @@ function handleCardAct(act, idx, optK) {
   else if (act === 'type-multi') { c.type = 'multi'; if (!Array.isArray(c.answer)) c.answer = []; render(true); }
   else if (act === 'type-exact') { c.type = 'exact'; render(true); }
   else if (act === 'type-match') { c.type = 'match'; if (!c.pairs) c.pairs = [{ l: '', r: '' }, { l: '', r: '' }, { l: '', r: '' }, { l: '', r: '' }]; render(true); }
+  else if (act === 'type-gap') { c.type = 'gap'; render(true); }
+  else if (act === 'type-group') { c.type = 'group'; if (!Array.isArray(c.cats)) c.cats = ['', '', '', '']; if (!Array.isArray(c.items)) c.items = [{ t: '', c: 0 }, { t: '', c: 0 }, { t: '', c: 0 }, { t: '', c: 0 }, { t: '', c: 0 }, { t: '', c: 0 }]; render(true); }
+  else if (act === 'type-order') { c.type = 'order'; if (!Array.isArray(c.seq)) c.seq = ['', '', '', '', '', '']; render(true); }
+  else if (act === 'type-open') { c.type = 'open'; render(true); }
   else if (act === 'img') { var fi = document.getElementById('file-img'); if (fi) { fi.setAttribute('data-idx', idx); fi.click(); } }
   else if (act === 'file') { var fd = document.getElementById('file-doc'); if (fd) { fd.setAttribute('data-idx', idx); fd.click(); } }
   else if (act === 'img-del') { c.img = ''; render(true); }
