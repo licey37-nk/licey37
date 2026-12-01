@@ -354,7 +354,9 @@ function qSig(userId, ts, delta, source) {
   for (var i = 0; i < s.length; i++) { h = ((h << 5) + h + s.charCodeAt(i)) | 0; }
   return 'q' + (h >>> 0).toString(36);
 }
+var QUANTS_OFF37 = true; /* ⚡ Кванты временно отключены — ничего не начисляется */
 function awardQuants(delta, reason) {
+  if (QUANTS_OFF37) return Promise.resolve(false);
   if (!delta || !ME) return Promise.resolve(false);
   return loadArr('users').then(function (users) {
     var u = null;
@@ -418,9 +420,14 @@ function roomMetaLine(r) {
   if (r.deadline) bits.push('📅 до ' + fmtDate(r.deadline));
   return bits.length ? ' · ' + bits.join(' · ') : '';
 }
+function isMyRoom37(r) {
+  /* Комнаты, созданные до появления привязки teacherId, показываем по имени автора */
+  if (r.teacherId) return String(r.teacherId) === String(ME.id);
+  return !r.teacherName || String(r.teacherName) === String(ME.name || '');
+}
 function renderTeacher(app) {
   var my = [];
-  for (var i = 0; i < ROOMS.length; i++) { if (ROOMS[i].teacherId === ME.id) my.push(ROOMS[i]); }
+  for (var i = 0; i < ROOMS.length; i++) { if (isMyRoom37(ROOMS[i])) my.push(ROOMS[i]); }
   my.sort(function (a, b) { return (b.ts || 0) - (a.ts || 0); });
   var h = '<div class="card anim-in">' +
     '<div class="row between"><h2>📋 Мои задания <span class="muted sm">— личный архив: любой можно скопировать и перезапустить</span></h2>' +
@@ -435,7 +442,7 @@ function renderTeacher(app) {
     var cnt = 0;
     for (var k = 0; k < RESULTS.length; k++) { if (RESULTS[k].roomId === r.id && RESULTS[k].status !== 'progress') cnt++; }
     h += '<div class="room-row">' +
-      '<div class="code-big">' + esc(r.code || '····') + '</div>' +
+      '<div class="code-big" data-copycode="' + esc(r.code || '') + '" title="Нажмите, чтобы скопировать код" style="cursor:pointer">' + esc(r.code || '····') + '</div>' +
       '<div class="room-info"><b>' + esc(r.title) + '</b>' +
       '<div class="muted sm">Классы: ' + esc((r.classes || []).join(', ')) + ' · Вопросов: ' + (r.cards || []).length + ' · Выполнили: ' + cnt + roomMetaLine(r) + ' · ' +
       (r.active ? '<span class="tag ok">активна</span>' : '<span class="tag no">на паузе</span>') + '</div></div>' +
@@ -470,6 +477,31 @@ function gradeOfRoom(p, room) {
   return gradeOf(p);
 }
 
+/* ============ КОПИРОВАНИЕ КОДА КОМНАТЫ ============ */
+function copyRoomCode37(code) {
+  var c = String(code || '');
+  if (!c) { toast('Код комнаты пока не создан — опубликуйте задание 🙌', true); return; }
+  function ok37() { toast('📋 Код ' + c + ' скопирован в буфер обмена'); }
+  function fail37() {
+    try {
+      var ta = document.createElement('textarea');
+      ta.value = c;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed'; ta.style.left = '-9999px';
+      document.body.appendChild(ta);
+      ta.select();
+      var done = document.execCommand('copy');
+      document.body.removeChild(ta);
+      if (done) ok37(); else toast('Код комнаты: ' + c + ' — скопируйте вручную', true);
+    } catch (e37) { toast('Код комнаты: ' + c + ' — скопируйте вручную', true); }
+  }
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(c).then(ok37, fail37);
+    } else fail37();
+  } catch (e37) { fail37(); }
+}
+
 /* ============ QR-КОД ============ */
 function showQr(code, title) {
   var url = location.origin + location.pathname + '?code=' + code;
@@ -480,11 +512,16 @@ function showQr(code, title) {
   m.id = 'qr-mask';
   m.innerHTML = '<div class="qr-box">' +
     '<h3 style="margin-bottom:6px">🎓 ' + esc(title || 'Задание') + '</h3>' +
-    '<div class="code-big" style="font-size:38px">' + esc(code) + '</div>' +
+    '<div class="code-big" style="font-size:38px; cursor:pointer" title="Нажмите, чтобы скопировать" data-copycode="' + esc(code) + '">' + esc(code) + '</div>' +
+    '<button class="btn ok" data-copycode="' + esc(code) + '" style="margin:6px 0 4px">📋 Скопировать код</button>' +
     '<img src="https://api.qrserver.com/v1/create-qr-code/?size=320x320&amp;data=' + encodeURIComponent(url) + '" alt="QR-код">' +
     '<p class="muted sm" style="margin-top:8px">Выведите на доску — ученики наведут камеру телефона и сразу попадут в задание. Нажмите вне рамки, чтобы закрыть.</p>' +
     '</div>';
-  m.addEventListener('click', function (e) { if (e.target === m) m.remove(); });
+  m.addEventListener('click', function (e) {
+    var cc = e.target && e.target.closest ? e.target.closest('[data-copycode]') : null;
+    if (cc) { copyRoomCode37(cc.getAttribute('data-copycode')); return; }
+    if (e.target === m) m.remove();
+  });
   document.body.appendChild(m);
 }
 
@@ -570,7 +607,7 @@ function cardHtml(c, i, n) {
     }
   }
   h += '<div class="opt-row"><span class="pl-lbl">Баллы</span><input type="number" min="1" max="10" data-f="weight" data-idx="' + i + '" value="' + Number(c.weight || 1) + '" style="width:70px"><span class="muted sm">— вес вопроса (1 — простой, 3 — сложный)</span></div>';
-  h += '<input class="tc-in" data-f="hint" data-idx="' + i + '" placeholder="🤖 Подсказка ИИ-наставника (первый шаг решения, без готового ответа)" value="' + esc(c.hint || '') + '">';
+  h += '<input class="tc-in" data-f="hint" data-idx="' + i + '" placeholder="💡 Подсказка для ученика (кнопка «Помощь» в задании) — свой текст, без готового ответа" value="' + esc(c.hint || '') + '">';
   h += '<input class="tc-in" data-f="explain" data-idx="' + i + '" placeholder="💡 Объяснение, почему правильный ответ именно такой (покажется при ошибке)" value="' + esc(c.explain || '') + '">';
   h += '<div class="tc-media">';
   if (c.img) {
@@ -814,6 +851,8 @@ function saveRoom() {
   var isNewCode = !ED.code;
   if (!ED.code) ED.code = genCode();
   ED.ts = Date.now();
+  /* Явная привязка к учителю — без неё «Матрица» и «Мои задания» не покажут комнаты */
+  if (ME) { ED.teacherId = ME.id; ED.teacherName = ME.name || ''; }
   var btn = document.getElementById('btn-save');
   if (btn) { btn.disabled = true; btn.textContent = 'Сохраняем…'; }
   upsertById(K_ROOMS, ED).then(function () {
@@ -845,6 +884,8 @@ function handleRoomAct(act, id) {
     openReports(id);
   } else if (act === 'qr') {
     showQr(room.code, room.title);
+  } else if (act === 'codecopy') {
+    copyRoomCode37(room.code);
   } else if (act === 'copy') {
     ED = JSON.parse(JSON.stringify(room));
     ED.id = uid('r');
@@ -1548,7 +1589,7 @@ function finishTrainer() {
   var roomT = TR.room, ptsQ = TR.points;
   awardQuants(TR.points, '🎓 Задание: ' + (roomT.title || 'комната ' + roomT.code)).then(function (okQ) {
     var st = document.getElementById('send-status');
-    if (st) st.innerHTML = okQ ? '⚡ +' + ptsQ + ' Квантов начислено на ваш баланс!' : '⚠️ Кванты начислим позже — сейчас нет связи с облаком.';
+    if (st) st.innerHTML = okQ ? '⚡ +' + ptsQ + ' Квантов начислено на ваш баланс!' : '✅ Результаты отправлены учителю. Отличная работа!';
   });
 }
 function renderResult(app) {
@@ -2118,6 +2159,7 @@ document.addEventListener('click', function (e) {
   if (t.id === 'zoom') { try { t.remove(); } catch (eZm) { /* тихо */ } return; }
   if ((el = t.closest('[data-cact]'))) { handleCardAct(el.getAttribute('data-cact'), Number(el.getAttribute('data-idx')), el.getAttribute('data-k')); return; }
   if ((el = t.closest('[data-act]'))) { handleRoomAct(el.getAttribute('data-act'), el.getAttribute('data-id')); return; }
+  if ((el = t.closest('[data-copycode]'))) { copyRoomCode37(el.getAttribute('data-copycode')); return; }
   if ((el = t.closest('.cls-btn'))) { toggleClass(el.getAttribute('data-cls')); return; }
   if ((el = t.closest('[data-ml]'))) { matchClickLeft(Number(el.getAttribute('data-ml'))); return; }
   if ((el = t.closest('[data-mr]'))) { matchClickRight(Number(el.getAttribute('data-mr'))); return; }
@@ -2201,7 +2243,7 @@ function bestAttemptFor(roomId, userId) {
 function renderMatrix(app) {
   var app2 = app || document.getElementById('app');
   var my = [];
-  for (var i = 0; i < ROOMS.length; i++) { if (ROOMS[i].teacherId === ME.id) my.push(ROOMS[i]); }
+  for (var i = 0; i < ROOMS.length; i++) { if (isMyRoom37(ROOMS[i])) my.push(ROOMS[i]); }
   my.sort(function (a, b) { return (a.ts || 0) - (b.ts || 0); });
   if (!my.length) {
     app2.innerHTML = '<div class="card anim-in center"><h2>🗂 Матрица результатов</h2><p class="muted">Создайте задание — и матрица «Ученики × Задания» появится здесь.</p><div style="margin-top:12px"><button class="btn ghost" id="drill-home">← Назад</button></div></div>';
