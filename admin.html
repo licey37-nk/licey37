@@ -181,6 +181,13 @@ console.log('Переводов Квантов:', QUANT_TXS.length);</textarea>
         <button class="btn-d" id="market-toggle">…</button>
       </div>
       <div class="term" id="market-out">Ожидание…</div>
+
+      <div class="tool-head" style="margin-top:22px;"><h2>🤖 ИИ-Наставник 37 на портале</h2></div>
+      <p class="hint">Кнопка скрывает или возвращает плавающую кнопку и окно ИИ-Наставника для всех учеников (сами скрипты и обучение не затрагиваются — просто не видно, пока ИИ обучается). Состояние хранится в Supabase (site_content → ai_hidden) и применяется мгновенно.</p>
+      <div class="row" style="margin-top:14px;">
+        <button class="btn-d" id="ai-toggle">…</button>
+      </div>
+      <div class="term" id="ai-out">Ожидание…</div>
     </section>
 
     <section class="tab" id="sec-clean">
@@ -405,7 +412,7 @@ console.log('Переводов Квантов:', QUANT_TXS.length);</textarea>
   function fmtTs(ts) { try { return new Date(Number(ts)).toLocaleString('ru-RU'); } catch (e) { return '—'; } }
   function bootData() {
     setCloud(true, '…');
-    return loadAll().then(function () { renderPass(); renderCompl(); renderLimReqs(); renderJson(); renderCleanStats(); renderMarketFlag(); })
+    return loadAll().then(function () { renderPass(); renderCompl(); renderLimReqs(); renderJson(); renderCleanStats(); renderMarketFlag(); renderAiFlag(); })
       .catch(function (e) { console.warn(e); });
   }
   document.getElementById('btn-refresh').addEventListener('click', function () { bootData(); });
@@ -951,6 +958,45 @@ console.log('Переводов Квантов:', QUANT_TXS.length);</textarea>
     }).then(function () { b.disabled = false; });
   });
   document.getElementById('market-refresh').addEventListener('click', function () { bootData(); });
+
+  function aiHidden37() {
+    var v = parseCloudVal(DB['ai_hidden']);
+    if (v === null || v === undefined || v === '') return true;
+    if (typeof v === 'object') return v.hidden !== false;
+    return v !== false;
+  }
+  function renderAiFlag() {
+    var b = document.getElementById('ai-toggle');
+    var out = document.getElementById('ai-out');
+    if (!b) return;
+    var hidden = aiHidden37();
+    b.textContent = hidden ? '🤖 Вернуть ИИ-Наставника на сайт' : '🙈 Убрать ИИ-Наставника с сайта';
+    if (out) {
+      termReset('ai-out');
+      term('ai-out', hidden
+        ? 'Сейчас ИИ-Наставник скрыт с сайта — ученики его не видят (скрипты целы).'
+        : 'Сейчас ИИ-Наставник виден на сайте.');
+    }
+  }
+  document.getElementById('ai-toggle').addEventListener('click', function () {
+    var b = this;
+    b.disabled = true;
+    var newState = !aiHidden37();
+    rest('/site_content', {
+      method: 'POST',
+      headers: { Prefer: 'resolution=merge-duplicates' },
+      body: JSON.stringify([{ key: 'ai_hidden', value: { hidden: newState } }])
+    }).then(function (r) {
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      DB['ai_hidden'] = { hidden: newState };
+      renderAiFlag();
+      term('ai-out', newState
+        ? '✅ ИИ-Наставник скрыт с сайта (вернуть можно этой же кнопкой).'
+        : '✅ ИИ-Наставник возвращён на сайт.');
+    }).catch(function (e) {
+      term('ai-out', '❌ Ошибка сохранения: ' + (e && e.message ? e.message : e));
+    }).then(function () { b.disabled = false; });
+  });
 
   /* ==== 🧹 Очистка с авто-бэкапом ==== */
   var CLEAN_KEYS = ['users', 'posts', 'listings', 'quant_txs', 'quantum_ledger', 'friends', 'reaction', 'dms', 'notifications'];

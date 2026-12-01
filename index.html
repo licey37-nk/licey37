@@ -932,6 +932,12 @@
       background: var(--primary-soft, rgba(29, 78, 216, 0.12));
     }
 
+    /* ИИ-Наставник скрыт (пока обучается) — управляется из Супер-Админки */
+    body.l37-ai-hidden37 #ai-fab,
+    body.l37-ai-hidden37 #ai-window {
+      display: none !important;
+    }
+
     .field-hint {
       font-size: 0.78rem;
       color: var(--muted);
@@ -6256,6 +6262,7 @@
         const before = liveSyncSnapshot();
         mergeIntoStorage(row.key, row.value);
         if (row.key === 'market_hidden') { try { applyMarketVisibility37(); } catch (eMv37) { /* тихо */ } }
+        if (row.key === 'ai_hidden') { try { applyAiVisibility37(); } catch (eAv37) { /* тихо */ } }
         if (liveSyncSnapshot() !== before) { refreshActiveViews(); refreshChatViews(); try { l37NotifyKeyChanged37(row.key); } catch (eNk37) { /* тихо */ } }
       } catch (e) {}
     }
@@ -6515,6 +6522,24 @@
       if (homeCard) homeCard.style.display = hidden ? 'none' : '';
       if (hidden && panels.market && panels.market.classList.contains('active')) {
         setTab('home');
+      }
+    }
+
+    /* ============ ВИДИМОСТЬ ИИ-НАСТАВНИКА (управляется из Супер-Админки;
+       по умолчанию СКРЫТ, пока обучается — скрипты не тронуты) ============ */
+    function isAiHidden37() {
+      const v = dbLoad('ai_hidden', null);
+      if (v === null || v === undefined || v === '') return true;
+      if (typeof v === 'object') return v.hidden !== false;
+      return v !== false;
+    }
+
+    function applyAiVisibility37() {
+      const hidden = isAiHidden37();
+      try { document.body.classList.toggle('l37-ai-hidden37', hidden); } catch (eAb37) { /* тихо */ }
+      if (hidden) {
+        const w = document.getElementById('ai-window');
+        if (w) w.style.display = 'none';
       }
     }
 
@@ -13725,6 +13750,7 @@ try {
     async function boot() {
       fillClassSelects();
       try { applyMarketVisibility37(); } catch (eMvEarly37) { /* тихо */ }
+      try { applyAiVisibility37(); } catch (eAvEarly37) { /* тихо */ }
       renderAvatarPicker();
       fillClassSelect(document.getElementById('view-grade'), document.getElementById('view-letter'));
       fillClassSelect(document.getElementById('cap-grade'), document.getElementById('cap-letter'));
@@ -13742,6 +13768,7 @@ try {
 
       await pullAll();
       try { applyMarketVisibility37(); } catch (eMv37) { /* тихо */ }
+      try { applyAiVisibility37(); } catch (eAv37) { /* тихо */ }
       try { if (typeof l37MaintCheck37 === 'function') l37MaintCheck37(); } catch (eMt37) { /* тихо */ }
 
       const users = getUsers();
