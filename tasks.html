@@ -37,6 +37,10 @@ input[type=radio], input[type=checkbox] { width:auto; }
 input[type=datetime-local], input[type=number] { max-width:230px; }
 .ai-panel { background:rgba(79,140,255,.07); border:1px dashed var(--line); border-radius:12px; padding:12px; margin-top:12px; }
 .ai-panel .row { flex-wrap:wrap; }
+.ai-chips37 { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; }
+.chip37 { border:1px solid var(--line); background:rgba(79,140,255,.10); border-radius:999px; padding:4px 11px; font-size:12px; cursor:pointer; transition:transform .18s ease, background .18s ease; color:inherit; font-family:inherit; }
+.chip37:hover { background:rgba(79,140,255,.24); transform:translateY(-1px); }
+.chip37:active { transform:scale(.93); }
 .cls-actions { display:flex; gap:8px; align-items:center; margin:8px 0; flex-wrap:wrap; }
 .cls-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(54px, 1fr)); gap:6px; }
 .cls-btn { padding:9px 0; border-radius:9px; border:1px solid var(--line); background:#0d1526; color:var(--tx); cursor:pointer; font-weight:600; font-size:14px; font-family:inherit; }
@@ -861,6 +865,7 @@ function cardHtml(c, i, n, nested) {
     '<button class="btn sm ghost" data-cact="fold" data-idx="' + i + '" title="Свернуть / развернуть">' + (c._fold ? '▶' : '▼') + '</button>' +
     (i > 0 ? '<button class="btn sm ghost" data-cact="up" data-idx="' + i + '">↑</button>' : '') +
     (i < n - 1 ? '<button class="btn sm ghost" data-cact="down" data-idx="' + i + '">↓</button>' : '') +
+    '<button class="btn sm ghost" data-cact="dup" data-idx="' + i + '" title="Дублировать карточку">⧉</button>' +
     '<button class="btn sm bad" data-cact="del" data-idx="' + i + '">✕</button>' +
     '</span></div>';
   if (c._fold) {
@@ -993,7 +998,17 @@ function renderEditor(app) {
     '<input id="ai-topic" placeholder="Тема (например: Квадратные уравнения, 8 класс) или вставьте абзац из учебника…" style="flex:1;min-width:200px">' +
     '<input type="number" id="ai-count" min="1" max="20" value="5" title="Сколько заданий создать (1–20)" style="width:84px">' +
     '<button class="btn" id="btn-ai-gen">✨ Создать</button>' +
-    '</div><p class="muted sm" id="ai-status">Укажите, сколько заданий создать (1–20). ИИ сам чередует типы: тест, несколько ответов, точный ответ, пропуски, сопоставление, порядок, группы. Потом отредактируйте и опубликуйте.</p></div>';
+    '</div><div class="ai-chips37" id="ai-chips37">' +
+    '<button class="chip37" data-aichip="n5">✖️5</button>' +
+    '<button class="chip37" data-aichip="n10">✖️10</button>' +
+    '<button class="chip37" data-aichip="grade">🎓 7 класс</button>' +
+    '<button class="chip37" data-aichip="tchoice">✍️ тест</button>' +
+    '<button class="chip37" data-aichip="texact">🔢 точные</button>' +
+    '<button class="chip37" data-aichip="tmatch">🔗 сопоставление</button>' +
+    '<button class="chip37" data-aichip="texpl">📖 с объяснением</button>' +
+    '<button class="chip37" data-aichip="deasy">🌤 проще</button>' +
+    '<button class="chip37" data-aichip="dhard">🔥 сложнее</button>' +
+    '</div>' + '<p class="muted sm" id="ai-hint" style="margin:6px 0 0"></p>' + '<p class="muted sm" id="ai-status">Укажите, сколько заданий создать (1–20). ИИ сам чередует типы: тест, несколько ответов, точный ответ, пропуски, сопоставление, порядок, группы. Потом отредактируйте и опубликуйте.</p></div>';
   h += '<div class="ai-panel" style="margin-top:10px"><b>📷 ИИ-сканер учебника</b>' +
     '<div class="row" style="margin-top:8px;flex-wrap:wrap;gap:8px">' +
     '<button class="btn ghost" id="btn-scan-pick">📷 Выбрать фото страницы</button>' +
@@ -1080,6 +1095,7 @@ function handleCardAct(act, idx, optK) {
   if (act === 'up' && idx > 0) { ED.cards.splice(idx, 1); ED.cards.splice(idx - 1, 0, c); render(true); }
   else if (act === 'down' && idx < ED.cards.length - 1) { ED.cards.splice(idx, 1); ED.cards.splice(idx + 1, 0, c); render(true); }
   else if (act === 'del') { ED.cards.splice(idx, 1); render(true); }
+  else if (act === 'dup') { var dc37 = JSON.parse(JSON.stringify(c)); dc37.id = uid('c'); ED.cards.splice(idx + 1, 0, dc37); render(true); toast('\u29c9 Карточка продублирована'); }
   else if (act === 'type-choice') { c.type = 'choice'; if (!Array.isArray(c.answer)) c.answer = 0; render(true); }
   else if (act === 'type-multi') { c.type = 'multi'; if (!Array.isArray(c.answer)) c.answer = []; render(true); }
   else if (act === 'type-exact') { c.type = 'exact'; render(true); }
@@ -1133,6 +1149,102 @@ function genCode() {
 }
 
 /* ============ ИИ-ГЕНЕРАТОР КАРТОЧЕК ============ */
+var AI_NUMW37 = { 'один': 1, 'одну': 1, 'одна': 1, 'два': 2, 'две': 2, 'три': 3, 'четыре': 4, 'пять': 5, 'шесть': 6, 'семь': 7, 'восемь': 8, 'девять': 9, 'десять': 10, 'одиннадцать': 11, 'двенадцать': 12, 'пятнадцать': 15, 'двадцать': 20 };
+var AI_TYPE_RE37 = [
+  ['choice', /(тест|один ответ|вариант)/],
+  ['multi', /нескольк/],
+  ['exact', /(точн[а-я]*\s*ответ|впиши|точн[а-я]*\s*значени)/],
+  ['gap', /(пропуск|пропуски|пропущенн|вставь слово)/],
+  ['match', /(сопостав|пары|соедин|соответстви)/],
+  ['order', /(порядок|последовательн|расставь)/],
+  ['group', /(групп|сортиров|распредели|корзин)/],
+  ['open', /(развернут|развёрнут|эссе|сочинен|рассужден)/]
+];
+function aiParseCmd37(raw) {
+  var out = { count: 0, grade: 0, types: [], explain: false, diff: '', rest: '' };
+  var s = String(raw || '').toLowerCase().replace(/\u0451/g, '\u0435');
+  if (!s.trim()) return out;
+  var m = s.match(/(\d{1,2})\s*(?:задан|вопрос|карточ|пример|пункт|карт|тест)/);
+  if (!m) m = s.match(/(?:сдела|созда|сгенери|собери|дай|нужн|хочу|хачу)[а-я]*\s+(\d{1,2})\s*(?:шт|задан|вопрос|карточ|пример)?/);
+  if (!m) m = s.match(/(\d{1,2})\s*шт/);
+  if (m) out.count = Math.min(20, Math.max(1, parseInt(m[1], 10) || 0));
+  if (!out.count) {
+    for (var w37 in AI_NUMW37) {
+      if (AI_NUMW37.hasOwnProperty(w37) && new RegExp(w37 + '\\s*(задан|вопрос|карточ|пример|пункт)').test(s)) { out.count = AI_NUMW37[w37]; break; }
+    }
+  }
+  var mg = s.match(/(?:для\s*)?(\d{1,2})\s*[-\u2013]?\s*(?:го\s*)?класс/);
+  if (!mg) mg = s.match(/класс[ауе]?\s+(\d{1,2})/);
+  if (mg) { var g37 = parseInt(mg[1], 10); if (g37 >= 1 && g37 <= 11) out.grade = g37; }
+  for (var t37 = 0; t37 < AI_TYPE_RE37.length; t37++) {
+    if (AI_TYPE_RE37[t37][1].test(s) && out.types.indexOf(AI_TYPE_RE37[t37][0]) < 0) out.types.push(AI_TYPE_RE37[t37][0]);
+  }
+  if (/объясн|разбор|почему так|подробн|с пояснени/.test(s)) out.explain = true;
+  if (/олимпиад|сложн|посложн|посложнее/.test(s)) out.diff = 'hard';
+  else if (/проще|легк|начальн|первоклас|полегче/.test(s)) out.diff = 'easy';
+  else if (/впр|огэ|егэ|экзамен/.test(s)) out.diff = 'exam';
+  var r = String(raw || '').replace(/ё/g, 'е');
+  r = r.replace(/сдела[а-я]*|созда[а-я]*|сгенерируй|сгенери[а-я]*|собери|пожалуйста|нужно|хочу|хачу/gi, ' ');
+  r = r.replace(/\d{1,2}\s*(задан|вопрос|карточ|пример|пункт|карт|тест)[а-я]*/gi, ' ');
+  for (var w2 in AI_NUMW37) {
+    if (AI_NUMW37.hasOwnProperty(w2)) r = r.replace(new RegExp(w2 + '\\s*(задан|вопрос|карточ|пример|пункт)[а-я]*', 'gi'), ' ');
+  }
+  r = r.replace(/\d{1,2}\s*[-\u2013]?\s*класс[а-я]*/gi, ' ');
+  r = r.replace(/класс[ауе]?\s+\d{1,2}/gi, ' ');
+  r = r.replace(/тест[а-я]*|вариант[а-я]*|точн[а-я]*\s*ответ[а-я]*|нескольк[а-я]*\s*ответ[а-я]*|сопоставлени[а-я]*|с\s*объяснением|объяснени[а-я]*|разбор[а-я]*|подробн[а-я]*|проще|сложнее|полегче|посложнее|впр|огэ|егэ|экзамен[а-я]*/gi, ' ');
+  r = r.replace(/,\s*,/g, ',').replace(/\s{2,}/g, ' ');
+  r = r.replace(/^[\s,\.;:!\-\u2013\u2014]+|[\s,\.;:!\-\u2013\u2014]+$/g, '');
+  var guard37 = 0;
+  while (/^(и|а|на|в|по|для|про)\s+/i.test(r) && !/^про\s/i.test(r) && guard37++ < 4) r = r.replace(/^(и|а|на|в|по|для)\s+/i, '');
+  r = r.replace(/\s+и\s*$/i, '').replace(/^[\s,\-\u2013\u2014]+|[\s,\-\u2013\u2014]+$/g, '');
+  out.rest = r.trim();
+  return out;
+}
+function aiCmdSys37(pc) {
+  var a = [];
+  if (pc.grade) a.push('Целевой класс: ' + pc.grade + '. Подбирай формулировки, лексику и сложность строго под возраст ' + pc.grade + ' класса.');
+  if (pc.diff === 'hard') a.push('Уровень: повышенной сложности / олимпиадный — нестандартные вопросы, многошаговые рассуждения.');
+  else if (pc.diff === 'easy') a.push('Уровень: лёгкий, начальный — простые вопросы, короткие формулировки, очевидные варианты.');
+  else if (pc.diff === 'exam') a.push('Формат: как в ВПР/ОГЭ/ЕГЭ — строгие формулировки, реалистичные варианты, типичные ловушки.');
+  if (pc.types.length) a.push('Используй ТОЛЬКО эти типы заданий, чередуя их: ' + pc.types.join(', ') + '. Никаких заданий других типов.');
+  if (pc.explain) a.push('В поле explain у КАЖДОГО задания дай подробное понятное объяснение (2–3 предложения): как решать и почему ответ верный, не повторяя сам ответ дословно.');
+  a.push('Тема может быть ЛЮБОЙ — школьный предмет ИЛИ бытовой предмет/явление (ручка, портфель, телефон, посуда, погода, транспорт). Если тема — обычный предмет, строй профессиональные задания на логику, счёт, наблюдательность и русский язык вокруг него: сколько, зачем, из чего сделан, сравни, найди ошибку, реши бытовую задачу. Ничего не выдумывай о теме — опирайся только на общеизвестные факты.');
+  return ' ' + a.join(' ');
+}
+function aiHint37() {
+  var inp = document.getElementById('ai-topic');
+  var hint = document.getElementById('ai-hint');
+  if (!inp || !hint) return;
+  var v = inp.value.trim();
+  if (!v) { hint.textContent = ''; return; }
+  try {
+    var pc = aiParseCmd37(v);
+    var parts = ['\u2705 ' + (pc.count || 5) + ' заданий'];
+    if (pc.grade) parts.push('\ud83c\udf93 ' + pc.grade + ' класс');
+    if (pc.types.length) parts.push('\u270d\ufe0f типы: ' + pc.types.length);
+    if (pc.explain) parts.push('\ud83d\udcd6 с объяснением');
+    if (pc.diff === 'hard') parts.push('\ud83d\udd25 сложнее');
+    else if (pc.diff === 'easy') parts.push('\ud83c\udf24 проще');
+    else if (pc.diff === 'exam') parts.push('\ud83d\udccb экзамен');
+    hint.textContent = 'Понял команду: ' + parts.join(' \u00b7 ') + ' — тема: \u00ab' + (pc.rest || v) + '\u00bb';
+  } catch (eH37) { /* тихо */ }
+}
+var AI_CHIP37 = {
+  n5: ' 5 заданий', n10: ' 10 заданий', grade: ' для 7 класса', tchoice: ', тест', texact: ', точные ответы', tmatch: ', сопоставление', texpl: ', с объяснением', deasy: ', проще', dhard: ', сложнее'
+};
+function aiChip37(k) {
+  var inp = document.getElementById('ai-topic');
+  if (!inp || !AI_CHIP37.hasOwnProperty(k)) return;
+  var add = AI_CHIP37[k];
+  var cur = ' ' + String(inp.value).toLowerCase().replace(/\u0451/g, '\u0435') + ' ';
+  var probe = add.toLowerCase().replace(/[,.]/g, ' ').trim();
+  var words = probe.split(/\s+/);
+  var has = words.length > 0;
+  for (var i = 0; i < words.length; i++) { if (words[i] && cur.indexOf(' ' + words[i]) < 0) has = false; }
+  if (!has) inp.value = (String(inp.value).trim() ? String(inp.value).trim() + add : add.trim());
+  try { inp.focus(); } catch (eF37) { /* тихо */ }
+  aiHint37();
+}
 function aiGen() {
   if (!ED) return;
   var topic = document.getElementById('ai-topic') ? document.getElementById('ai-topic').value.trim() : '';
@@ -1143,12 +1255,14 @@ function aiGen() {
   var cntIn37 = document.getElementById('ai-count');
   var want37 = 5;
   if (cntIn37) want37 = Math.min(20, Math.max(1, Math.round(Number(cntIn37.value) || 5)));
-  if (st) st.textContent = 'ИИ сочиняет ' + want37 + ' заданий по теме «' + topic + '» — секунд 10…';
+  var pc37 = aiParseCmd37(topic);
+  if (pc37.count) want37 = pc37.count;
+  if (st) st.textContent = 'ИИ сочиняет ' + want37 + ' заданий по теме «' + (pc37.rest || topic) + '» — секунд 10…';
   var sys = 'Ты — школьный методист лицея. Составь ровно ' + want37 + ' разных заданий по теме для школьника, чередуя типы. Ответ — ТОЛЬКО валидный JSON-массив без markdown. Форматы: {"type":"choice","q":"вопрос","options":["а","б","в","г"],"correct":0,"explain":"краткое объяснение"}; {"type":"multi","q":"...","options":["а","б","в","г"],"correct":[0,2],"explain":"..."}; {"type":"exact","q":"...","answer":"точный ответ","explain":"..."}; {"type":"gap","q":"текст с пропусками {|слово|}, можно несколько","explain":"..."}; {"type":"match","q":"...","pairs":[["левое","правое"],["левое","правое"]],"explain":"..."}; {"type":"order","q":"...","seq":["первое","второе","третье"],"explain":"..."}; {"type":"group","q":"...","cats":["Категория 1","Категория 2"],"items":[{"t":"слово","c":0},{"t":"слово","c":1}],"explain":"..."}. У каждого задания обязателен правильный ответ. Язык — русский, сложность школьная.';
   fetch('https://text.pollinations.ai/openai', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ model: 'openai-fast', messages: [{ role: 'system', content: sys }, { role: 'user', content: 'Тема: ' + topic }] })
+    body: JSON.stringify({ model: 'openai-fast', messages: [{ role: 'system', content: sys + aiCmdSys37(pc37) }, { role: 'user', content: 'Тема: ' + (pc37.rest || topic) }] })
   }).then(function (r) { return r.json(); }).then(function (j) {
     var txt = '';
     try { txt = j.choices[0].message.content; } catch (eJ) { /* тихо */ }
@@ -3791,6 +3905,24 @@ document.addEventListener('keydown', function (e) {
   else if (e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === ' ') { e.preventDefault(); projNav37(1); }
   else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); projNav37(-1); }
 });
+document.addEventListener('input', function (e) {
+  if (e.target && e.target.id === 'ai-topic') aiHint37();
+});
+document.addEventListener('keydown', function (e) {
+  if (VIEW !== 'trainer' || !TR) return;
+  var tg37 = e.target;
+  if (tg37 && (tg37.tagName === 'INPUT' || tg37.tagName === 'TEXTAREA' || tg37.tagName === 'SELECT')) return;
+  if (e.key === 'Enter') {
+    var bChk37 = document.getElementById('btn-check');
+    var bNxt37 = document.getElementById('btn-next');
+    if (bChk37) { e.preventDefault(); bChk37.click(); }
+    else if (bNxt37 && bNxt37.style.display !== 'none') { e.preventDefault(); bNxt37.click(); }
+  } else if (e.key >= '1' && e.key <= '6') {
+    var opts37 = document.querySelectorAll('[data-opt]');
+    var oi37 = Number(e.key) - 1;
+    if (opts37[oi37] && !opts37[oi37].disabled) { e.preventDefault(); opts37[oi37].click(); }
+  }
+});
 document.addEventListener('click', function (e) {
   var t = e.target;
   if (!t || !t.closest) return;
@@ -3812,6 +3944,8 @@ document.addEventListener('click', function (e) {
   if (t.id === 'btn-nocls') { if (ED) { ED.classes = []; render(true); } return; }
   if (t.id === 'btn-save') { saveRoom(); return; }
   if (t.id === 'btn-ai-gen') { aiGen(); return; }
+  var acEl37 = t.closest ? t.closest('[data-aichip]') : null;
+  if (acEl37) { aiChip37(acEl37.getAttribute('data-aichip')); return; }
   if (t.id === 'btn-scan-pick') { var fs37 = document.getElementById('file-scan'); if (fs37) fs37.click(); return; }
   if (t.id === 'btn-scan-run') { scanGen(); return; }
   if (t.id === 'btn-lib-save') { publishToLibrary37(); return; }
