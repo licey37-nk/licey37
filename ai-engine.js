@@ -848,6 +848,60 @@
       return 'Похоже, вопрос вышел немного расплывчатым 🤔 Отвечать наугад не хочу — хочу попасть точно в цель.\n\nВозможно, речь об одной из этих тем:\n\n' + list + '\nНапиши номер подходящего варианта или перефразируй вопрос своими словами — и я дам развёрнутый ответ по делу!';
     }
 
+    /* ============================================================
+       v5.1 МОСТ CLOUDFLARE WORKERS: вопросы уходят на наш Worker
+       (morning-sun-f5ed), который держит API-ключи у себя — в коде сайта
+       ключей нет и быть не должно. Формат: POST {message, systemPrompt}
+       → {reply}. Если мост недоступен/ошибся — тихо возвращаем '' и
+       срабатывает локальный движок ниже (чат никогда не ломается).
+       Никаких опросов: запрос уходит только когда ученик отправил вопрос.
+       ============================================================ */
+    const AI_CF_BRIDGE37 = 'https://morning-sun-f5ed.radis8853038.workers.dev';
+    let aiBridgeFails37 = 0;
+    let aiBridgeOffUntil37 = 0;
+    function aiBridgeReady37() {
+      return typeof fetch === 'function' && Date.now() >= aiBridgeOffUntil37;
+    }
+    function aiBridgeSystemPrompt37(text) {
+      let kb = '';
+      try {
+        kb = AI_LICEY37_BUILTIN.map(function (t) {
+          return String(t).replace(/^\[([^\]]+)\]\s*->\s*/, '$1. ');
+        }).join('\n');
+      } catch (eKb37) { kb = ''; }
+      return 'Ты — ИИ-Наставник портала МБОУ «Лицей №37» г. Нижнекамска. Отвечай по-русски, '
+        + 'дружелюбно, ясно и по делу, языком, понятным школьнику. Не выдавай готовые решения '
+        + 'контрольных — объясняй ход решения. Если вопрос про лицей, портал или Нижнекамск — '
+        + 'опирайся на мини-базу знаний ниже.\n\nМини-база знаний Лицея №37:\n' + kb;
+    }
+    async function aiBridgeAnswer37(text) {
+      if (!aiBridgeReady37()) return '';
+      try {
+        const ctrl = (typeof AbortController === 'function') ? new AbortController() : null;
+        const tmr = ctrl ? setTimeout(function () { try { ctrl.abort(); } catch (eA37) {} }, 30000) : null;
+        const resp = await fetch(AI_CF_BRIDGE37, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            message: String(text || ''),
+            systemPrompt: aiBridgeSystemPrompt37(text)
+          }),
+          signal: ctrl ? ctrl.signal : undefined
+        });
+        if (tmr) clearTimeout(tmr);
+        if (!resp.ok) throw new Error('bridge HTTP ' + resp.status);
+        const data = await resp.json();
+        const reply = data && (data.reply || data.answer || data.response || data.text);
+        if (!reply || !String(reply).trim()) throw new Error('bridge empty reply');
+        aiBridgeFails37 = 0;
+        return String(reply).trim();
+      } catch (eB37) {
+        aiBridgeFails37++;
+        if (aiBridgeFails37 >= 3) { aiBridgeOffUntil37 = Date.now() + 600000; aiBridgeFails37 = 0; }
+        return '';
+      }
+    }
+
     async function aiAnswer(text) {
       const origQ37 = text;
       try { const fx37 = aiLayoutFix37(text); if (fx37) text = fx37; } catch (eFx37) {}
@@ -867,6 +921,8 @@
           return 'Готово! Я собрал свежий раунд из ' + round.length + ' вопросов и уже открыл его во вкладке «🎮 Игровая Лицея 37» 🎯 Удачи, ' + aiName() + '!';
         }
       }
+      const bridge37 = await aiBridgeAnswer37(text);
+      if (bridge37) { aiLastAnswer37 = bridge37; aiLastFacts37 = []; aiShownFacts37 = 0; return bridge37; }
       const gen37 = await aiGenerateText37(text);
       if (gen37) { aiLastAnswer37 = gen37; return gen37; }
       const urlMatch = text.match(/https?:\/\/[^\s]+/);

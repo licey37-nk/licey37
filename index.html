@@ -6835,12 +6835,13 @@
     }
 
     /* ============ ВИДИМОСТЬ ИИ-НАСТАВНИКА (управляется из Супер-Админки;
-       по умолчанию СКРЫТ, пока обучается — скрипты не тронуты) ============ */
+       по умолчанию ВИДЕН и подключён к мосту Cloudflare; скрипты не тронуты,
+       из Супер-Админки ИИ в любой момент можно снова убрать с сайта) ============ */
     function isAiHidden37() {
       const v = dbLoad('ai_hidden', null);
-      if (v === null || v === undefined || v === '') return true;
-      if (typeof v === 'object') return v.hidden !== false;
-      return v !== false;
+      if (v === null || v === undefined || v === '') return false;
+      if (typeof v === 'object') return v.hidden === true;
+      return v === true;
     }
 
     function applyAiVisibility37() {

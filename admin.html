@@ -289,7 +289,7 @@ console.log('Переводов Квантов:', QUANT_TXS.length);</textarea>
       <div class="term" id="market-out">Ожидание…</div>
 
       <div class="tool-head" style="margin-top:22px;"><h2>🤖 ИИ-Наставник 37 на портале</h2></div>
-      <p class="hint">Кнопка скрывает или возвращает плавающую кнопку и окно ИИ-Наставника для всех учеников (сами скрипты и обучение не затрагиваются — просто не видно, пока ИИ обучается). Состояние хранится в Supabase (site_content → ai_hidden) и применяется мгновенно.</p>
+      <p class="hint">ИИ-Наставник сейчас виден на сайте и отвечает через мост Cloudflare (если мост недоступен — автоматически включается локальный движок, чат не ломается). Кнопка ниже скрывает или возвращает плавающую кнопку и окно ИИ-Наставника для всех учеников (сами скрипты не затрагиваются). Состояние хранится в Supabase (site_content → ai_hidden) и применяется мгновенно.</p>
       <div class="row" style="margin-top:14px;">
         <button class="btn-d" id="ai-toggle">…</button>
       </div>
@@ -1105,9 +1105,9 @@ console.log('Переводов Квантов:', QUANT_TXS.length);</textarea>
 
   function aiHidden37() {
     var v = parseCloudVal(DB['ai_hidden']);
-    if (v === null || v === undefined || v === '') return true;
-    if (typeof v === 'object') return v.hidden !== false;
-    return v !== false;
+    if (v === null || v === undefined || v === '') return false;
+    if (typeof v === 'object') return v.hidden === true;
+    return v === true;
   }
   function renderAiFlag() {
     var b = document.getElementById('ai-toggle');
