@@ -300,18 +300,21 @@ h2 { background:linear-gradient(90deg, #e7eefc, #9fc0ff); -webkit-background-cli
 @media (prefers-reduced-motion: reduce) { .tcard.nested37, .folder37 { transition:none; } }
 
 /* --- Режим доски / проектора --- */
-#proj37 { position:fixed; inset:0; z-index:9999; background:linear-gradient(160deg,#0b1530,#101b3f 60%,#1b2450); color:#eef3ff; overflow:auto; padding:22px 26px; font-size:18px; }
-.proj-head { display:flex; align-items:center; gap:14px; justify-content:space-between; margin-bottom:14px; flex-wrap:wrap; }
-.proj-q { font-size:clamp(26px, 5vw, 44px); font-weight:800; line-height:1.25; margin:10px 0 18px; }
-.proj-opt { display:block; width:100%; text-align:left; background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.18); color:#eef3ff; padding:14px 18px; border-radius:14px; font-size:clamp(20px,3.4vw,30px); margin:10px 0; cursor:pointer; transition:transform .15s ease, background .2s ease; }
-.proj-opt:hover { background:rgba(255,255,255,.14); }
-.proj-opt.ok { background:rgba(16,185,129,.28); border-color:rgba(16,185,129,.8); }
-.proj-opt.bad { background:rgba(239,68,68,.25); border-color:rgba(239,68,68,.75); }
-.proj-ans { font-size:clamp(20px,3.4vw,30px); background:rgba(16,185,129,.16); border:1px solid rgba(16,185,129,.5); padding:14px 18px; border-radius:14px; margin-top:14px; }
+#proj37 { position:fixed; inset:0; z-index:9999; background:#ffffff; color:#101318; overflow:auto; padding:18px 24px; font-size:18px; --pfs:1; }
+.proj-head { display:flex; align-items:center; gap:10px; justify-content:space-between; margin-bottom:12px; flex-wrap:wrap; border-bottom:2px solid #e6e9ef; padding-bottom:10px; }
+.proj-q { font-size:calc(clamp(26px, 5vw, 44px) * var(--pfs)); font-weight:800; line-height:1.25; margin:12px 0 18px; color:#101318; }
+.proj-opt { display:block; width:100%; text-align:left; background:#f4f6fa; border:1.5px solid #d7dce6; color:#101318; padding:14px 18px; border-radius:14px; font-size:calc(clamp(20px,3.4vw,30px) * var(--pfs)); margin:10px 0; cursor:pointer; transition:transform .15s ease, background .2s ease; }
+.proj-opt:hover { background:#e8ecf3; }
+.proj-opt.ok { background:#e5f8ee; border-color:#10b981; color:#065f46; }
+.proj-opt.bad { background:#fdeaea; border-color:#ef4444; color:#991b1b; }
+.proj-ans { font-size:calc(clamp(20px,3.4vw,30px) * var(--pfs)); background:#e5f8ee; border:1.5px solid #10b981; color:#064e3b; padding:14px 18px; border-radius:14px; margin-top:14px; }
 .proj-img { max-height:44vh; max-width:100%; border-radius:12px; margin:10px 0; }
-.proj-pair { font-size:clamp(18px,2.6vw,26px); margin:8px 0; }
-.proj-btn { background:rgba(255,255,255,.1); border:1px solid rgba(255,255,255,.25); color:#fff; border-radius:12px; padding:10px 16px; font-size:18px; cursor:pointer; }
-.proj-btn:hover { background:rgba(255,255,255,.2); }
+.proj-pair { font-size:calc(clamp(18px,2.6vw,26px) * var(--pfs)); margin:8px 0; color:#101318; }
+.proj-btn { background:#f4f6fa; border:1.5px solid #d7dce6; color:#101318; border-radius:12px; padding:10px 14px; font-size:16px; cursor:pointer; font-weight:700; }
+.proj-btn:hover { background:#e8ecf3; }
+.proj-btn.on { background:#2563eb; border-color:#2563eb; color:#fff; }
+.proj-card-num { font-size:15px; font-weight:700; color:#6b7280; margin:14px 0 2px; }
+.proj-sep { border:none; border-top:2px dashed #d7dce6; margin:24px 0; }
 #paste-panel textarea { width:100%; min-height:120px; margin-top:8px; border-radius:10px; border:1px solid var(--line); background:var(--panel); color:var(--tx); padding:10px; font:inherit; }
 
 @media print {
@@ -624,7 +627,8 @@ function renderTeacher(app) {
     '<button class="btn ok" id="btn-new">＋ Новое задание</button>' +
     '<button class="btn ghost" id="btn-drafts" title="Черновики в памяти телефона">🗂 Черновики</button>' +
     '<button class="btn" id="btn-matrix" title="Таблица «Ученики × Задания»">🗂 Матрица</button>' +
-    '<button class="btn ghost" id="btn-drill" title="ВПР / ОГЭ / ЕГЭ и базовые навыки">🎯 Тренажёры</button><button class="btn ghost" id="btn-library" title="Школьная библиотека шаблонов учителей">🌐 Библиотека</button></div>';
+    '<button class="btn ghost" id="btn-drill" title="ВПР / ОГЭ / ЕГЭ и базовые навыки">🎯 Тренажёры</button><button class="btn ghost" id="btn-library" title="Школьная библиотека шаблонов учителей">🌐 Библиотека</button>' +
+    '<button class="btn ok" id="btn-warmup" title="Собрать разминку по темам, где класс ошибался больше всего за последнюю неделю">⏱ Пятиминутка</button></div>';
   if (!my.length) {
     h += '<p class="muted" style="margin-top:12px">Пока нет созданных заданий. Нажмите «Новое задание» — можно собрать урок вручную или сгенерировать карточки ИИ по теме за 5 секунд.</p>';
   }
@@ -642,6 +646,7 @@ function renderTeacher(app) {
       '<button class="btn sm ok" data-act="rep" data-id="' + esc(r.id) + '">📊 Отчёты</button>' +
       '<button class="btn sm" data-act="qr" data-id="' + esc(r.id) + '">▣ QR</button>' +
       '<button class="btn sm" data-act="print" data-id="' + esc(r.id) + '" title="Распечатать на урок (PDF)">🖨 Печать</button>' +
+      '<button class="btn sm warn" data-act="extend" data-id="' + esc(r.id) + '" title="Сдвинуть срок сдачи на 1 день всему классу (уведомление в закрытый чат класса)">⏳ +1 день</button>' +
       '<button class="btn sm ghost" data-act="copy" data-id="' + esc(r.id) + '">📄 Копировать</button>' +
       '<button class="btn sm warn" data-act="toggle" data-id="' + esc(r.id) + '">' + (r.active ? '⏸ Пауза' : '▶️ Запустить') + '</button>' +
       '<button class="btn sm bad" data-act="del" data-id="' + esc(r.id) + '">🗑</button>' +
@@ -1630,12 +1635,15 @@ function openProjector37() {
   for (var i = 0; i < ED.cards.length; i++) { if (!ED.cards[i].folder) flat.push(ED.cards[i]); }
   if (!flat.length) { toast('Добавьте хотя бы один вопрос 🙂', true); return; }
   if (document.getElementById('proj37')) return;
-  PROJ37 = { idx: 0, revealed: false, picked: -1, cards: flat, title: String(ED.title || 'Задание') };
+  var savedMode37 = 'one';
+  try { savedMode37 = localStorage.getItem('proj37_mode') === 'all' ? 'all' : 'one'; } catch (ePs37) { /* тихо */ }
+  PROJ37 = { idx: 0, revealed: false, picked: -1, cards: flat, title: String(ED.title || 'Задание'), mode: savedMode37, fscale: 1 };
   var ov = document.createElement('div');
   ov.id = 'proj37';
-  ov.innerHTML = '<div class="proj-head"><b id="proj-title"></b><span id="proj-count" style="color:#9db3e8"></span><span style="white-space:nowrap"><button class="proj-btn" data-pact="prev">←</button> <button class="proj-btn" data-pact="reveal" title="Показать правильный ответ и решение">💡 Показать ответ и решение</button> <button class="proj-btn" data-pact="next">→</button> <button class="proj-btn" data-pact="close">✕ Закрыть</button></span></div><div id="proj-body"></div>';
+  ov.innerHTML = '<div class="proj-head"><b id="proj-title"></b><span id="proj-count"></span><span style="white-space:nowrap"><button class="proj-btn" data-pact="fdown" title="Уменьшить шрифт">A−</button> <button class="proj-btn" data-pact="fup" title="Увеличить шрифт">A+</button> <button class="proj-btn" id="proj-mode-btn" data-pact="mode" title="Переключить: по одному / все сразу">📋 Все сразу</button> <button class="proj-btn" data-pact="prev">←</button> <button class="proj-btn" data-pact="reveal" title="Показать правильный ответ и решение">💡 Показать ответ и решение</button> <button class="proj-btn" data-pact="next">→</button> <button class="proj-btn" data-pact="close">✕ Закрыть</button></span></div><div id="proj-body"></div>';
   document.body.appendChild(ov);
   try { if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen(); } catch (eF37) { /* тихо */ }
+  projApplyFs37();
   projRender37();
 }
 function projCard37(c) {
@@ -1658,14 +1666,14 @@ function projCard37(c) {
     if (r) h += '<div class="proj-ans">✅ Ответ: <b>' + esc(c.exact || '') + '</b>' + (c.exact2 ? ' или ' + esc(c.exact2) : '') + (c.exact3 ? ' или ' + esc(c.exact3) : '') + (String(c.explain || '').trim() ? '<br>💡 ' + esc(c.explain) : '') + '</div>';
     else h += '<div class="proj-ans" style="opacity:.7">Ответ скрыт — нажмите «Показать ответ и решение»</div>';
   } else if (c.type === 'gap') {
-    var shown = esc(String(c.text || '')).replace(/\{\|([^|}]*)\|\}/g, r ? '<b style="color:#6ee7a0">$1</b>' : '______');
+    var shown = esc(String(c.text || '')).replace(/\{\|([^|}]*)\|\}/g, r ? '<b style="color:#047857">$1</b>' : '______');
     h = '<div class="proj-q">' + shown + '</div>';
     if (c.img) h += '<img class="proj-img" src="' + esc(c.img) + '" alt="">';
     if (r && String(c.explain || '').trim()) h += '<div class="proj-ans">💡 ' + esc(c.explain) + '</div>';
   } else if (c.type === 'match') {
     for (var p = 0; p < (c.pairs || []).length; p++) {
       if (!String(c.pairs[p].l || '').trim() && !String(c.pairs[p].r || '').trim()) continue;
-      h += '<div class="proj-pair"><b>' + esc(c.pairs[p].l) + '</b> → ' + (r ? '<b style="color:#6ee7a0">' + esc(c.pairs[p].r) + '</b>' : '…') + '</div>';
+      h += '<div class="proj-pair"><b>' + esc(c.pairs[p].l) + '</b> → ' + (r ? '<b style="color:#047857">' + esc(c.pairs[p].r) + '</b>' : '…') + '</div>';
     }
     if (r && String(c.explain || '').trim()) h += '<div class="proj-ans">💡 ' + esc(c.explain) + '</div>';
   } else if (c.type === 'order') {
@@ -1683,7 +1691,7 @@ function projCard37(c) {
     }
     if (r && String(c.explain || '').trim()) h += '<div class="proj-ans">💡 ' + esc(c.explain) + '</div>';
   } else if (c.type === 'table') {
-    h += '<table class="tbl-run37" style="font-size:clamp(16px,2.4vw,24px);color:#eef3ff"><tr>';
+    h += '<table class="tbl-run37" style="font-size:calc(clamp(16px,2.4vw,24px) * var(--pfs,1));color:#101318"><tr>';
     for (var tc = 0; tc < (c.tbl.cols || []).length; tc++) h += '<th>' + esc(c.tbl.cols[tc]) + '</th>';
     h += '</tr>';
     for (var tr = 0; tr < (c.tbl.rows || []).length; tr++) {
@@ -1701,18 +1709,36 @@ function projCard37(c) {
   }
   return h;
 }
+function projApplyFs37() {
+  var ov = document.getElementById('proj37');
+  if (!ov || !PROJ37) return;
+  ov.style.setProperty('--pfs', String(PROJ37.fscale || 1));
+  try { localStorage.setItem('proj37_fscale', String(PROJ37.fscale || 1)); } catch (ePf37) { /* тихо */ }
+}
 function projRender37() {
   if (!PROJ37) return;
-  var c = PROJ37.cards[PROJ37.idx];
   var tb = document.getElementById('proj-body');
   var cnt = document.getElementById('proj-count');
   var ti = document.getElementById('proj-title');
+  var mb = document.getElementById('proj-mode-btn');
   if (ti) ti.textContent = '🖥 ' + PROJ37.title;
+  if (mb) { mb.textContent = PROJ37.mode === 'all' ? '1️⃣ По одному' : '📋 Все сразу'; if (PROJ37.mode === 'all') mb.classList.add('on'); else mb.classList.remove('on'); }
+  if (PROJ37.mode === 'all') {
+    if (cnt) cnt.textContent = 'Все вопросы: ' + PROJ37.cards.length;
+    var hAll = '';
+    for (var aI = 0; aI < PROJ37.cards.length; aI++) {
+      hAll += '<div class="proj-card-num">Вопрос ' + (aI + 1) + ' из ' + PROJ37.cards.length + '</div>' + projCard37(PROJ37.cards[aI]);
+      if (aI < PROJ37.cards.length - 1) hAll += '<hr class="proj-sep">';
+    }
+    if (tb) tb.innerHTML = hAll;
+    return;
+  }
+  var c = PROJ37.cards[PROJ37.idx];
   if (cnt) cnt.textContent = 'Вопрос ' + (PROJ37.idx + 1) + ' из ' + PROJ37.cards.length;
   if (tb) tb.innerHTML = c ? projCard37(c) : '';
 }
 function projNav37(d) {
-  if (!PROJ37) return;
+  if (!PROJ37 || PROJ37.mode === 'all') return;
   PROJ37.idx = Math.min(PROJ37.cards.length - 1, Math.max(0, PROJ37.idx + d));
   PROJ37.revealed = false;
   PROJ37.picked = -1;
@@ -2096,6 +2122,7 @@ function handleRoomAct(act, id) {
   for (var i = 0; i < ROOMS.length; i++) { if (ROOMS[i].id === id) { room = ROOMS[i]; break; } }
   if (!room) return;
   if (act === 'print') { openPrint37(room); return; }
+  if (act === 'extend') { extendRoom37(room); return; }
   if (act === 'edit') {
     ED = JSON.parse(JSON.stringify(room));
     if (!ED.timeLimit) ED.timeLimit = 0;
@@ -2145,6 +2172,209 @@ function handleRoomAct(act, id) {
       toast('Задание удалено 🗑');
     });
   }
+}
+
+/* ============ ПРОДЛЕНИЕ СРОКА +1 ДЕНЬ ============ */
+function extendRoom37(room) {
+  var base = room.deadline ? new Date(room.deadline) : new Date();
+  if (isNaN(base.getTime())) base = new Date();
+  base = new Date(base.getTime() + 86400000);
+  var pd = function (n) { return (n < 10 ? '0' : '') + n; };
+  room.deadline = base.getFullYear() + '-' + pd(base.getMonth() + 1) + '-' + pd(base.getDate()) + 'T' + pd(base.getHours()) + ':' + pd(base.getMinutes());
+  upsertById(K_ROOMS, room).then(function () { return loadArr(K_ROOMS); }).then(function (r) {
+    ROOMS = Array.isArray(r) ? r : ROOMS;
+    try { postHomework37(room).catch(function (eHw37) { /* тихо */ }); } catch (eHw2b) { /* тихо */ }
+    return notifyExtend37(room);
+  }).then(function () {
+    render();
+    toast('⏳ Срок сдвинут на +1 день: до ' + fmtDate(room.deadline) + '. Уведомление отправлено в закрытый чат класса 🔔');
+  }).catch(function () { toast('Не удалось продлить срок 😿 Попробуйте ещё раз.', true); });
+}
+function notifyExtend37(room) {
+  var cls = room.classes || [];
+  var text = '⏳ Срок сдачи задания «' + (room.title || 'Задание') + '» (' + (room.teacherName || 'учитель') + ') продлён на 1 день — до ' + fmtDate(room.deadline) + '.';
+  return loadArr('chat').then(function (ch) {
+    var list = Array.isArray(ch) ? ch : [];
+    for (var c = 0; c < cls.length; c++) {
+      list.push({ id: uid('msg'), classId: cls[c], userId: 'tasks37', name: '⏳ Задания · Лицей №37', avatar: '', text: text, ts: Date.now(), edited: false, system: true });
+    }
+    while (list.length > 400) list.shift();
+    return saveVal('chat', list);
+  }).then(function () {
+    return loadVal('notifications').then(function (nm) {
+      var map = (nm && typeof nm === 'object' && !Array.isArray(nm)) ? nm : {};
+      return loadArr('users').then(function (us) {
+        var users = Array.isArray(us) ? us : [];
+        for (var u = 0; u < users.length; u++) {
+          var ur = users[u];
+          if (!ur || ur.role === 'teacher') continue;
+          var ucl = classIdOf(ur.grade, ur.letter);
+          if (!ucl || cls.indexOf(ucl) < 0) continue;
+          var arr = Array.isArray(map[ur.id]) ? map[ur.id] : [];
+          arr.push({ id: uid('ntf'), ts: Date.now(), seen: false, type: 'task37ext', go: 'class', text: text });
+          while (arr.length > 100) arr.shift();
+          map[ur.id] = arr;
+        }
+        return saveVal('notifications', map);
+      });
+    });
+  });
+}
+
+/* ============ ПЯТИМИНУТКИ ИЗ ОШИБОК КЛАССА ============ */
+function warmupStats37(rooms, results) {
+  var wk = Date.now() - 7 * 86400000;
+  var roomsById = {}, byCard = {};
+  for (var r = 0; r < rooms.length; r++) { if (rooms[r]) roomsById[rooms[r].id] = rooms[r]; }
+  for (var i = 0; i < results.length; i++) {
+    var res = results[i];
+    if (!res || !res.ts || res.ts < wk) continue;
+    var room = roomsById[res.roomId];
+    if (!room || !room.cards) continue;
+    var ans = (Array.isArray(res.answers) && res.answers.length) ? res.answers : (Array.isArray(res.perQ) ? res.perQ : []);
+    for (var a = 0; a < ans.length; a++) {
+      var it = ans[a];
+      if (!it || it.ok) continue;
+      var ci = Number(it.i);
+      var card = room.cards[ci];
+      if (!card || card.folder) continue;
+      var key = res.roomId + ':' + ci;
+      if (!byCard[key]) {
+        byCard[key] = { key: key, err: 0, cls: {}, roomTitle: room.title || 'Задание',
+          text: String(card.text || '').replace(/\{\|[^|}]*\|}/g, '___').slice(0, 120),
+          card: JSON.parse(JSON.stringify(card)) };
+      }
+      byCard[key].err++;
+      var cl = res.className || '';
+      if (cl) byCard[key].cls[cl] = (byCard[key].cls[cl] || 0) + 1;
+    }
+  }
+  var arr = [];
+  for (var k in byCard) arr.push(byCard[k]);
+  arr.sort(function (x, y) { return y.err - x.err; });
+  return arr;
+}
+function closeWarmup37() {
+  var ov = document.getElementById('warmup37');
+  if (ov && ov.parentNode) ov.parentNode.removeChild(ov);
+}
+function openWarmup37() {
+  if (document.getElementById('warmup37')) return;
+  Promise.all([loadArr(K_ROOMS), loadArr(K_RESULTS)]).then(function (pr) {
+    ROOMS = Array.isArray(pr[0]) ? pr[0] : [];
+    RESULTS = Array.isArray(pr[1]) ? pr[1] : [];
+    var stats = warmupStats37(ROOMS, RESULTS);
+    var clsOpts = '';
+    for (var g = 0; g < GRADES.length; g++) clsOpts += '<option>' + GRADES[g] + '</option>';
+    var ov = document.createElement('div');
+    ov.id = 'warmup37';
+    ov.innerHTML = '<div class="wu-box37">' +
+      '<div class="row between"><b>⏱ Пятиминутка из ошибок</b><button class="btn ghost sm" id="wu-close">✕</button></div>' +
+      '<p class="muted sm">ИИ соберёт разминку строго по темам, где класс ошибался больше всего за последние 7 дней (по результатам заданий).</p>' +
+      (stats.length ? '' : '<p class="muted sm" style="color:#d97706">⚠️ За последнюю неделю ошибок не найдено — ИИ составит общую разминку.</p>') +
+      '<label class="sm">Класс</label><select id="wu-class">' + clsOpts + '</select>' +
+      '<label class="sm">Сколько вопросов</label><select id="wu-count">' +
+        '<option value="5">5 вопросов</option><option value="7">7 вопросов</option><option value="10" selected>10 вопросов</option><option value="12">12 вопросов</option><option value="15">15 вопросов</option><option value="0">🤖 на усмотрение ИИ</option>' +
+      '</select>' +
+      '<label class="sm">Режим</label><select id="wu-mode">' +
+        '<option value="ai">🤖 ИИ придумает новые вопросы по темам ошибок</option>' +
+        '<option value="man">✍️ Собрать самому — готовые карточки, где ошибались</option>' +
+      '</select>' +
+      '<div id="wu-topics" style="display:none;max-height:200px;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:8px;margin-top:6px"></div>' +
+      '<div class="row" style="margin-top:10px;gap:8px"><button class="btn ok" id="wu-go">✨ Создать пятиминутку</button><span id="wu-status" class="muted sm"></span></div>' +
+      '</div>';
+    document.body.appendChild(ov);
+    function fillTopics() {
+      var mode = document.getElementById('wu-mode');
+      var box = document.getElementById('wu-topics');
+      if (!mode || !box) return;
+      if (mode.value !== 'man') { box.style.display = 'none'; return; }
+      var cls = document.getElementById('wu-class') ? document.getElementById('wu-class').value : '';
+      var sts = warmupStats37(ROOMS, RESULTS).filter(function (x) { return x.cls && x.cls[cls]; });
+      var h = '';
+      for (var i = 0; i < sts.length && i < 20; i++) {
+        h += '<label class="wu-topic37"><input type="checkbox" checked data-key="' + esc(sts[i].key) + '"><span><b>' + esc(sts[i].roomTitle) + ':</b> ' + esc(sts[i].text) + ' <span class="muted sm">(ошибок: ' + sts[i].err + ')</span></span></label>';
+      }
+      box.innerHTML = h || '<p class="muted sm">По этому классу ошибок за неделю не найдено — отметьте другой класс или используйте ИИ.</p>';
+      box.style.display = 'block';
+    }
+    ov.addEventListener('click', function (e) {
+      var t = e.target;
+      if (!t || !t.id) return;
+      if (t.id === 'wu-close') closeWarmup37();
+      else if (t.id === 'wu-go') warmupCreate37();
+    });
+    var modeSel = document.getElementById('wu-mode');
+    var clsSel = document.getElementById('wu-class');
+    if (modeSel) modeSel.addEventListener('change', fillTopics);
+    if (clsSel) clsSel.addEventListener('change', fillTopics);
+  }).catch(function () { toast('Не удалось загрузить данные об ошибках 😿', true); });
+}
+function warmupCreate37() {
+  var clsEl = document.getElementById('wu-class');
+  var cntEl = document.getElementById('wu-count');
+  var modeEl = document.getElementById('wu-mode');
+  var st = document.getElementById('wu-status');
+  if (!clsEl || !modeEl) return;
+  var cls = clsEl.value;
+  var want = cntEl ? (Number(cntEl.value) || 0) : 10;
+  var mode = modeEl.value;
+  var finish = function (cards) {
+    if (!cards.length) { if (st) st.textContent = 'Не удалось собрать вопросы 😿'; return; }
+    closeWarmup37();
+    var d = new Date();
+    ED = { id: uid('r'), code: '', title: '⏱ Пятиминутка · ' + cls + ' · ' + d.getDate() + '.' + (d.getMonth() + 1),
+      classes: [cls], access: 'classes', cards: cards, active: true, ts: Date.now(), timeLimit: 0, deadline: '' };
+    VIEW = 'editor';
+    render();
+    toast('⏱ Пятиминутка готова: ' + cards.length + ' вопросов по ошибкам ' + cls + '. Проверьте и опубликуйте!');
+  };
+  var stats = warmupStats37(ROOMS, RESULTS).filter(function (x) { return x.cls && x.cls[cls]; });
+  if (mode === 'man') {
+    var boxes = document.querySelectorAll('#wu-topics input:checked');
+    if (!boxes.length) { if (st) st.textContent = 'Отметьте хотя бы одну тему ✍️'; return; }
+    var all = stats, cards37 = [];
+    for (var b = 0; b < boxes.length && cards37.length < 20; b++) {
+      var kk = boxes[b].getAttribute('data-key');
+      for (var q = 0; q < all.length; q++) { if (all[q].key === kk) { cards37.push(all[q].card); break; } }
+    }
+    finish(cards37);
+    return;
+  }
+  if (st) st.textContent = '🤖 ИИ изучает ошибки класса ' + cls + '…';
+  var tl = '';
+  var topics = stats.slice(0, 12);
+  for (var t = 0; t < topics.length; t++) { tl += (t + 1) + '. ' + topics[t].text + '\n'; }
+  var sys = 'Ты — школьный методист. Составь короткую устную разминку (пятиминутку) для урока. ' + (want ? 'Ровно ' + want : 'Оптимальное количество от 5 до 12') + ' коротких вопросов с точными краткими ответами СТРОГО по перечисленным темам — именно в них класс ошибался чаще всего. Ответ — только валидный JSON-массив без markdown: [{"q":"вопрос","answer":"краткий ответ","explain":"одно предложение-пояснение"}].';
+  fetch('https://text.pollinations.ai/openai', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ model: 'openai-fast', messages: [{ role: 'system', content: sys }, { role: 'user', content: 'Класс ' + cls + '. Темы, где класс ошибался больше всего за неделю:\n' + (tl || 'темы недоступны — составь общую школьную разминку для ' + cls + '.') }] })
+  }).then(function (r) { return r.json(); }).then(function (j) {
+    var txt = '';
+    try { txt = j.choices[0].message.content; } catch (eJ37) { /* тихо */ }
+    var m = txt.match(/\[[\s\S]*\]/);
+    if (!m) throw new Error('no json');
+    var items = JSON.parse(m[0]);
+    var cards = [];
+    for (var i = 0; i < items.length && cards.length < 20; i++) {
+      var it = items[i];
+      if (!it || !it.q || !it.answer) continue;
+      var c = newCard('exact');
+      c.text = String(it.q);
+      c.exact = String(it.answer);
+      c.explain = String(it.explain || '');
+      c.hint = c.explain;
+      cards.push(c);
+    }
+    if (!cards.length) throw new Error('empty');
+    finish(cards);
+  }).catch(function () {
+    var fb = [];
+    for (var f = 0; f < stats.length && fb.length < (want || 8); f++) fb.push(stats[f].card);
+    if (fb.length) { toast('ИИ недоступен — собрал готовые карточки из ошибок 👍'); finish(fb); }
+    else if (st) st.textContent = 'ИИ недоступен и готовых карточек нет. Попробуйте режим «Самому».';
+  });
 }
 
 /* ============ ВХОД УЧЕНИКА ============ */
@@ -3586,6 +3816,7 @@ document.addEventListener('click', function (e) {
   if (t.id === 'btn-paste-make') { makeFromPaste37(); return; }
   if (t.id === 'btn-ai-explains') { aiExplains37(); return; }
   if (t.id === 'btn-project') { openProjector37(); return; }
+  if (t.id === 'btn-warmup') { openWarmup37(); return; }
   if (t.id === 'btn-sound') {
     SND_ON = !SND_ON;
     try { localStorage.setItem('lp37_tasks37_sound', JSON.stringify(SND_ON)); } catch (eSnd) { /* тихо */ }
@@ -3637,6 +3868,9 @@ document.addEventListener('click', function (e) {
     else if (pa37 === 'prev') projNav37(-1);
     else if (pa37 === 'next') projNav37(1);
     else if (pa37 === 'reveal') { if (PROJ37) { PROJ37.revealed = true; projRender37(); } }
+    else if (pa37 === 'mode') { if (PROJ37) { PROJ37.mode = PROJ37.mode === 'all' ? 'one' : 'all'; try { localStorage.setItem('proj37_mode', PROJ37.mode); } catch (ePm37) { /* тихо */ } projRender37(); } }
+    else if (pa37 === 'fup') { if (PROJ37) { PROJ37.fscale = Math.min(2, Math.round((PROJ37.fscale + 0.15) * 100) / 100); projApplyFs37(); } }
+    else if (pa37 === 'fdown') { if (PROJ37) { PROJ37.fscale = Math.max(0.6, Math.round((PROJ37.fscale - 0.15) * 100) / 100); projApplyFs37(); } }
     return;
   }
   var po37 = t.closest('[data-popt]');

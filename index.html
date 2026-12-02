@@ -3456,6 +3456,48 @@
     @keyframes reactFade37 { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
     .react-more-pop button { border: none; background: transparent; font-size: 1.3rem; cursor: pointer; padding: 2px 4px; border-radius: 8px; transition: transform 0.12s, background 0.12s; }
     .react-more-pop button:hover { transform: scale(1.25); background: var(--primary-soft); }
+    .post-react.react-arrow37 { font-size: 1.05rem; padding: 3px 9px; transition: transform 0.2s; }
+    .post-react.react-arrow37.open37 { transform: rotate(90deg); }
+    .react-more-pop.r37-full { flex-wrap: wrap; max-width: min(300px, calc(100vw - 32px)); }
+    .react-more-pop.r37-full button { font-size: 1.4rem; padding: 3px 5px; animation: reactSpring37 0.42s cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+    @keyframes reactSpring37 {
+      0% { opacity: 0; transform: scale(0.2) translateY(10px); }
+      60% { opacity: 1; transform: scale(1.25) translateY(-2px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    .dm-react-picker37 {
+      position: fixed; bottom: 96px; left: 50%; transform: translateX(-50%);
+      z-index: 9800; display: flex; flex-wrap: wrap; justify-content: center; align-items: center;
+      gap: 4px; padding: 10px 12px; max-width: min(430px, calc(100vw - 24px));
+      background: var(--card); border: 1.5px solid var(--border); border-radius: 22px;
+      box-shadow: 0 18px 45px rgba(15, 23, 42, 0.3);
+      animation: reactFade37 0.2s ease;
+    }
+    .dm-react-picker37 .r37-pem {
+      border: none; background: transparent; font-size: 1.5rem; cursor: pointer;
+      width: 44px; height: 44px; border-radius: 14px; line-height: 1;
+      animation: reactSpring37 0.42s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+      transition: transform 0.12s, background 0.12s;
+    }
+    .dm-react-picker37 .r37-pem:hover { transform: scale(1.25); background: var(--primary-soft); }
+    .dm-react-picker37 > button#r37-pick-arrow {
+      border: none; background: var(--primary-soft); color: var(--primary);
+      font-size: 1rem; cursor: pointer; width: 36px; height: 36px; border-radius: 50%;
+      transition: transform 0.2s;
+    }
+    .dm-react-picker37.expanded37 > button#r37-pick-arrow { transform: rotate(90deg); }
+    .dm-react-picker37 .r37-pmore { display: none; flex-wrap: wrap; justify-content: center; gap: 2px; width: 100%; padding-top: 6px; border-top: 1.5px solid var(--border); }
+    .dm-react-picker37.expanded37 .r37-pmore { display: flex; }
+    .dm-react-picker37 .r37-pmore .r37-phidden {
+      width: 40px; height: 40px; font-size: 1.35rem;
+      animation: reactSpring37 0.38s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+    }
+    .dm-react-more37 { font-size: 0.85rem; opacity: 0.75; }
+    @media (max-width: 560px) {
+      .dm-react-picker37 { bottom: 84px; max-width: calc(100vw - 20px); gap: 2px; padding: 8px; }
+      .dm-react-picker37 .r37-pem { width: 40px; height: 40px; font-size: 1.35rem; }
+      .react-more-pop.r37-full { max-width: calc(100vw - 28px); }
+    }
     /* ---- Голосовые сообщения ---- */
     .voice-bubble { display: flex; align-items: center; gap: 8px; margin: 6px 0 2px; min-width: 170px; }
     .voice-bubble.voice-expired37 {
@@ -3982,16 +4024,20 @@
     /* ---- Эмодзи-пикер ---- */
     .emoji-picker {
       position: absolute; bottom: 78px; left: 12px; z-index: 30; display: none;
-      grid-template-columns: repeat(8, 1fr); gap: 2px; padding: 10px; max-width: 320px;
+      flex-wrap: wrap; gap: 2px; padding: 10px; max-width: min(320px, calc(100vw - 24px));
       background: var(--card); border: 1px solid var(--border); border-radius: 16px;
       box-shadow: var(--shadow-lg);
     }
-    .emoji-picker.open { display: grid; }
+    .emoji-picker.open { display: flex; }
     .emoji-picker button {
       background: none; border: none; font-size: 1.25rem; cursor: pointer;
       width: 36px; height: 36px; border-radius: 10px; line-height: 1;
     }
     .emoji-picker button:hover { background: var(--bg); transform: scale(1.15); }
+    .emoji-picker button.r37-eh { display: none; }
+    .emoji-picker.expanded37 button.r37-eh { display: block; animation: reactSpring37 0.36s cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+    .emoji-picker #emoji-more37 { background: var(--primary-soft); color: var(--primary); border-radius: 50%; font-size: 0.95rem; transition: transform 0.2s; }
+    .emoji-picker.expanded37 #emoji-more37 { transform: rotate(90deg); }
 
     /* ---- Мини-карточка профиля ---- */
     .mini-profile-card {
@@ -4439,7 +4485,7 @@
       .ai-head-actions button { min-width: 40px; min-height: 40px; }
       #ai-send, .ai-input-row .ai-side-btn { width: 44px; height: 44px; min-width: 44px; }
       .ai-badge37 { display: none; }
-      .emoji-picker { grid-template-columns: repeat(6, 1fr); max-width: calc(100vw - 40px); }
+      .emoji-picker { max-width: calc(100vw - 24px); }
     }
     /* 26. ДОПОЛНЕНИЕ: мелкие элементы ИИ-оболочки */
     .ai-meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 6px; }
@@ -9883,7 +9929,7 @@
             const reactHtml = Object.keys(reacts).filter(function (em) { return reacts[em] && reacts[em].length; }).map(function (em) {
               const on = reacts[em].indexOf(user.id) !== -1;
               return '<button type="button" class="dm-react' + (on ? ' on' : '') + '" data-dm-react="' + esc(m.id) + '|' + em + '">' + em + ' ' + reacts[em].length + '</button>';
-            }).join('');
+            }).join('') + '<button type="button" class="dm-react dm-react-more37" data-dm-react-more="' + esc(m.id) + '" title="Все реакции">➤</button>';
             const quoteHtml = m.replyTo ? '<div class="dm-quote"><b>↩️ ' + esc(m.replyTo.name) + '</b> · ' + esc(String(m.replyTo.text || '📷 Фото').slice(0, 60)) + '</div>' : '';
             const fwdHtml = m.fwdFrom ? '<div class="dm-fwd">↪️ Переслано от ' + esc(m.fwdFrom) + '</div>' : '';
             return dayPill37 + '<div class="mini-msg' + (mine ? ' own' : '') + '">' +
@@ -10017,7 +10063,7 @@
           const on2 = !!(user && lst2.indexOf(user.id) !== -1);
           html += '<button type="button" class="post-react' + (on2 ? ' on' : '') + '" data-post-react="' + esc(p.id) + '|' + em + '">' + em + ' <span>' + lst2.length + '</span></button>';
         });
-        if (user) html += '<button type="button" class="post-react" data-react-more="' + esc(p.id) + '" title="Ещё реакции">➕</button>';
+        if (user) html += '<button type="button" class="post-react react-arrow37" data-react-more="' + esc(p.id) + '" title="Все реакции">➤</button>';
         html += '</div>';
         return html;
       } catch (ePr37) { return ''; }
@@ -10066,6 +10112,7 @@
       if (putting) { try { playDmSound37('in'); } catch (eSn37) { /* тихо */ } }
     }
 
+    const POST_REACT_ALL37 = POST_REACT_MORE37.concat(['😍', '🤔', '😅', '🙏', '💪', '⭐', '✨', '🫡', '🤝']);
     function toggleReactMore37(btn) {
       try {
         if (reactPopEl37) { closeReactMore37(); return; }
@@ -10073,12 +10120,13 @@
         const holder = btn.closest('.post-reactions');
         if (!holder || !postId) return;
         const pop = document.createElement('div');
-        pop.className = 'react-more-pop';
-        pop.innerHTML = POST_REACT_MORE37.map(function (em) {
-          return '<button type="button" data-post-react="' + postId + '|' + em + '">' + em + '</button>';
+        pop.className = 'react-more-pop r37-full';
+        pop.innerHTML = POST_REACT_ALL37.map(function (em, i) {
+          return '<button type="button" data-post-react="' + postId + '|' + em + '" style="animation-delay:' + (i * 28) + 'ms">' + em + '</button>';
         }).join('');
         holder.appendChild(pop);
         reactPopEl37 = pop;
+        btn.classList.add('open37');
       } catch (e37) {}
     }
 
@@ -10666,6 +10714,37 @@
       renderDmMessages();
     }
 
+    /* ---- Анимированный пикер реакций на сообщения: 5 базовых + стрелка «все» ---- */
+    const DM_REACT_FAST37 = ['❤️', '🔥', '😂', '👍', '😮'];
+    function closeDmReactPicker37() {
+      try { const p = document.getElementById('dm-react-picker37'); if (p && p.parentNode) p.parentNode.removeChild(p); } catch (e37) { /* тихо */ }
+    }
+    function openDmReactPicker37(msgId) {
+      try {
+        if (!msgId) return;
+        const old37 = document.getElementById('dm-react-picker37');
+        if (old37) { closeDmReactPicker37(); return; }
+        const host = document.getElementById('dm-list-modal');
+        if (!host) { toggleDmReaction(msgId, '❤️'); return; }
+        const picker = document.createElement('div');
+        picker.id = 'dm-react-picker37';
+        picker.className = 'dm-react-picker37';
+        let ph = '';
+        for (let i = 0; i < DM_REACT_FAST37.length; i++) {
+          ph += '<button type="button" class="r37-pem" data-rpick="' + msgId + '|' + DM_REACT_FAST37[i] + '" style="animation-delay:' + (i * 40) + 'ms">' + DM_REACT_FAST37[i] + '</button>';
+        }
+        ph += '<button type="button" id="r37-pick-arrow" title="Все реакции">➤</button>';
+        ph += '<div class="r37-pmore">';
+        const extra37 = EMOJI37.filter(function (em) { return DM_REACT_FAST37.indexOf(em) === -1; });
+        for (let j = 0; j < extra37.length; j++) {
+          ph += '<button type="button" class="r37-pem r37-phidden" data-rpick="' + msgId + '|' + extra37[j] + '" style="animation-delay:' + (j * 22) + 'ms">' + extra37[j] + '</button>';
+        }
+        ph += '</div>';
+        picker.innerHTML = ph;
+        host.appendChild(picker);
+      } catch (e37) { /* тихо */ }
+    }
+
     function startDmReply(msg) {
       if (!msg) return;
       editingDmId = null;
@@ -10762,7 +10841,7 @@
       const m = found.msg;
       if (!m) return;
       if (action === 'reply') { startDmReply(m); return; }
-      if (action === 'react') { toggleDmReaction(id, '❤️'); return; }
+      if (action === 'react') { openDmReactPicker37(id); return; }
       if (action === 'copy') { copyTextToClipboard(m.text || '📷 Фото'); return; }
       if (action === 'fwd') { openForwardPicker(m); return; }
       if (action === 'edit') { if (user && m.from === user.id) startDmEdit(m); return; }
@@ -11392,6 +11471,21 @@
         if (photoEl) { showPhotoViewer(photoEl.getAttribute('src')); return; }
         const voiceBtnDm37 = e.target.closest('[data-voice-btn]');
         if (voiceBtnDm37) { handleVoiceBtnClick37(voiceBtnDm37.getAttribute('data-voice-btn')); return; }
+        const reactMore37 = e.target.closest('[data-dm-react-more]');
+        if (reactMore37) { openDmReactPicker37(reactMore37.getAttribute('data-dm-react-more')); return; }
+        const pickEm37 = e.target.closest('[data-rpick]');
+        if (pickEm37) {
+          const pv37 = (pickEm37.getAttribute('data-rpick') || '').split('|');
+          closeDmReactPicker37();
+          if (pv37.length === 2) toggleDmReaction(pv37[0], pv37[1]);
+          return;
+        }
+        const pickAr37 = e.target.closest('#r37-pick-arrow');
+        if (pickAr37) {
+          const pEl37 = document.getElementById('dm-react-picker37');
+          if (pEl37) pEl37.classList.toggle('expanded37');
+          return;
+        }
         const reactBtn = e.target.closest('[data-dm-react]');
         if (reactBtn) {
           const val = reactBtn.getAttribute('data-dm-react') || '';
@@ -11723,6 +11817,8 @@
           return;
         }
         if (reactPopEl37 && !e.target.closest('.react-more-pop') && !e.target.closest('[data-react-more]')) closeReactMore37();
+        const dmPickLive37 = e.target.closest ? e.target.closest('.dm-react-picker37') : null;
+        if (!dmPickLive37 && !(e.target.closest && e.target.closest('[data-dm-react-more]'))) closeDmReactPicker37();
         const pReactBtn37 = e.target.closest('[data-post-react]');
         if (pReactBtn37) {
           const rv37 = (pReactBtn37.getAttribute('data-post-react') || '').split('|');
@@ -17933,7 +18029,7 @@ try {
             const reactHtml = Object.keys(reacts).filter(function (em) { return reacts[em] && reacts[em].length; }).map(function (em) {
               const on = reacts[em].indexOf(user.id) !== -1;
               return '<button type="button" class="dm-react' + (on ? ' on' : '') + '" data-dm-react="' + esc(m.id) + '|' + em + '">' + em + ' ' + reacts[em].length + '</button>';
-            }).join('');
+            }).join('') + '<button type="button" class="dm-react dm-react-more37" data-dm-react-more="' + esc(m.id) + '" title="Все реакции">➤</button>';
             const quoteHtml = m.replyTo ? '<div class="dm-quote" data-dm-quote="' + esc(m.replyTo.id || '') + '"><b>↩️ ' + esc(m.replyTo.name) + '</b> · ' + esc(String(m.replyTo.text || '📷 Фото').slice(0, 60)) + '</div>' : '';
             const fwdHtml = m.fwdFrom ? '<div class="dm-fwd">↪️ Переслано от ' + esc(m.fwdFrom) + '</div>' : '';
             const contAva = cont ? '' : msgAvatarHtml(m.avatar, 'mini-ava ava-ring ' + itagRing37(getUserById(m.from)));
@@ -18070,7 +18166,12 @@ try {
         const picker = document.createElement('div');
         picker.id = 'emoji-picker37';
         picker.className = 'emoji-picker';
-        picker.innerHTML = EMOJI37.map(function (e) { return '<button type="button" data-emoji="' + e + '">' + e + '</button>'; }).join('');
+        let ph37 = '';
+        for (let q37 = 0; q37 < EMOJI37.length; q37++) {
+          ph37 += '<button type="button" data-emoji="' + EMOJI37[q37] + '"' + (q37 >= 5 ? ' class="r37-eh" style="animation-delay:' + ((q37 - 5) * 22) + 'ms"' : '') + '>' + EMOJI37[q37] + '</button>';
+        }
+        ph37 += '<button type="button" id="emoji-more37" title="Все эмодзи">➤</button>';
+        picker.innerHTML = ph37;
         const content = mdm.querySelector('.modal-content');
         if (content) content.appendChild(picker);
         const scrollBtn = document.createElement('button');
@@ -18647,6 +18748,12 @@ try {
         if (emojiBtn) {
           const picker = document.getElementById('emoji-picker37');
           if (picker) picker.classList.toggle('open');
+          return;
+        }
+        const emojiMore37 = e.target.closest ? e.target.closest('#emoji-more37') : null;
+        if (emojiMore37) {
+          const pk37 = document.getElementById('emoji-picker37');
+          if (pk37) pk37.classList.toggle('expanded37');
           return;
         }
         const emoji = e.target.closest ? e.target.closest('[data-emoji]') : null;
