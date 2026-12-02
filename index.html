@@ -4532,19 +4532,19 @@
         <div class="card card-hover feature-card">
           <div class="feature-icon">🎮</div>
           <h3>Игры Первых</h3>
-          <p>Викторины, интеллектуальные игры и челленджи «Движения Первых» с ⚡ Квантами.</p>
+          <p>Викторины, интеллектуальные игры и челленджи «Движения Первых».</p>
           <button class="btn btn-outline btn-sm" data-tab="games">Перейти →</button>
         </div>
         <div class="card card-hover feature-card">
           <div class="feature-icon">👤</div>
           <h3>Профиль</h3>
-          <p>Твой аватар, класс, статус и накопленные ⚡ Кванты за активности портала.</p>
+          <p>Твой аватар, класс, статус и ⚡ Кванты.</p>
           <button class="btn btn-outline btn-sm" data-tab="profile">Перейти →</button>
         </div>
         <div class="card card-hover feature-card">
           <div class="feature-icon">⚡</div>
           <h3>Баллы и награды</h3>
-          <p>Зарабатывай ⚡ Кванты за участие в жизни лицея и обменивай их на награды и темы оформления.</p>
+          <p>Обменивай ⚡ Кванты на награды и темы оформления.</p>
           <button class="btn btn-outline btn-sm" data-tab="profile">Мой счёт →</button>
         </div>
       </div>
@@ -4877,13 +4877,13 @@
         <div class="section-icon">🎮</div>
         <div>
           <h2 data-editable="games-title">Игровая Лицея 37</h2>
-          <p data-editable="games-desc">Викторина, тренажёр реакции и почта комплиментов — зарабатывай ⚡ Кванты!</p>
+          <p data-editable="games-desc">Викторина, тренажёр реакции и почта комплиментов.</p>
         </div>
       </div>
 
       <div class="card" style="margin-bottom:20px;">
         <h3 class="info-title" data-editable="quiz-title">🧠 Умная викторина Лицея №37</h3>
-        <p class="info-desc" data-editable="quiz-desc">10 случайных вопросов о лицее, Нижнекамске, Татарстане, Python, физике, математике и логике. +10 ⚡ Q за каждый правильный ответ!</p>
+        <p class="info-desc" data-editable="quiz-desc">10 случайных вопросов о лицее, Нижнекамске, Татарстане, Python, физике, математике и логике.</p>
         <div id="quiz-intro">
           <div style="display:flex; gap:10px; flex-wrap:wrap;">
             <button class="btn btn-primary" id="quiz-start-btn">🚀 Начать раунд (10 вопросов)</button>
@@ -4915,7 +4915,7 @@
 
       <div class="card" style="margin-bottom:20px;">
         <h3 class="info-title" data-editable="reaction-title">⚡ Мини-тренажёр скорости реакции — «Поймай импульс Лицея 37»</h3>
-        <p class="info-desc">Нажми на зону, приготовься, а когда она загорится зелёным — кликай как можно быстрее! Замер в миллисекундах, за школьный рекорд — +15 ⚡ Квантов.</p>
+        <p class="info-desc">Нажми на зону, приготовься, а когда она загорится зелёным — кликай как можно быстрее! Замер в миллисекундах — побей школьный рекорд!</p>
         <div class="reaction-zone idle" id="reaction-zone">Нажми, чтобы начать</div>
         <div class="reaction-result" id="reaction-result"></div>
         <h4 style="margin:16px 0 10px;">🏆 Топ-10 рекордов учеников</h4>
@@ -7250,7 +7250,7 @@
       const stats = [
         { icon: '🧑‍🎓', value: String(users.length), label: 'Учеников на портале' },
         { icon: '🏫', value: '55', label: 'Классов: 1–11, буквы А–Д' },
-        { icon: '⚡', value: String(totalPoints), label: 'Квантов заработано' },
+        { icon: '⚡', value: String(totalPoints), label: 'Баланс Квантов' },
         { icon: '🧩', value: '6', label: 'Разделов портала' }
       ];
       document.getElementById('home-stats').innerHTML = stats.map(function (s) {
@@ -8617,7 +8617,7 @@
         if (getPet(currentClass)) addPetXp(currentClass, 5);
         addPointsToUser(user.id, 5, '✅ Домашка сделана: ' + (item.subject || 'задание'), 'homework');
         renderHomework();
-        toast('✅ Готово! +5 ⚡ Q в профиль и +5 XP питомцу.', 'success');
+        toast('✅ Готово! Домашка отмечена сделанной.', 'success');
       });
 } catch (errInit37) { try { console.error("Инициализация модуля:", errInit37); } catch (eI37) {} }
 
@@ -14236,7 +14236,7 @@ try {
         });
         if (picked === q.correct) {
           quizScore++;
-          document.getElementById('quiz-hint').textContent = '✅ Верно! +10 ⚡ Q';
+          document.getElementById('quiz-hint').textContent = '✅ Верно!';
           const user = getCurrentUser();
           if (user) addPointsToUser(user.id, 10, '🧠 Викторина: правильный ответ', 'game');
         } else {
@@ -14259,7 +14259,7 @@ try {
         '<div class="quiz-result-box">' +
           '<div style="font-size:2.2rem;">' + (quizScore >= 8 ? '🏆' : quizScore >= 5 ? '🎯' : '💪') + '</div>' +
           '<h3>Результат: ' + quizScore + ' из ' + quizRound.length + '</h3>' +
-          '<p class="info-desc">' + (user ? 'Начислено ⚡ +' + (quizScore * 10) + ' Q в твой профиль!' : 'Войди в аккаунт, чтобы получать Кванты за ответы!') + '</p>' +
+          '<p class="info-desc">' + (user ? 'Отличная работа! Возвращайся за новыми вопросами 🧠' : 'Войди в аккаунт, чтобы сохранять свои результаты!') + '</p>' +
           '<button class="btn btn-primary" id="quiz-again-btn">🔄 Ещё раунд</button>' +
         '</div>';
       if (quizScore >= 8) launchConfetti();

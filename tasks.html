@@ -1438,7 +1438,7 @@ function renderTrainer(app) {
     var lastA = TR.answers[TR.answers.length - 1];
     var wasOk = !!(lastA && lastA.ok);
     if (wasOk) {
-      h += '<p class="hint-p" style="border-color:var(--ok)">✅ <b>Верно!</b> Отличная работа' + (!TR.redo && TR.points ? ' · ⚡ ' + TR.points + ' квантов' : '') + '</p>';
+      h += '<p class="hint-p" style="border-color:var(--ok)">✅ <b>Верно!</b> Отличная работа' + '</p>';
     } else {
       h += '<p class="hint-p" style="border-color:var(--bad)">❌ <b>Неверно.</b> Правильный ответ: <b>' + esc(correctText(card)) + '</b></p>';
       if (card.explain) h += '<p class="hint-p">💡 ' + esc(card.explain) + '</p>';
@@ -1469,7 +1469,7 @@ function registerAnswer(frac, given) {
     TR.scorePts += pts;
     if (!TR.redo) TR.points += 100 * mult;
     sndOk(); confetti();
-    toast((mult > 1 ? '🔥 Комбо ×' + mult + '! ' : '✅ Верно! ') + (!TR.redo ? '⚡ +' + (100 * mult) : '💪 Закрепляем!'));
+    toast((mult > 1 ? '🔥 Комбо ×' + mult + '! ' : '✅ Верно! ') + (!TR.redo ? '💪 Так держать!' : '💪 Закрепляем!'));
   } else {
     TR.streak = 0;
     sndBad();
@@ -1761,7 +1761,7 @@ function renderResult(app) {
       '<div class="bigstat"><b>' + rec.score + '/' + rec.maxScore + '</b><span>баллов набрано</span></div>' +
       '<div class="bigstat"><b>' + fmtTime(rec.timeSpent) + '</b><span>затрачено времени</span></div>' +
       '<div class="bigstat"><b>🔥 ' + rec.bestStreak + '</b><span>лучшая серия</span></div>' +
-      '<div class="bigstat"><b>⚡ ' + rec.points + '</b><span>квантов заработано</span></div>' +
+      '<div class="bigstat"><b>' + rec.points + '</b><span>баллов за задание</span></div>' +
       '</div>';
     if (!rec.checked) h += '<p class="muted sm" style="margin-top:8px">✍️ В задании есть вопросы с ручной проверкой — учитель проверит их и добавит баллы к оценке.</p>';
     if (wrong.length && showMode === 'now' && !TR.redoDone) {
