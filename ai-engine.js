@@ -893,6 +893,7 @@
     }
     async function aiBridgeAnswer37(text) {
       if (!aiBridgeReady37()) return '';
+      try { aiAddStep37('🤖 Спрашиваю ГигаЧат...'); } catch (eTs37) {}
       try {
         const ctrl = (typeof AbortController === 'function') ? new AbortController() : null;
         aiActiveAbort37 = ctrl;
@@ -908,7 +909,7 @@
           signal: ctrl ? ctrl.signal : undefined
         });
         if (tmr) clearTimeout(tmr);
-        if (!resp.ok) throw new Error('bridge HTTP ' + resp.status);
+        if (!resp.ok) { aiAddStep37('⚠️ ГигаЧат не ответил (HTTP ' + resp.status + ')'); throw new Error('bridge HTTP ' + resp.status); }
         const data = await resp.json();
         const reply = data && (data.reply || data.answer || data.response || data.text);
         if (!reply || !String(reply).trim()) throw new Error('bridge empty reply');
@@ -961,9 +962,11 @@
       if (typeof fetch !== 'function') return '';
       const msgs37 = aiFbMessages37(text);
       const order37 = aiFbOrder37();
+      const fbLabel37 = { ovh: 'OVH · gpt-oss (ЕС)', llm7: 'LLM7', kilo: 'Kilo Gateway' };
       for (let i = 0; i < order37.length; i++) {
         const p37 = order37[i];
         if (Date.now() < aiFbOff37[p37.id]) continue;
+        try { aiAddStep37('📡 Спрашиваю ' + (fbLabel37[p37.id] || p37.id) + '...'); } catch (eTs37) {}
         try {
           const ctrl37 = (typeof AbortController === 'function') ? new AbortController() : null;
           aiActiveAbort37 = ctrl37;
@@ -978,7 +981,25 @@
           if (!resp37.ok) throw new Error('HTTP ' + resp37.status);
           const data37 = await resp37.json();
           aiActiveAbort37 = null;
-          const c37 = data37 && data37.choices && data37.choices[0] && data37.choices[0].message && data37.choices[0].message.content;
+          let c37 = data37 && data37.choices && data37.choices[0] && data37.choices[0].message && data37.choices[0].message.content;
+          /* показываем настоящий ход мыслей модели, если он пришёл */
+          try {
+            const m37 = (data37 && data37.choices && data37.choices[0] && data37.choices[0].message) || {};
+            let r37 = m37.reasoning_content || m37.reasoning || '';
+            if (!r37 && typeof c37 === 'string' && c37.indexOf('</think}') === -1 && c37.indexOf('</think') !== -1) {
+              const pr37 = c37.split('</think');
+              r37 = String(pr37[0] || '').replace(/<think[^>]*>/g, '');
+              c37 = pr37.slice(1).join('</think').replace(/^[^>]*>/, '');
+            }
+            if (r37) {
+              const flat37 = String(r37).replace(/\s+/g, ' ').trim();
+              const lines37 = flat37.match(/[^.!?]+[.!?]+\s?|[^.!?]+$/g) || [flat37];
+              for (let k = 0; k < Math.min(6, lines37.length); k++) {
+                const ln37 = lines37[k].trim();
+                if (ln37) aiAddStep37('🧠 ' + (ln37.length > 140 ? ln37.slice(0, 140) + '…' : ln37));
+              }
+            }
+          } catch (eRr37) {}
           if (!c37 || !String(c37).trim()) throw new Error('empty reply');
           aiFbFails37[p37.id] = 0;
           /* OVH: 2 запроса/мин — после успеха держим паузу ~25 сек,
@@ -987,6 +1008,7 @@
           return String(c37).trim();
         } catch (eF37) {
           aiActiveAbort37 = null;
+          try { aiAddStep37('⚠️ ' + (fbLabel37[p37.id] || p37.id) + ' занят — переключаюсь на следующий канал...'); } catch (eTs37) {}
           aiFbFails37[p37.id]++;
           /* лимит кончился: канал «спит» 1 минуту, потом снова пробуется — серверы не засоряем */
           if (aiFbFails37[p37.id] >= 2) { aiFbOff37[p37.id] = Date.now() + 60000; aiFbFails37[p37.id] = 0; }
@@ -2131,9 +2153,7 @@
         thoughtsEl37 = el;
         aiAutoScroll37();
         aiThoughtStart37 = Date.now();
-        aiAddStep37('🔍 Ищу в базе знаний Лицея №37...');
-        aiThoughtTimers37.push(setTimeout(function () { aiAddStep37('⚙️ Анализирую запрос...'); }, 800));
-        aiThoughtTimers37.push(setTimeout(function () { aiAddStep37('✨ Синтезирую ответ...'); }, 1600));
+        aiAddStep37('🔎 Разбираю вопрос...');
         aiThoughtStopwatch37 = setInterval(function () {
           try {
             const t = (Date.now() - aiThoughtStart37) / 1000;
