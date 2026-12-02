@@ -926,10 +926,10 @@
        очереди. У всех OpenAI-совместимый API и не нужен API-ключ. Каждый
        канал при 2 ошибках подряд уходит в «тихий режим» на 5 минут.
        ================================================================ */
-    /* порядок: Kilo (когда свободен) → LLM7 → OVH; ГигаЧат — последним */
+    /* порядок: LLM7 → Kilo → OVH; ГигаЧат — последним */
     const AI_FALLBACKS37 = [
-      { id: 'kilo', url: 'https://ai-gateway.kilo.ai/api/v1/chat/completions', model: 'kilo-auto/free' },
       { id: 'llm7', url: 'https://api.llm7.io/v1/chat/completions', model: 'turbo' },
+      { id: 'kilo', url: 'https://ai-gateway.kilo.ai/api/v1/chat/completions', model: 'kilo-auto/free' },
       { id: 'ovh', url: 'https://oai.endpoints.kepler.ai.cloud.ovh.net/v1/chat/completions', model: 'gpt-oss-120b' }
     ];
     const aiFbOff37 = { llm7: 0, kilo: 0, ovh: 0 };
