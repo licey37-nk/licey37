@@ -903,6 +903,60 @@
       }
     }
 
+    /* ====== запасные облачные каналы без ключей: LLM7 → Kilo → OVH ======
+       Если мост (GigaChat) недоступен или лимиты кончились — пробуем их по
+       очереди. У всех OpenAI-совместимый API и не нужен API-ключ. Каждый
+       канал при 2 ошибках подряд уходит в «тихий режим» на 5 минут.
+       ================================================================ */
+    const AI_FALLBACKS37 = [
+      { id: 'llm7', url: 'https://api.llm7.io/v1/chat/completions', model: 'turbo' },
+      { id: 'kilo', url: 'https://ai-gateway.kilo.ai/api/v1/chat/completions', model: 'kilo-auto/free' },
+      { id: 'ovh', url: 'https://oai.endpoints.kepler.ai.cloud.ovh.net/v1/chat/completions', model: 'gpt-oss-120b' }
+    ];
+    const aiFbOff37 = { llm7: 0, kilo: 0, ovh: 0 };
+    const aiFbFails37 = { llm7: 0, kilo: 0, ovh: 0 };
+    function aiFbMessages37(text) {
+      const msgs = [{ role: 'system', content: aiBridgeSystemPrompt37(text) }];
+      try {
+        const hist = aiChat.filter(function (m) { return m && m.t && AI_THINK.indexOf(m.t) === -1; }).slice(-6);
+        for (let i = 0; i < hist.length; i++) {
+          msgs.push({ role: hist[i].who === 'user' ? 'user' : 'assistant', content: String(hist[i].t).slice(0, 1200) });
+        }
+      } catch (eH37) {}
+      const last37 = msgs[msgs.length - 1];
+      if (!last37 || last37.role !== 'user') msgs.push({ role: 'user', content: String(text || '') });
+      return msgs;
+    }
+    async function aiCloudAnswer37(text) {
+      if (typeof fetch !== 'function') return '';
+      const msgs37 = aiFbMessages37(text);
+      for (let i = 0; i < AI_FALLBACKS37.length; i++) {
+        const p37 = AI_FALLBACKS37[i];
+        if (Date.now() < aiFbOff37[p37.id]) continue;
+        try {
+          const ctrl37 = (typeof AbortController === 'function') ? new AbortController() : null;
+          const tmr37 = ctrl37 ? setTimeout(function () { try { ctrl37.abort(); } catch (eA37) {} }, 25000) : null;
+          const resp37 = await fetch(p37.url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ model: p37.model, messages: msgs37, max_tokens: 1500, temperature: 0.7 }),
+            signal: ctrl37 ? ctrl37.signal : undefined
+          });
+          if (tmr37) clearTimeout(tmr37);
+          if (!resp37.ok) throw new Error('HTTP ' + resp37.status);
+          const data37 = await resp37.json();
+          const c37 = data37 && data37.choices && data37.choices[0] && data37.choices[0].message && data37.choices[0].message.content;
+          if (!c37 || !String(c37).trim()) throw new Error('empty reply');
+          aiFbFails37[p37.id] = 0;
+          return String(c37).trim();
+        } catch (eF37) {
+          aiFbFails37[p37.id]++;
+          if (aiFbFails37[p37.id] >= 2) { aiFbOff37[p37.id] = Date.now() + 300000; aiFbFails37[p37.id] = 0; }
+        }
+      }
+      return '';
+    }
+
     async function aiAnswer(text) {
       const origQ37 = text;
       try { const fx37 = aiLayoutFix37(text); if (fx37) text = fx37; } catch (eFx37) {}
@@ -924,6 +978,8 @@
       }
       const bridge37 = await aiBridgeAnswer37(text);
       if (bridge37) { aiLastAnswer37 = bridge37; aiLastFacts37 = []; aiShownFacts37 = 0; return bridge37; }
+      const cloud37 = await aiCloudAnswer37(text);
+      if (cloud37) { aiLastAnswer37 = cloud37; aiLastFacts37 = []; aiShownFacts37 = 0; return cloud37; }
       const gen37 = await aiGenerateText37(text);
       if (gen37) { aiLastAnswer37 = gen37; return gen37; }
       const urlMatch = text.match(/https?:\/\/[^\s]+/);
