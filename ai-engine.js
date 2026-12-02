@@ -946,11 +946,20 @@
       if (!last37 || last37.role !== 'user') msgs.push({ role: 'user', content: String(text || '') });
       return msgs;
     }
+    /* динамический порядок: OVH (2 запр/мин) — всегда первый, ЕСЛИ свободен;
+       забит (в «спячке» после ошибки или паузы) — сразу идём к LLM7 → Kilo */
+    function aiFbOrder37() {
+      const main = AI_FALLBACKS37.filter(function (p) { return p.id !== 'ovh'; });
+      const ovh = AI_FALLBACKS37.filter(function (p) { return p.id === 'ovh'; });
+      if (ovh.length && Date.now() >= aiFbOff37.ovh) return ovh.concat(main);
+      return main.concat(ovh);
+    }
     async function aiCloudAnswer37(text) {
       if (typeof fetch !== 'function') return '';
       const msgs37 = aiFbMessages37(text);
-      for (let i = 0; i < AI_FALLBACKS37.length; i++) {
-        const p37 = AI_FALLBACKS37[i];
+      const order37 = aiFbOrder37();
+      for (let i = 0; i < order37.length; i++) {
+        const p37 = order37[i];
         if (Date.now() < aiFbOff37[p37.id]) continue;
         try {
           const ctrl37 = (typeof AbortController === 'function') ? new AbortController() : null;
@@ -967,6 +976,9 @@
           const c37 = data37 && data37.choices && data37.choices[0] && data37.choices[0].message && data37.choices[0].message.content;
           if (!c37 || !String(c37).trim()) throw new Error('empty reply');
           aiFbFails37[p37.id] = 0;
+          /* OVH: 2 запроса/мин — после успеха держим паузу ~25 сек,
+             чтобы следующий вопрос не попал в 429, а ушёл сразу на LLM7/Kilo */
+          if (p37.id === 'ovh') aiFbOff37.ovh = Date.now() + 25000;
           return String(c37).trim();
         } catch (eF37) {
           aiFbFails37[p37.id]++;
