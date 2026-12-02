@@ -901,7 +901,8 @@
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             message: String(text || ''),
-            systemPrompt: aiBridgeSystemPrompt37(text)
+            systemPrompt: aiBridgeSystemPrompt37(text),
+            model: 'GigaChat' /* самая базовая лёгкая модель ГигаЧата — экономим лимиты */
           }),
           signal: ctrl ? ctrl.signal : undefined
         });
@@ -914,8 +915,8 @@
         return String(reply).trim();
       } catch (eB37) {
         aiBridgeFails37++;
-        /* лимит ГигаЧата: после сбоев канал «спит» 5 минут и проверяется при следующем сообщении */
-        if (aiBridgeFails37 >= 3) { aiBridgeOffUntil37 = Date.now() + 300000; aiBridgeFails37 = 0; }
+        /* лимит ГигаЧата: после сбоев канал «спит» 1 минуту и проверяется при следующем сообщении */
+        if (aiBridgeFails37 >= 2) { aiBridgeOffUntil37 = Date.now() + 60000; aiBridgeFails37 = 0; }
         return '';
       }
     }
@@ -925,9 +926,10 @@
        очереди. У всех OpenAI-совместимый API и не нужен API-ключ. Каждый
        канал при 2 ошибках подряд уходит в «тихий режим» на 5 минут.
        ================================================================ */
+    /* порядок: Kilo (когда свободен) → LLM7 → OVH; ГигаЧат — последним */
     const AI_FALLBACKS37 = [
-      { id: 'llm7', url: 'https://api.llm7.io/v1/chat/completions', model: 'turbo' },
       { id: 'kilo', url: 'https://ai-gateway.kilo.ai/api/v1/chat/completions', model: 'kilo-auto/free' },
+      { id: 'llm7', url: 'https://api.llm7.io/v1/chat/completions', model: 'turbo' },
       { id: 'ovh', url: 'https://oai.endpoints.kepler.ai.cloud.ovh.net/v1/chat/completions', model: 'gpt-oss-120b' }
     ];
     const aiFbOff37 = { llm7: 0, kilo: 0, ovh: 0 };
@@ -968,7 +970,8 @@
           return String(c37).trim();
         } catch (eF37) {
           aiFbFails37[p37.id]++;
-          if (aiFbFails37[p37.id] >= 2) { aiFbOff37[p37.id] = Date.now() + 300000; aiFbFails37[p37.id] = 0; }
+          /* лимит кончился: канал «спит» 1 минуту, потом снова пробуется — серверы не засоряем */
+          if (aiFbFails37[p37.id] >= 2) { aiFbOff37[p37.id] = Date.now() + 60000; aiFbFails37[p37.id] = 0; }
         }
       }
       return '';
