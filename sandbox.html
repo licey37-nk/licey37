@@ -543,16 +543,16 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/javascript/javascript.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/closebrackets.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/matchbrackets.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/skulpt/1.2.0/skulpt.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/skulpt/1.2.0/skulpt-stdlib.js"></script>
 <script>
   /* ============================================================
      КОД-ПЕСОЧНИЦА ЛИЦЕИСТА · МБОУ «Лицей №37» · v34
      ЖЕЛЕЗНОЕ ПРАВИЛО: файл полностью автономен — никакой связи с
      базой портала, никаких профилей и настроек сайта.
-     Внешние CDN-библиотеки: CodeMirror 5 (редактор) и Skulpt
-     (мгновенный Python). C++ — облачный компилятор Piston API.
-     Резервный редактор (без CDN) встроен в сам файл.
+     Внешние CDN-библиотеки: CodeMirror 5 (редактор). Python — Skulpt:
+     каскадная загрузка (локальная копия vendor/ → jsdelivr → unpkg) с
+     автовыполнением после догрузки. C++ — облачный компилятор Godbolt
+     (godbolt.org, анонимно), резерв — Piston API. Резервный редактор
+     (без CDN) встроен в сам файл.
      ============================================================ */
   (function () {
     'use strict';
@@ -1486,11 +1486,59 @@
         return out.join('\n') + '\n';
       } catch (e) { return src; }
     }
+    /* --- Каскадная загрузка Skulpt: локальная копия → CDN (исправляет «Питон не загружен») --- */
+    var SB_SK_SOURCES37 = [
+      ['vendor/skulpt.min.js', 'vendor/skulpt-stdlib.js'],
+      ['https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt.min.js', 'https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt-stdlib.js'],
+      ['https://unpkg.com/skulpt@1.2.0/dist/skulpt.min.js', 'https://unpkg.com/skulpt@1.2.0/dist/skulpt-stdlib.js']
+    ];
+    var SB_SK_STATE37 = 0; /* 0=покой 1=грузим 2=готово 3=не удалось */
+    var SB_SK_WAITERS37 = [];
+    function sbSkTag37(u, cb) {
+      var s = document.createElement('script');
+      s.src = u;
+      s.onload = function () { cb(true); };
+      s.onerror = function () { cb(false); };
+      document.head.appendChild(s);
+    }
+    function sbSkPair37(i, cb) {
+      if (i >= SB_SK_SOURCES37.length) { cb(false); return; }
+      var pr = SB_SK_SOURCES37[i];
+      sbSkTag37(pr[0], function (okA) {
+        if (!okA || typeof window.Sk === 'undefined') { sbSkPair37(i + 1, cb); return; }
+        sbSkTag37(pr[1], function (okB) {
+          if (!okB || !window.Sk.builtinFiles) { sbSkPair37(i + 1, cb); return; }
+          cb(true);
+        });
+      });
+    }
+    function sbSkFlush37(ok) {
+      var w = SB_SK_WAITERS37; SB_SK_WAITERS37 = [];
+      for (var i = 0; i < w.length; i++) { try { w[i](ok); } catch (eW37) { /* тихо */ } }
+    }
+    function sbEnsurePy37(cb) {
+      if (typeof window.Sk !== 'undefined' && window.Sk && window.Sk.builtinFiles) { cb(true); return; }
+      SB_SK_WAITERS37.push(cb);
+      if (SB_SK_STATE37 !== 0) return;
+      SB_SK_STATE37 = 1;
+      sbSkPair37(0, function (ok) {
+        SB_SK_STATE37 = ok ? 2 : 3;
+        sbSkFlush37(ok);
+      });
+    }
     function runPython37(done) {
-      if (typeof window.Sk === 'undefined' || !window.Sk) {
-        setStatus('● Ошибка', 'err');
-        sysMsg('❌ Движок Python (Skulpt) ещё не загрузился. Проверь интернет и обнови страницу — остальная песочница работает автономно.');
-        done(); return;
+      if (typeof window.Sk === 'undefined' || !window.Sk || !window.Sk.builtinFiles) {
+        setStatus('● Загружаю Python…', 'busy');
+        sysMsg('⏳ Загружаю движок Python (несколько секунд, только в первый раз)…');
+        sbEnsurePy37(function (ok37) {
+          if (ok37) { termAdd('✅ Движок Python готов — запускаю программу', 'sys'); runPython37(done); }
+          else {
+            setStatus('● Ошибка', 'err');
+            sysMsg('❌ Не удалось загрузить движок Python ни из одного источника. Проверь интернет и обнови страницу — JavaScript работает автономно.');
+            done();
+          }
+        });
+        return;
       }
       var t0 = nowMs37();
       var pyCode;
@@ -1550,35 +1598,68 @@
       }
       setStatus('● Компиляция и запуск C++…', 'busy');
       termAdd('⚙️ Компиляция и запуск C++…', 'sys');
-      fetch('https://emkc.org/api/v2/piston/execute', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          language: 'c++', version: '10.2.0',
-          files: [{ name: 'main.cpp', content: Ed.get() }],
-          stdin: getStdinText()
-        })
-      }).then(function (res) { return res.json(); }).then(function (res) {
-        var cerr = res && res.compile && res.compile.stderr;
-        if (cerr && String(cerr).trim()) {
-          termAdd('🛠 Ошибка компиляции:', 'err');
-          termAdd(String(cerr).replace(/\n+$/, ''), 'err');
-          setStatus('● Ошибка компиляции', 'err');
-          done(); return;
-        }
-        var out = (res && res.run && res.run.stdout) || '';
-        var rerr = (res && res.run && res.run.stderr) || '';
-        var rc = res && res.run && res.run.code;
+      var srcCpp37 = Ed.get();
+      var stdText37 = getStdinText();
+      function sbAnsi37(s) { return String(s).replace(/\u001b\[[0-9;]*m/g, ''); }
+      function sbCppEnd37(where) {
+        termAdd('❌ Не удалось связаться с облачными компиляторами C++ (' + where + '). Похоже, нет интернета, либо школьная сеть блокирует внешние сайты. Попробуй ещё раз или запусти Python/JavaScript.', 'err');
+        setStatus('● Нет связи', 'err');
+        done();
+      }
+      function sbCppOut37(out, rerr, rc) {
         if (out) termAdd(String(out).replace(/\n$/, ''), 'out');
         if (rerr) termAdd(String(rerr).replace(/\n$/, ''), 'err');
         if (!out && !rerr) sysMsg('(программа завершилась без вывода)');
         if (rc && rc !== 0) termAdd('⚠️ Программа завершилась с кодом ' + rc, 'warn');
         setStatus('● Готово', '');
         done();
+      }
+      /* 1) Godbolt (godbolt.org, анонимно, GCC 12.2) */
+      fetch('https://godbolt.org/api/compiler/g122/compile', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+        body: JSON.stringify({
+          source: srcCpp37,
+          options: {
+            userArguments: '-O2 -std=c++17',
+            filters: { execute: true },
+            compilerOptions: { executorRequest: true },
+            executeParameters: { args: [], stdin: stdText37 }
+          }
+        })
+      }).then(function (res) { return res.json(); }).then(function (d) {
+        var br = d && d.buildResult;
+        if (br && br.code) {
+          var lines = (br.stderr || []);
+          var txt = '';
+          for (var iL = 0; iL < lines.length; iL++) txt += (iL ? '\n' : '') + (lines[iL].text || lines[iL] || '');
+          termAdd('🛠 Ошибка компиляции:', 'err');
+          termAdd(sbAnsi37(txt).replace(/\n+$/, ''), 'err');
+          setStatus('● Ошибка компиляции', 'err');
+          done(); return;
+        }
+        function join37(arr) { var s = ''; for (var i = 0; i < (arr || []).length; i++) s += (i ? '\n' : '') + (arr[i].text || ''); return s; }
+        sbCppOut37(join37(d.stdout), join37(d.stderr), d && d.code);
       }).catch(function () {
-        termAdd('❌ Не удалось связаться с облачным компилятором C++ (Piston). Похоже, нет интернета, либо VPN или школьная сеть блокирует сайт emkc.org. Попробуй ещё раз или запусти Python/JavaScript.', 'err');
-        setStatus('● Нет связи', 'err');
-        done();
+        /* 2) Резерв: Piston (emkc.org) */
+        fetch('https://emkc.org/api/v2/piston/execute', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            language: 'c++', version: '10.2.0',
+            files: [{ name: 'main.cpp', content: srcCpp37 }],
+            stdin: stdText37
+          })
+        }).then(function (res) { return res.json(); }).then(function (res) {
+          var cerr = res && res.compile && res.compile.stderr;
+          if (cerr && String(cerr).trim()) {
+            termAdd('🛠 Ошибка компиляции:', 'err');
+            termAdd(String(cerr).replace(/\n+$/, ''), 'err');
+            setStatus('● Ошибка компиляции', 'err');
+            done(); return;
+          }
+          sbCppOut37((res && res.run && res.run.stdout) || '', (res && res.run && res.run.stderr) || '', res && res.run && res.run.code);
+        }).catch(function () { sbCppEnd37('Godbolt и Piston'); });
       });
     }
 
@@ -1939,24 +2020,9 @@
     applyTemplate37(0);
     sbStdinBadge37();
 
-    /* ---------- 🌐 Резервная загрузка Skulpt, если CDN недоступен ---------- */
-    window.addEventListener('load', function () {
-      if (typeof window.Sk !== 'undefined' || window.__sbSkulptFallback37) return;
-      window.__sbSkulptFallback37 = true;
-      var urls = [
-        'https://cdnjs.cloudflare.com/ajax/libs/skulpt/1.2.0/skulpt.min.js',
-        'https://cdn.jsdelivr.net/npm/skulpt@1.2.0/skulpt.min.js'
-      ];
-      function next(i) {
-        if (i >= urls.length || typeof window.Sk !== 'undefined') return;
-        var s = document.createElement('script');
-        s.src = urls[i];
-        s.onload = function () { next(i + 1); };
-        s.onerror = function () { next(i + 1); };
-        document.head.appendChild(s);
-      }
-      next(0);
-    });
+    /* ---------- 🌐 Фоновая предзагрузка движка Python (каскад) ---------- */
+    if (document.readyState === 'complete') sbEnsurePy37(function () { /* тихо */ });
+    else window.addEventListener('load', function () { sbEnsurePy37(function () { /* тихо */ }); });
 
     /* ---------- Экспорт для тестов и диагностики ---------- */
     window.__l37sandbox37 = {
