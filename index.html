@@ -2776,6 +2776,45 @@
       box-shadow: 0 0 0 3px #10b981, 0 0 20px rgba(16, 185, 129, 0.55) !important;
     }
 
+    /* 🎁 Кейсы: редкие рамки-награды */
+    .frame-royal { animation: frameGold37 2.2s ease-in-out infinite; }
+    @keyframes frameGold37 { 0%,100% { box-shadow: 0 0 0 3px #ffd700, 0 0 12px rgba(255,215,0,.55) !important; } 50% { box-shadow: 0 0 0 3px #ffd700, 0 0 30px rgba(255,215,0,.95) !important; } }
+    .frame-aurora { animation: frameAurora37 3.2s linear infinite; }
+    @keyframes frameAurora37 { 0% { box-shadow: 0 0 0 3px #7dd3fc, 0 0 20px rgba(125,211,252,.7) !important; } 33% { box-shadow: 0 0 0 3px #c4b5fd, 0 0 24px rgba(196,181,253,.85) !important; } 66% { box-shadow: 0 0 0 3px #6ee7b7, 0 0 24px rgba(110,231,183,.85) !important; } 100% { box-shadow: 0 0 0 3px #7dd3fc, 0 0 20px rgba(125,211,252,.7) !important; } }
+    .frame-cyber { animation: frameCyber37 1.6s ease-in-out infinite; }
+    @keyframes frameCyber37 { 0%,100% { box-shadow: 0 0 0 3px #f472b6, 0 0 10px rgba(244,114,182,.5) !important; } 50% { box-shadow: 0 0 0 3px #f472b6, 0 0 26px rgba(244,114,182,.95) !important; } }
+    .frame-violet { box-shadow: 0 0 0 3px #a855f7, 0 0 18px rgba(168,85,247,.6) !important; }
+    .frame-flame { box-shadow: 0 0 0 3px #fb923c, 0 0 18px rgba(251,146,60,.65) !important; }
+
+    /* 🎁 Кейсы: бокс */
+    .cases37 { display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:14px; margin:14px 0 8px; }
+    .case37 { position:relative; overflow:hidden; border-radius:18px; padding:20px 14px 16px; text-align:center; cursor:pointer; border:none; color:#fff; transition:transform .2s cubic-bezier(.22,1,.36,1); }
+    .case37:hover { transform:translateY(-4px) scale(1.02); }
+    .case37:active { transform:scale(.97); }
+    .case37 .c37-ico { font-size:2.6rem; display:inline-block; animation:caseFloat37 3s ease-in-out infinite; filter:drop-shadow(0 6px 14px rgba(0,0,0,.35)); }
+    @keyframes caseFloat37 { 0%,100% { transform:translateY(0) rotate(-3deg); } 50% { transform:translateY(-7px) rotate(3deg); } }
+    .case37::after { content:''; position:absolute; top:0; left:-70%; width:50%; height:100%; background:linear-gradient(105deg, transparent, rgba(255,255,255,.5), transparent); transform:skewX(-18deg); animation:caseShine37 3.4s ease-in-out infinite; pointer-events:none; }
+    @keyframes caseShine37 { 0%,60% { left:-70%; } 100% { left:130%; } }
+    .case37 .c37-name { font-weight:800; font-size:1rem; margin-top:6px; text-shadow:0 1px 3px rgba(0,0,0,.35); }
+    .case37 .c37-price { font-weight:800; margin-top:4px; background:rgba(255,255,255,.22); display:inline-block; padding:3px 12px; border-radius:999px; }
+    .case37 .c37-hint { font-size:.78rem; opacity:.92; margin-top:4px; }
+    .case-silver37 { background:linear-gradient(135deg,#64748b,#cbd5e1 45%,#64748b); }
+    .case-gold37 { background:linear-gradient(135deg,#b45309,#fbbf24 45%,#b45309); }
+    .case-neon37 { background:linear-gradient(135deg,#4c1d95,#c026d3 48%,#0ea5e9); background-size:180% 180%; animation:caseBg37 5s ease infinite; }
+    @keyframes caseBg37 { 0%,100% { background-position:0% 50%; } 50% { background-position:100% 50%; } }
+    .case37.opening37 { animation:caseShake37 .5s linear infinite; }
+    @keyframes caseShake37 { 0%,100% { transform:rotate(0) scale(1.04); } 25% { transform:rotate(-5deg) scale(1.07); } 75% { transform:rotate(5deg) scale(1.07); } }
+    .case-mask37 { position:fixed; inset:0; background:rgba(2,6,23,.82); z-index:4000; display:flex; align-items:center; justify-content:center; }
+    .case-reveal37 { text-align:center; animation:revealPop37 .5s cubic-bezier(.22,1.4,.36,1); padding:30px 34px; border-radius:22px; color:#fff; max-width:330px; box-shadow:0 20px 60px rgba(0,0,0,.5); }
+    @keyframes revealPop37 { 0% { transform:scale(.3) rotate(-8deg); opacity:0; } 70% { transform:scale(1.12) rotate(2deg); } 100% { transform:scale(1) rotate(0); opacity:1; } }
+    .r37-common { background:linear-gradient(135deg,#475569,#64748b); }
+    .r37-rare { background:linear-gradient(135deg,#0369a1,#38bdf8); }
+    .r37-epic { background:linear-gradient(135deg,#6b21a8,#c026d3); }
+    .r37-legend { background:linear-gradient(135deg,#92400e,#f59e0b 55%,#fde047); background-size:180% 180%; animation:caseBg37 3s ease infinite; }
+    .c37-rar { display:inline-block; padding:2px 12px; border-radius:999px; background:rgba(255,255,255,.25); font-weight:800; font-size:.8rem; text-transform:uppercase; letter-spacing:.5px; margin-bottom:8px; }
+    .pf-cover37.cov-anim37 { animation:coverFlow37 7s ease infinite; background-size:260% 260% !important; }
+    @keyframes coverFlow37 { 0%,100% { background-position:0% 40%; } 50% { background-position:100% 60%; } }
+
     .shop-grid {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(205px, 1fr));
@@ -7441,7 +7480,7 @@
       box.innerHTML =
         '<div class="profile-grid">' +
           '<div class="card" style="text-align:center;">' +
-            '<div class="pf-cover37" style="background:' + l37CoverGradient37(user.cover) + ';"></div>' +
+            '<div class="pf-cover37' + (L37_ANIM_COVERS37[Number(user.cover) || 0] ? ' cov-anim37' : '') + '" style="background:' + l37CoverGradient37(user.cover) + ';"></div>' +
             avatarHtml(user.avatar, frameClass(user.frame)) +
             '<h3 style="margin-top:10px;">' + esc(user.name) + '</h3>' +
             (user.mood ? '<div class="dm-mood" style="margin-top:4px; font-size:0.9rem;">🎵 ' + esc(user.mood) + '</div>' : '') +
@@ -7583,6 +7622,9 @@
         '<div class="card" style="margin-top:20px;">' +
           '<h3 class="info-title" data-editable="shop-title">🎨 Магазин наград за Кванты</h3>' +
           '<p class="info-desc">Покупай рамки аватара и уникальные статусы — украшают только твой профиль!</p>' +
+          '<h4 class="info-title" style="margin-top:14px;">🎁 Тайный бокс лицеиста</h4>' +
+          '<p class="info-desc">Открывай кейсы — внутри редкие неоновые рамки, уникальные статусы и анимированные обложки профиля!</p>' +
+          '<div class="cases37" id="cases37"></div>' +
           '<div class="shop-grid" id="shop-grid"></div>' +
         '</div>' +
         '<div class="danger-zone">' +
@@ -7597,6 +7639,7 @@
       renderPfAvatars();
       renderPfItags37();
       renderShop();
+      try { renderCases37(); } catch (eCs37) { /* тихо */ }
       try { renderPfCovers37(); } catch (ePc37) { /* тихо */ }
       try { renderPfBookmarks37(); } catch (ePb37) {}
       try { renderPfPurchases37(); } catch (ePp37) {}
@@ -7616,7 +7659,146 @@
       if (id === 'frame-gold') return 'frame-gold';
       if (id === 'frame-neon') return 'frame-neon';
       if (id === 'frame-emerald') return 'frame-emerald';
+      if (id === 'frame-royal') return 'frame-royal';
+      if (id === 'frame-aurora') return 'frame-aurora';
+      if (id === 'frame-cyber') return 'frame-cyber';
+      if (id === 'frame-violet') return 'frame-violet';
+      if (id === 'frame-flame') return 'frame-flame';
       return '';
+    }
+
+    /* ============ 🎁 Тайный бокс лицеиста (кейсы) ============ */
+    const CASE_POOL37 = [
+      { kind: 'frame', id: 'frame-royal', name: 'Королевский блеск', icon: '👑', rarity: 'legend', desc: 'Золотая блестящая рамка' },
+      { kind: 'frame', id: 'frame-aurora', name: 'Северное сияние', icon: '🌈', rarity: 'legend', desc: 'Переливающаяся рамка' },
+      { kind: 'frame', id: 'frame-cyber', name: 'Неоновый пульс', icon: '💗', rarity: 'epic', desc: 'Пульсирующая неоновая рамка' },
+      { kind: 'frame', id: 'frame-violet', name: 'Аметист', icon: '🟣', rarity: 'rare', desc: 'Рамка аватара' },
+      { kind: 'frame', id: 'frame-flame', name: 'Огненная дуга', icon: '🔥', rarity: 'rare', desc: 'Рамка аватара' },
+      { kind: 'status', id: 'status-legend', value: '👑 Легенда Лицея', name: '👑 Легенда Лицея', icon: '👑', rarity: 'legend', desc: 'Уникальный статус' },
+      { kind: 'status', id: 'status-vip', value: '🌟 VIP Лицеист', name: '🌟 VIP Лицеист', icon: '🌟', rarity: 'epic', desc: 'Уникальный статус' },
+      { kind: 'status', id: 'status-brain', value: '🧠 Суперразум', name: '🧠 Суперразум', icon: '🧠', rarity: 'epic', desc: 'Уникальный статус' },
+      { kind: 'status', id: 'status-rocket', value: '🚀 Космознаток', name: '🚀 Космознаток', icon: '🚀', rarity: 'rare', desc: 'Уникальный статус' },
+      { kind: 'status', id: 'status-lucky', value: '🍀 Везунчик', name: '🍀 Везунчик', icon: '🍀', rarity: 'common', desc: 'Уникальный статус' },
+      { kind: 'status', id: 'status-soul', value: '🎭 Душа компании', name: '🎭 Душа компании', icon: '🎭', rarity: 'common', desc: 'Уникальный статус' },
+      { kind: 'cover', id: 'cover-6', name: 'Космосиан', icon: '🌌', rarity: 'legend', desc: 'Анимированная обложка профиля' },
+      { kind: 'cover', id: 'cover-7', name: 'Закат неона', icon: '🌇', rarity: 'epic', desc: 'Анимированная обложка профиля' },
+      { kind: 'cover', id: 'cover-8', name: 'Изумрудный поток', icon: '💚', rarity: 'epic', desc: 'Анимированная обложка профиля' }
+    ];
+    const CASE_RAR_NAME37 = { common: 'Обычная', rare: 'Редкая', epic: 'Эпическая', legend: 'Легендарная' };
+    const CASES37 = [
+      { id: 'case-silver', name: 'Серебряный бокс', icon: '🎁', price: 60, cls: 'case-silver37',
+        pool: ['frame-violet', 'frame-flame', 'status-rocket', 'status-lucky', 'status-soul'] },
+      { id: 'case-gold', name: 'Золотой бокс', icon: '🏆', price: 120, cls: 'case-gold37',
+        pool: ['frame-cyber', 'frame-violet', 'status-vip', 'status-brain', 'cover-7'] },
+      { id: 'case-neon', name: 'Неоновый бокс', icon: '💎', price: 250, cls: 'case-neon37',
+        pool: ['frame-royal', 'frame-aurora', 'frame-cyber', 'status-legend', 'cover-6', 'cover-7', 'cover-8'] }
+    ];
+    const CASE_WEIGHTS37 = { common: 24, rare: 34, epic: 28, legend: 14 };
+
+    function caseItem37(id) { return CASE_POOL37.find(function (x) { return x.id === id; }); }
+    function caseRarCls37(r37) { return 'r37-' + (r37 || 'common'); }
+
+    function renderCases37() {
+      const wrap = document.getElementById('cases37');
+      const user = getCurrentUser();
+      if (!wrap || !user) return;
+      wrap.innerHTML = CASES37.map(function (c37) {
+        return '<button type="button" class="case37 ' + c37.cls + '" data-case-buy="' + c37.id + '" title="Открыть за ' + qfmt37(c37.price) + '">' +
+          '<span class="c37-ico">' + c37.icon + '</span>' +
+          '<div class="c37-name">' + esc(c37.name) + '</div>' +
+          '<span class="c37-price">⚡ ' + qfmt37(c37.price) + '</span>' +
+          '<div class="c37-hint">Нажми, чтобы открыть!</div>' +
+        '</button>';
+      }).join('');
+    }
+
+    function casePick37(c37, owned) {
+      const bag = c37.pool.filter(function (id37) { return owned.indexOf(id37) === -1 && caseItem37(id37); });
+      if (!bag.length) return null;
+      let total = 0;
+      const ws = bag.map(function (id37) { const w37 = CASE_WEIGHTS37[caseItem37(id37).rarity || 'common'] || 10; total += w37; return w37; });
+      let roll = Math.random() * total;
+      for (let i = 0; i < bag.length; i++) { roll -= ws[i]; if (roll <= 0) return bag[i]; }
+      return bag[bag.length - 1];
+    }
+
+    function caseWear37(u, kind, id, item, wear) {
+      if (kind === 'frame') {
+        u.frame = wear ? id : (u.frame === id ? null : id);
+      } else if (kind === 'status') {
+        u.customStatus = wear ? item.value : (u.customStatus === item.value ? null : item.value);
+      } else if (kind === 'cover') {
+        const idx37 = Number(String(id).split('-')[1]) || 0;
+        u.cover = wear ? idx37 : (u.cover === idx37 ? 0 : idx37);
+      }
+    }
+
+    function openCase37(caseId) {
+      const user = getCurrentUser();
+      const c37 = CASES37.find(function (x) { return x.id === caseId; });
+      if (!user || !c37) return;
+      const users = getUsers();
+      const u = users.find(function (x) { return x.id === user.id; });
+      if (!u) return;
+      const owned = u.owned = u.owned || [];
+      const fresh = c37.pool.filter(function (id37) { return owned.indexOf(id37) === -1 && caseItem37(id37); });
+      if (!fresh.length) { toast('✨ Все награды из бокса «' + c37.name + '» уже у тебя!', 'info'); return; }
+      if ((u.points || 0) < c37.price) { toast('Не хватает Квантов: нужно ' + qfmt37(c37.price) + '.', 'error'); return; }
+      u.points = (u.points || 0) - c37.price;
+      u.history = u.history || [];
+      u.history.push({ ts: Date.now(), delta: -c37.price, reason: '🎁 Кейс: ' + c37.name });
+      try { qLedgerPush37(u, -c37.price, 'shop', '🎁 Кейс: ' + c37.name); } catch (eQ37) { /* тихо */ }
+      const winId = casePick37(c37, owned);
+      if (!winId) { u.points = (u.points || 0) + c37.price; saveUsers(users); return; }
+      saveUsers(users);
+      const win = caseItem37(winId);
+      const old37 = document.getElementById('case-mask37');
+      if (old37) old37.remove();
+      const mask = document.createElement('div');
+      mask.className = 'case-mask37';
+      mask.id = 'case-mask37';
+      mask.innerHTML = '<button type="button" class="case37 ' + c37.cls + ' opening37" style="min-width:220px;padding:34px 26px;"><span class="c37-ico" style="font-size:4rem;">' + c37.icon + '</span><div class="c37-name">Открываем…</div></button>';
+      document.body.appendChild(mask);
+      setTimeout(function () {
+        u.owned.push(winId);
+        u.history.push({ ts: Date.now(), delta: 0, reason: '🎉 Из кейса «' + c37.name + '»: ' + win.name });
+        caseWear37(u, win.kind, winId, win, true);
+        saveUsers(users);
+        const big37 = win.rarity === 'legend' || win.rarity === 'epic';
+        mask.innerHTML = '<div class="case-reveal37 ' + caseRarCls37(win.rarity) + '">' +
+          '<span class="c37-rar">' + (CASE_RAR_NAME37[win.rarity] || '') + '</span>' +
+          '<div style="font-size:3.4rem; margin:6px 0;">' + win.icon + '</div>' +
+          '<div style="font-weight:800; font-size:1.15rem;">' + esc(win.name) + '</div>' +
+          '<div style="opacity:.92; font-size:.85rem; margin-top:4px;">' + esc(win.desc) + '</div>' +
+          '<button type="button" class="btn btn-primary" id="case-take37" style="margin-top:16px;">🎉 Забрать</button>' +
+        '</div>';
+        document.getElementById('case-take37').addEventListener('click', function () {
+          mask.remove();
+          if (big37) { try { launchConfetti(); } catch (eC37) { /* тихо */ } }
+          updateAuthUI();
+          renderProfileTab();
+          toast('🎉 ' + win.name + ' — надето на профиль!', 'success');
+        });
+      }, 1400);
+    }
+
+    function useCaseReward37(kind, id) {
+      const user = getCurrentUser();
+      if (!user) return;
+      const users = getUsers();
+      const u = users.find(function (x) { return x.id === user.id; });
+      if (!u) return;
+      u.owned = u.owned || [];
+      if (u.owned.indexOf(id) === -1) return;
+      const item = caseItem37(id);
+      if (!item) return;
+      caseWear37(u, kind, id, item, false);
+      saveUsers(users);
+      updateAuthUI();
+      renderProfileTab();
+      const on37 = (kind === 'frame' && u.frame === id) || (kind === 'status' && u.customStatus === item.value) ||
+        (kind === 'cover' && u.cover === (Number(String(id).split('-')[1]) || 0));
+      toast(on37 ? '✨ «' + item.name + '» надето!' : 'Снято.', 'success');
     }
 
     function displayStatus(user) {
@@ -7669,7 +7851,21 @@
           (stock <= 0 ? '<span class="own-badge">Распродано</span>' : '<span class="field-hint">Осталось: ' + stock + ' шт.</span>') +
         '</div>';
       }).join('') : '';
-      grid.innerHTML = mainHtml + customHtml;
+      let extra37 = '';
+      CASE_POOL37.forEach(function (it37) {
+        if (mainHtml.indexOf('data-shop-buy="' + it37.id + '"') !== -1 || mainHtml.indexOf('data-shop-use="' + it37.id + '"') !== -1) return;
+        if (owned.indexOf(it37.id) === -1) return;
+        const active = (it37.kind === 'frame' && user.frame === it37.id) ||
+          (it37.kind === 'status' && user.customStatus === it37.value) ||
+          (it37.kind === 'cover' && (Number(user.cover) || 0) === (Number(String(it37.id).split('-')[1]) || 0));
+        extra37 += '<div class="card shop-item"><div class="shop-ico">' + it37.icon + '</div>' +
+          '<div class="shop-name">' + esc(it37.name) + '</div>' +
+          '<div class="field-hint">' + esc(it37.desc) + '</div>' +
+          '<span class="own-badge">' + esc(CASE_RAR_NAME37[it37.rarity] || '') + '</span>' +
+          (active ? '<span class="own-badge">✅ Надето</span>' : '<button type="button" class="btn btn-outline btn-sm" data-cuse37="' + it37.kind + '|' + it37.id + '">Надеть</button>') +
+        '</div>';
+      });
+      grid.innerHTML = mainHtml + customHtml + extra37;
     }
 
     function buyShopItem(id) {
@@ -7752,7 +7948,8 @@
       u.volunteer = volunteer;
       const moodVal = document.getElementById('pf-mood') ? document.getElementById('pf-mood').value.trim() : '';
       u.mood = moodVal.slice(0, 80);
-      u.cover = (Number(pfCoverDraft37) || 0) % 6;
+      u.cover = Number(pfCoverDraft37) || 0;
+      if (u.cover > 8 || !l37OwnsCover37(u, u.cover)) u.cover = 0;
       const bdayEl37 = document.getElementById('pf-bday');
       if (bdayEl37) {
         const bRaw37 = bdayEl37.value.trim();
@@ -7816,13 +8013,17 @@
           pfCoverDraft37 = Number(coverBtn37.getAttribute('data-pf-cover')) || 0;
           document.querySelectorAll('#pf-covers37 .pf-cover-chip').forEach(function (x) { x.classList.toggle('on', Number(x.getAttribute('data-pf-cover')) === pfCoverDraft37); });
           const cov37 = document.querySelector('.pf-cover37');
-          if (cov37) cov37.style.background = l37CoverGradient37(pfCoverDraft37);
+          if (cov37) { cov37.style.background = l37CoverGradient37(pfCoverDraft37); cov37.classList.toggle('cov-anim37', !!L37_ANIM_COVERS37[pfCoverDraft37]); }
           return;
         }
         const buyBtn = e.target.closest('[data-shop-buy]');
         if (buyBtn) { buyShopItem(buyBtn.dataset.shopBuy); return; }
         const useBtn = e.target.closest('[data-shop-use]');
         if (useBtn) { useShopItem(useBtn.dataset.shopUse, false); return; }
+        const caseBtn37 = e.target.closest('[data-case-buy]');
+        if (caseBtn37) { openCase37(caseBtn37.getAttribute('data-case-buy')); return; }
+        const cuseBtn37 = e.target.closest('[data-cuse37]');
+        if (cuseBtn37) { const cv37 = (cuseBtn37.getAttribute('data-cuse37') || '').split('|'); if (cv37.length === 2) useCaseReward37(cv37[0], cv37[1]); return; }
         if (e.target.closest('#pf-delete-btn')) { deleteMyAccount(); return; }
         if (e.target.closest('#pf-photo-btn')) { document.getElementById('pf-photo').click(); return; }
         const avaBtn = e.target.closest('[data-pf-emoji]');
@@ -18979,8 +19180,13 @@ try {
       'linear-gradient(135deg, #059669, #84cc16)',
       'linear-gradient(135deg, #f59e0b, #ef4444)',
       'linear-gradient(135deg, #0f172a, #475569)',
-      'linear-gradient(135deg, #0891b2, #22d3ee)'
+      'linear-gradient(135deg, #0891b2, #22d3ee)',
+      'linear-gradient(135deg, #7c3aed, #ec4899, #0ea5e9, #22d3ee)',
+      'linear-gradient(135deg, #f59e0b, #ef4444, #ec4899, #fbbf24)',
+      'linear-gradient(135deg, #059669, #06b6d4, #a3e635, #14b8a6)'
     ];
+    const L37_ANIM_COVERS37 = { 6: 1, 7: 1, 8: 1 };
+    function l37OwnsCover37(u37, idx37) { return !L37_ANIM_COVERS37[idx37] || ((u37 && u37.owned) || []).indexOf('cover-' + idx37) !== -1; }
     function l37CoverGradient37(idx) { return L37_COVERS37[(Number(idx) || 0) % L37_COVERS37.length]; }
     let pfCoverDraft37 = 0;
 
@@ -18991,7 +19197,8 @@ try {
         if (!box37 || !meC37) return;
         pfCoverDraft37 = Number(meC37.cover) || 0;
         box37.innerHTML = L37_COVERS37.map(function (g37, i37) {
-          return '<button type="button" class="pf-cover-chip' + (i37 === pfCoverDraft37 ? ' on' : '') + '" data-pf-cover="' + i37 + '" style="background:' + g37 + ';" title="Обложка ' + (i37 + 1) + '" aria-label="Обложка ' + (i37 + 1) + '"></button>';
+          if (L37_ANIM_COVERS37[i37] && !l37OwnsCover37(meC37, i37)) return '';
+          return '<button type="button" class="pf-cover-chip' + (i37 === pfCoverDraft37 ? ' on' : '') + '" data-pf-cover="' + i37 + '" style="background:' + g37 + ';" title="Обложка ' + (i37 + 1) + (L37_ANIM_COVERS37[i37] ? ' ✨' : '') + '" aria-label="Обложка ' + (i37 + 1) + '"></button>';
         }).join('');
       } catch (eRc37) { /* тихо */ }
     }

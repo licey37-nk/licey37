@@ -315,6 +315,9 @@ h2 { background:linear-gradient(90deg, #e7eefc, #9fc0ff); -webkit-background-cli
 .proj-btn.on { background:#2563eb; border-color:#2563eb; color:#fff; }
 .proj-card-num { font-size:15px; font-weight:700; color:#6b7280; margin:14px 0 2px; }
 .proj-sep { border:none; border-top:2px dashed #d7dce6; margin:24px 0; }
+/* 🤖 Детектор воды и нейросетей */
+.aihl37 { background:linear-gradient(transparent 55%, rgba(245,158,11,.38) 55%); border-bottom:2px solid #f59e0b; border-radius:2px; padding:0 1px; }
+.whl37 { background:linear-gradient(transparent 55%, rgba(96,165,250,.38) 55%); border-bottom:2px solid #60a5fa; border-radius:2px; padding:0 1px; }
 #paste-panel textarea { width:100%; min-height:120px; margin-top:8px; border-radius:10px; border:1px solid var(--line); background:var(--panel); color:var(--tx); padding:10px; font:inherit; }
 
 @media print {
@@ -3311,11 +3314,13 @@ function renderReports() {
       var rr = done[r1];
       var errs = 0;
       for (var a1 = 0; a1 < (rr.answers || []).length; a1++) { if (!rr.answers[a1].ok) errs++; }
+      var detB37 = aiBadges37(rr, room.cards || []);
+      var detCell37 = (detB37.ai ? '<br><span style="font-size:11px;color:#b45309">🤖 похоже на ИИ: ' + detB37.ai + '</span>' : '') + (detB37.water ? '<br><span style="font-size:11px;color:#1d4ed8">💧 вода: ' + detB37.water + '</span>' : '');
       h += '<tr><td><b style="cursor:pointer;text-decoration:underline" data-resid="' + esc(rr.id || '') + '" title="Открыть карточку ученика">' + esc(rr.name || '') + '</b></td><td>' + esc(rr.className || '') + '</td><td>' + (rr.attempt || 1) + '</td>' +
         '<td>' + (rr.percent || 0) + '%</td><td>' + (rr.score || 0) + '/' + (rr.maxScore || rr.total || total) + '</td>' +
         '<td><b class="g' + esc(rr.grade || '2') + '">' + esc(rr.grade || '-') + '</b></td>' +
         '<td>' + fmtTime(rr.timeSpent || 0) + '</td><td>🔥 ' + (rr.bestStreak || 0) + '</td><td>⚡ ' + (rr.points || 0) + '</td>' +
-        '<td>' + errs + (((rr.pasteQs && rr.pasteQs.length) || rr.pasted) ? '<br><span class="muted" style="font-size:11px">📋 вставлено из буфера' + ((rr.pasteQs && rr.pasteQs.length) ? ': ' + rr.pasteQs.length : '') + '</span>' : '') + (rr.blurs ? '<br><span class="muted" style="font-size:11px">⚠️ ' + rr.blurs + ' переключ.</span>' : '') + '</td>' +
+        '<td>' + errs + detCell37 + (((rr.pasteQs && rr.pasteQs.length) || rr.pasted) ? '<br><span class="muted" style="font-size:11px">📋 вставлено из буфера' + ((rr.pasteQs && rr.pasteQs.length) ? ': ' + rr.pasteQs.length : '') + '</span>' : '') + (rr.blurs ? '<br><span class="muted" style="font-size:11px">⚠️ ' + rr.blurs + ' переключ.</span>' : '') + '</td>' +
         '<td>' + stripHtml(rr.answers, total) + '</td></tr>';
     }
     h += '</table>';
@@ -3371,7 +3376,7 @@ function renderReports() {
         h += '<div style="border:1px solid var(--line);border-radius:10px;padding:10px;margin:6px 0">';
         h += '<b>Вопрос ' + (nq + 1) + '</b> <span class="muted sm">(вес ' + cardWeight(ncard) + ' балл(ов))</span>';
         if (ncard.model) h += '<p class="muted sm" style="margin:4px 0">Эталон учителя: ' + esc(ncard.model) + '</p>';
-        if (nans && nans.given) h += '<p style="margin:4px 0">Ответ ученика: ' + esc(nans.given) + '</p>';
+        if (nans && nans.given) h += '<p style="margin:4px 0">Ответ ученика: ' + aiScan37(nans.given).html + '</p>';
         var ph = (nr.photos || {})[nq];
         if (ph) h += '<img class="q-img" id="q-img" src="' + ph + '" alt="фото решения" style="max-width:260px">';
         var scored = nr.openScores ? nr.openScores[nq] : undefined;
@@ -4005,6 +4010,67 @@ function renderMatrix(app) {
   h += '</table></div></div>';
   app2.innerHTML = h;
 }
+/* ===== 🤖 Детектор «Воды и нейросетей»: жёлтым — похоже на ИИ, голубым — вода без фактов ===== */
+var AI_CLICHE37 = [['в современном мире',2],['играет важную роль',2],['играет огромную роль',2],['таким образом',2],['следует отметить',2],['стоит отметить',2],['важно отметить',2],['нельзя не отметить',2],['неотъемлемой частью',2],['неотъемлемая часть',2],['подводя итог',2],['в заключение',2],['хочется сказать',2],['можно с уверенностью сказать',2],['как мы знаем',2],['в наше время',1],['кроме того',1],['более того',1],['является одним из',1],['с одной стороны',1],['с другой стороны',1],['данный вопрос',1],['на мой взгляд является',1]];
+var AI_WATER37 = [['как известно',2],['короче говоря',2],['и так далее',2],['и тому подобное',2],['все знают',2],['многие думают',2],['по большому счёту',2],['в какой-то мере',2],['общеизвестно',2],['как все давно знают',2],['наверное',1],['кажется',1],['в общем',1],['безусловно',1],['что-то вроде',1],['своего рода',1]];
+function aiNorm37(s) { return String(s || '').toLowerCase().replace(/ё/g, 'е'); }
+function aiFacts37(s) {
+  var body = String(s || '').replace(/^\s*[«"'(]*[А-Яа-яA-Za-z0-9]+/, '');
+  return (body.match(/\d|[А-Я][а-я]{3,}/g) || []).length;
+}
+function aiScan37(text) {
+  var src = String(text || '');
+  if (src.replace(/\s/g, '').length < 40) return { html: esc(src), ai: 0, water: 0 };
+  var sents = src.match(/[^.!?…\n]+[.!?…]*/g) || [src];
+  var allTok = aiNorm37(src).match(/[а-яa-z0-9]+/g) || [];
+  var uniq = {}, nw = 0, t;
+  for (t = 0; t < allTok.length; t++) { nw++; uniq[allTok[t]] = 1; }
+  var uniqRatio = nw ? Object.keys(uniq).length / nw : 1;
+  var factsSum = 0, i;
+  for (i = 0; i < sents.length; i++) factsSum += aiFacts37(sents[i]);
+  var lowInfo = (uniqRatio < 0.62 && nw >= 45) || (nw >= 70 && factsSum < 2);
+  var out = '', aiN = 0, waN = 0, flagged = 0;
+  var cap = Math.max(1, Math.floor(sents.length * 0.7));
+  for (i = 0; i < sents.length; i++) {
+    var s = sents[i], nrm = aiNorm37(s);
+    var toks = nrm.match(/[а-яa-z0-9]+/g) || [];
+    var scoreAi = 0, scoreWa = 0, k;
+    for (k = 0; k < AI_CLICHE37.length; k++) { if (nrm.indexOf(AI_CLICHE37[k][0]) !== -1) scoreAi += AI_CLICHE37[k][1]; }
+    for (k = 0; k < AI_WATER37.length; k++) { if (nrm.indexOf(AI_WATER37[k][0]) !== -1) scoreWa += AI_WATER37[k][1]; }
+    var facts = aiFacts37(s);
+    var vague = (nrm.match(/многие|некоторые|всегда|никогда|везде|все люди/g) || []).length;
+    scoreWa += Math.min(1, vague * 0.5);
+    if (toks.length >= 8) {
+      var u2 = {};
+      for (k = 0; k < toks.length; k++) u2[toks[k]] = 1;
+      if (Object.keys(u2).length / toks.length < 0.6) scoreWa += 1;
+    }
+    if (toks.length >= 22 && !facts) scoreWa += 1;
+    if (lowInfo && !facts && toks.length >= 12) scoreAi += 1;
+    var kind = '';
+    if (scoreAi >= 2 && flagged < cap) kind = 'ai';
+    else if (scoreWa >= 2 && !facts && flagged < cap) kind = 'water';
+    if (kind === 'ai') aiN++; else if (kind === 'water') waN++;
+    if (kind) flagged++;
+    out += kind === 'ai' ? '<mark class="aihl37">' + esc(s) + '</mark>'
+      : kind === 'water' ? '<mark class="whl37">' + esc(s) + '</mark>' : esc(s);
+  }
+  var legend = '';
+  if (aiN && waN) legend = ' (жёлтой чертой показан подозрительный текст, похожий на ИИ; голубым — «вода» без фактов по теме)';
+  else if (aiN) legend = ' (жёлтой чертой показан подозрительный текст, похожий на ИИ)';
+  else if (waN) legend = ' (голубым выделена «вода» — текст без фактов по теме)';
+  return { html: out + legend, ai: aiN, water: waN };
+}
+function aiBadges37(rec, cards) {
+  var ai = 0, wa = 0, ans = (rec && rec.answers) || [];
+  for (var i = 0; i < ans.length; i++) {
+    var c = cards && cards[ans[i].i];
+    if (!c || c.type !== 'open' || !ans[i].given) continue;
+    var r = aiScan37(ans[i].given);
+    ai += r.ai; wa += r.water;
+  }
+  return { ai: ai, water: wa };
+}
 function showStudentCard(resId) {
   var rec = null;
   for (var i = 0; i < RESULTS.length; i++) { if (RESULTS[i].id === resId) { rec = RESULTS[i]; break; } }
@@ -4032,7 +4098,9 @@ function showStudentCard(resId) {
     if (sec === undefined) { for (var p2 = 0; p2 < perQ.length; p2++) { if (perQ[p2].i === q) { sec = perQ[p2].sec; break; } } }
     var corrTxt = cards[q] ? correctText(cards[q]) : '';
     var fr = (an.frac === undefined) ? (an.ok ? 1 : 0) : an.frac;
-    h += '<tr><td>' + (q + 1) + '</td><td>' + (an.ok ? '✅' : '❌') + '</td><td>' + (Math.round(fr * wq * 10) / 10) + '/' + wq + '</td><td>' + (sec !== undefined ? sec + ' с' : '—') + '</td><td style="text-align:left">' + esc(String(an.given || '').slice(0, 120)) + (corrTxt && !an.ok ? '<br><span class="muted sm">верно: ' + esc(String(corrTxt).slice(0, 120)) + '</span>' : '') + '</td></tr>';
+    var given37 = String(an.given || '');
+    var givenHtml37 = (cards[q] && cards[q].type === 'open' && given37) ? aiScan37(given37).html : esc(given37.slice(0, 120));
+    h += '<tr><td>' + (q + 1) + '</td><td>' + (an.ok ? '✅' : '❌') + '</td><td>' + (Math.round(fr * wq * 10) / 10) + '/' + wq + '</td><td>' + (sec !== undefined ? sec + ' с' : '—') + '</td><td style="text-align:left">' + givenHtml37 + (corrTxt && !an.ok ? '<br><span class="muted sm">верно: ' + esc(String(corrTxt).slice(0, 120)) + '</span>' : '') + '</td></tr>';
   }
   h += '</table>';
   var phAny = false;
