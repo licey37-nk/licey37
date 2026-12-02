@@ -2456,19 +2456,7 @@
           });
         }
       } catch (errAI37) { try { console.error('Инициализация модуля:', errAI37); } catch (eI37) {} }
-      try {
-        const lbtn = document.getElementById('ai-link-btn');
-        if (lbtn && !lbtn.dataset.aiBound37) {
-          lbtn.dataset.aiBound37 = '1';
-          lbtn.addEventListener('click', function (e) {
-            e.stopPropagation();
-            const url = prompt('Вставь ссылку, которую мне прочитать:', 'https://');
-            if (!url) return;
-            const inp = document.getElementById('ai-input');
-            if (inp) { inp.value = (inp.value ? inp.value + ' ' : '') + url; autoGrowAiInput37(); updateAiClearBtn37(); inp.focus(); }
-          });
-        }
-      } catch (errAI37) { try { console.error('Инициализация модуля:', errAI37); } catch (eI37) {} }
+      /* кнопка 🔗 «Вставить ссылку» убрана по запросу — ссылки можно просто вставить в поле текстом */
       try {
         const ci = document.getElementById('ai-clear-input');
         if (ci && !ci.dataset.aiBound37) {
