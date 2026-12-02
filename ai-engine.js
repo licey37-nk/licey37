@@ -1124,11 +1124,14 @@
         const kbH = Math.max(0, (window.innerHeight || 0) - (vv.offsetTop || 0) - vv.height);
         const mobile37 = (window.innerWidth || 9999) <= 640;
         if (mobile37 || kbH > 80) {
-          /* мессенджер-режим: окно прижато к низу, строка ввода всегда над клавиатурой */
-          win.style.maxHeight = Math.max(240, Math.round(vv.height - 8)) + 'px';
+          /* мессенджер-режим: окно занимает весь экран по высоте, строка ввода прижата к низу (и всегда над клавиатурой) */
+          const h37 = Math.max(240, Math.round(vv.height - 8)) + 'px';
+          win.style.maxHeight = h37;
+          win.style.height = h37;
           win.style.bottom = Math.max(0, Math.round(kbH)) + 'px';
         } else {
           win.style.maxHeight = '';
+          win.style.height = '';
           win.style.bottom = '';
         }
       } catch (eVv37) {}
@@ -1141,7 +1144,7 @@
       win.style.display = open ? 'flex' : 'none';
       fab.style.display = open ? 'none' : 'flex';
       if (open) aiViewportSync37();
-      else { try { win.style.maxHeight = ''; win.style.bottom = ''; } catch (eRst37) {} }
+      else { try { win.style.maxHeight = ''; win.style.height = ''; win.style.bottom = ''; } catch (eRst37) {} }
       if (open && !aiGreeted) {
         aiGreeted = true;
         const u = getCurrentUser();
@@ -2075,11 +2078,7 @@
         bubble.className = 'ai-msg bot';
         bubble.innerHTML = aiMsgMeta37(msg) + '<div class="ai-body"><span class="ai-type-target"></span><span class="ai-cursor">▍</span></div>';
         wrap.appendChild(bubble);
-        const stopBtn = document.createElement('button');
-        stopBtn.className = 'ai-stop-btn';
-        stopBtn.textContent = '⏹ Остановить генерацию';
-        wrap.appendChild(stopBtn);
-        stopBtn.addEventListener('click', function () { aiStopGen37 = true; });
+        /* стоп-кнопка больше не нужна: кнопку отправки ➤ можно нажать ещё раз — она остановит генерацию */
         const target = bubble.querySelector('.ai-type-target');
         const full = String(msg.t || '');
         let pos = 0;
