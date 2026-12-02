@@ -41,6 +41,20 @@ input[type=datetime-local], input[type=number] { max-width:230px; }
 .chip37 { border:1px solid var(--line); background:rgba(79,140,255,.10); border-radius:999px; padding:4px 11px; font-size:12px; cursor:pointer; transition:transform .18s ease, background .18s ease; color:inherit; font-family:inherit; }
 .chip37:hover { background:rgba(79,140,255,.24); transform:translateY(-1px); }
 .chip37:active { transform:scale(.93); }
+.ed-tools37 { display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin-top:10px; }
+.ed-stats37 { font-size:12px; color:var(--mut); width:100%; }
+.tcard.ccol1 { border-left:4px solid #ef4444; }
+.tcard.ccol2 { border-left:4px solid #f59e0b; }
+.tcard.ccol3 { border-left:4px solid #eab308; }
+.tcard.ccol4 { border-left:4px solid #22c55e; }
+.tcard.ccol5 { border-left:4px solid #3b82f6; }
+body.hideans37 #cards [data-f="answer"], body.hideans37 #cards [data-f="exact"], body.hideans37 #cards [data-f="exact2"], body.hideans37 #cards [data-f="exact3"], body.hideans37 #cards [data-f="seq"], body.hideans37 #cards [data-f="cats"] { filter: blur(6px); }
+#edcheck37 { position:fixed; inset:0; background:rgba(0,0,0,.55); z-index:9998; display:flex; align-items:center; justify-content:center; padding:16px; }
+.edc-box37 { background:var(--bg,#10192e); border:1px solid var(--line); border-radius:14px; padding:16px; max-width:540px; width:100%; max-height:70vh; overflow:auto; }
+.edc-row37 { display:block; width:100%; text-align:left; margin-top:6px; padding:9px 11px; border-radius:9px; border:1px solid var(--line); background:rgba(255,255,255,.03); color:var(--tx); cursor:pointer; font-family:inherit; font-size:13px; }
+.edc-row37:hover { border-color:var(--acc); }
+.edc-err37 { color:#ef4444; }
+.edc-warn37 { color:#f59e0b; }
 .cls-actions { display:flex; gap:8px; align-items:center; margin:8px 0; flex-wrap:wrap; }
 .cls-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(54px, 1fr)); gap:6px; }
 .cls-btn { padding:9px 0; border-radius:9px; border:1px solid var(--line); background:#0d1526; color:var(--tx); cursor:pointer; font-weight:600; font-size:14px; font-family:inherit; }
@@ -645,7 +659,7 @@ function renderTeacher(app) {
     for (var k = 0; k < RESULTS.length; k++) { if (RESULTS[k].roomId === r.id && RESULTS[k].status !== 'progress') cnt++; }
     h += '<div class="room-row">' +
       '<div class="code-big" data-copycode="' + esc(r.code || '') + '" title="Нажмите, чтобы скопировать код" style="cursor:pointer">' + esc(r.code || '····') + '</div>' +
-      '<div class="room-info"><b>' + esc(r.title) + '</b>' +
+      '<div class="room-info"><b>' + esc(r.title) + '</b>' + (r.kind ? ' <span class="tag">' + esc(r.kind) + '</span>' : '') +
       '<div class="muted sm">Классы: ' + esc((r.classes || []).join(', ')) + ' · Вопросов: ' + (r.cards || []).length + ' · Выполнили: ' + cnt + roomMetaLine(r) + ' · ' +
       (r.active ? '<span class="tag ok">активна</span>' : '<span class="tag no">на паузе</span>') + '</div></div>' +
       '<div class="room-btns">' +
@@ -858,7 +872,7 @@ function renderDrafts(app) {
   app.innerHTML = h;
 }
 function cardHtml(c, i, n, nested) {
-  var h = '<div class="tcard' + (nested ? ' nested37' : '') + '" data-idx="' + i + '">' +
+  var h = '<div class="tcard' + (nested ? ' nested37' : '') + (Number(c._color) ? ' ccol' + Number(c._color) : '') + '" data-idx="' + i + '">' +
     '<div class="tc-head"><span class="drag-handle" data-idx="' + i + '" title="Перетащите, чтобы поменять порядок или вложить в папку">✥</span>' +
     '<b>Карточка ' + (i + 1) + '</b>' +
     '<span class="tc-tools">' +
@@ -866,6 +880,7 @@ function cardHtml(c, i, n, nested) {
     (i > 0 ? '<button class="btn sm ghost" data-cact="up" data-idx="' + i + '">↑</button>' : '') +
     (i < n - 1 ? '<button class="btn sm ghost" data-cact="down" data-idx="' + i + '">↓</button>' : '') +
     '<button class="btn sm ghost" data-cact="dup" data-idx="' + i + '" title="Дублировать карточку">⧉</button>' +
+    '<button class="btn sm ghost" data-cact="col" data-idx="' + i + '" title="Цветовая метка карточки (красный — сложная, зелёный — простая…)">' + G_COLORS37[Number(c._color) || 0] + '</button>' +
     '<button class="btn sm bad" data-cact="del" data-idx="' + i + '">✕</button>' +
     '</span></div>';
   if (c._fold) {
@@ -973,6 +988,10 @@ function cardHtml(c, i, n, nested) {
   h += '<div class="opt-row"><span class="pl-lbl">Баллы</span><input type="number" min="1" max="10" data-f="weight" data-idx="' + i + '" value="' + Number(c.weight || 1) + '" style="width:70px"><span class="muted sm">— вес вопроса (1 — простой, 3 — сложный)</span></div>';
   h += '<input class="tc-in" data-f="hint" data-idx="' + i + '" placeholder="💡 Подсказка для ученика (кнопка «Помощь» в задании) — свой текст, без готового ответа" value="' + esc(c.hint || '') + '">';
   h += '<input class="tc-in" data-f="explain" data-idx="' + i + '" placeholder="💡 Объяснение, почему правильный ответ именно такой (покажется при ошибке)" value="' + esc(c.explain || '') + '">';
+  h += '<div class="media-btns" style="margin-top:8px">' +
+    (c.type === 'exact' ? '<button class="btn sm ghost" data-cact="mkchoice" data-idx="' + i + '" title="Превратить точный ответ в тест с вариантами (неправильные варианты подберутся сами)">✨ В тест</button>' : '') +
+    '<button class="btn sm ghost" data-cact="polish" data-idx="' + i + '" title="ИИ перепишет текст задания красивее и понятнее">✨ Улучшить текст</button>' +
+    '</div>';
   h += '<div class="tc-media">';
   if (c.img) {
     h += '<div class="img-prev"><img src="' + c.img + '" alt="фото"><button class="btn sm bad" data-cact="img-del" data-idx="' + i + '">✕ убрать фото</button></div>';
@@ -988,11 +1007,459 @@ function cardHtml(c, i, n, nested) {
   h += '</div>';
   return h;
 }
+var G_COLORS37 = ['🎨','🟥','🟧','🟨','🟩','🟦'];
+var G_KINDS37 = ['', 'Домашняя работа', 'Классная работа', 'Самостоятельная', 'Контрольная', 'Тест', 'Проект'];
+var G_HIDEANS37 = false;
+var G_AUTOT37 = null;
+function edCards37() {
+  var out = [];
+  for (var i = 0; i < ED.cards.length; i++) { if (!ED.cards[i].folder) out.push(ED.cards[i]); }
+  return out;
+}
+function edCardTime37(c) {
+  var w = Math.max(1, Number(c.weight) || 1);
+  if (c.type === 'choice' || c.type === 'multi' || c.type === 'exact' || c.type === 'gap') return 40 * w;
+  if (c.type === 'match' || c.type === 'order' || c.type === 'group') return 90 * w;
+  return 150 * w;
+}
+function edStats37() {
+  try {
+    var cs = edCards37();
+    if (!cs.length) return '📭 Пока нет карточек';
+    var tw = 0, tt = 0, types = {};
+    for (var i = 0; i < cs.length; i++) {
+      tw += Math.max(1, Number(cs[i].weight) || 1);
+      tt += edCardTime37(cs[i]);
+      var lb = TYPE_LABELS[cs[i].type] || cs[i].type;
+      types[lb] = (types[lb] || 0) + 1;
+    }
+    var parts = [];
+    for (var k in types) { if (types.hasOwnProperty(k)) parts.push(k + '×' + types[k]); }
+    var mins = Math.round(tt / 60);
+    return '📋 ' + cs.length + ' вопр. · ⚖ ' + tw + ' балл. · ⏱ ~' + (mins >= 1 ? mins + ' мин' : tt + ' сек') + ' · ' + parts.join(', ');
+  } catch (e37) { return ''; }
+}
+function edTpl37(k) {
+  if (!ED) return;
+  var c = newCard('choice');
+  if (k === 'tf') { c.text = 'Утверждение, которое нужно оценить:'; c.options = ['Верно', 'Неверно', '', '']; c.answer = 0; }
+  else if (k === 'yn') { c.text = 'Вопрос с ответом да или нет:'; c.options = ['Да', 'Нет', '', '']; c.answer = 0; }
+  else if (k === 'num') { c = newCard('exact'); c.text = 'Вычислите и запишите ответ:'; }
+  else if (k === 'multi2') { c = newCard('multi'); c.text = 'Выберите все правильные варианты:'; c.answer = [0]; }
+  ED.cards.push(c);
+  currentCardId = c.id;
+  render(true);
+  toast('✨ Шаблон добавлен — заполните текст и варианты');
+}
+function edShuffle37() {
+  if (!ED) return;
+  var a = ED.cards, i, j, tmp;
+  for (i = a.length - 1; i > 0; i--) { j = Math.floor(Math.random() * (i + 1)); tmp = a[i]; a[i] = a[j]; a[j] = tmp; }
+  render(true);
+  toast('🔀 Карточки перемешаны');
+}
+function edCleanEmpty37() {
+  if (!ED) return;
+  var kept = [], removed = 0;
+  for (var i = 0; i < ED.cards.length; i++) {
+    var c = ED.cards[i];
+    if (!c.folder && !String(c.text || '').trim()) { removed++; continue; }
+    kept.push(c);
+  }
+  if (!removed) { toast('🧹 Пустых карточек нет 👍'); return; }
+  ED.cards = kept;
+  render(true);
+  toast('🧹 Удалено пустых карточек: ' + removed);
+}
+function edSortWeight37() {
+  if (!ED) return;
+  var folders = [], rest = [];
+  for (var i = 0; i < ED.cards.length; i++) { if (ED.cards[i].folder) folders.push(ED.cards[i]); else rest.push(ED.cards[i]); }
+  rest.sort(function (a, b) { return (Number(b.weight) || 1) - (Number(a.weight) || 1); });
+  ED.cards = folders.concat(rest);
+  render(true);
+  toast('⬆️ Сложные вопросы теперь вверху');
+}
+function edFoldAll37(f) {
+  if (!ED) return;
+  for (var i = 0; i < ED.cards.length; i++) { if (f) ED.cards[i]._fold = true; else delete ED.cards[i]._fold; }
+  render(true);
+  toast(f ? '🗂 Все карточки свёрнуты' : '🗂 Все карточки развёрнуты');
+}
+function edAutoweight37(mode) {
+  if (!ED) return;
+  var cs = edCards37();
+  for (var i = 0; i < cs.length; i++) {
+    var c = cs[i];
+    if (mode === 'smart') {
+      c.weight = (c.type === 'open' || c.type === 'table' || c.type === 'finderr') ? 3 : ((c.type === 'multi' || c.type === 'match' || c.type === 'order' || c.type === 'group') ? 2 : 1);
+    } else c.weight = 1;
+  }
+  render(true);
+  toast(mode === 'smart' ? '🔢 Баллы расставлены по сложности' : '🔢 Все вопросы по 1 баллу');
+}
+function edNorm37(s) {
+  return String(s || '').toLowerCase().replace(/ё/g, 'е').replace(/[\s,.;:!?+"'()\-]+/g, ' ').trim();
+}
+function edCheck37() {
+  var iss = [];
+  if (!ED) return iss;
+  var seen = {};
+  var cs = ED.cards;
+  for (var i = 0; i < cs.length; i++) {
+    var c = cs[i];
+    if (c.folder) continue;
+    var lb = 'Карточка ' + (i + 1);
+    if (!String(c.text || '').trim()) iss.push({ i: i, lv: 'err', m: lb + ': нет текста задания' });
+    if (c.type === 'choice' || c.type === 'multi') {
+      var filled = 0;
+      for (var k = 0; k < 4; k++) { if (String(c.options[k] || '').trim()) filled++; }
+      if (filled < 2) iss.push({ i: i, lv: 'err', m: lb + ': меньше 2 вариантов ответа' });
+      if (c.type === 'choice' && !String(c.options[Number(c.answer)] || '').trim()) iss.push({ i: i, lv: 'err', m: lb + ': не отмечен правильный вариант' });
+      if (c.type === 'multi' && (!Array.isArray(c.answer) || !c.answer.length)) iss.push({ i: i, lv: 'err', m: lb + ': не отмечен ни один правильный вариант' });
+    } else if (c.type === 'exact') {
+      if (!String(c.exact || '').trim()) iss.push({ i: i, lv: 'err', m: lb + ': не указан точный ответ' });
+    } else if (c.type === 'gap') {
+      if (String(c.text || '').indexOf('{|') < 0) iss.push({ i: i, lv: 'err', m: lb + ': в тексте нет пропуска {|ошибка|правильно|}' });
+    } else if (c.type === 'match') {
+      var np = 0;
+      for (var p = 0; p < (c.pairs || []).length; p++) { if (String(c.pairs[p].l || '').trim() && String(c.pairs[p].r || '').trim()) np++; }
+      if (np < 2) iss.push({ i: i, lv: 'err', m: lb + ': заполните минимум 2 полные пары' });
+    } else if (c.type === 'order') {
+      var ns = 0;
+      for (var q = 0; q < (c.seq || []).length; q++) { if (String(c.seq[q] || '').trim()) ns++; }
+      if (ns < 3) iss.push({ i: i, lv: 'err', m: lb + ': нужно минимум 3 элемента последовательности' });
+    } else if (c.type === 'group') {
+      var nc = 0, ni = 0;
+      for (var g = 0; g < 4; g++) { if (String(c.cats[g] || '').trim()) nc++; }
+      for (var it = 0; it < (c.items || []).length; it++) { if (String(c.items[it].t || '').trim()) ni++; }
+      if (nc < 2 || ni < 2) iss.push({ i: i, lv: 'err', m: lb + ': нужно минимум 2 категории и 2 элемента' });
+    } else if (c.type === 'table') {
+      var nq = 0;
+      for (var rr = 0; rr < ((c.tbl && c.tbl.rows) || []).length; rr++) {
+        for (var cc = 0; cc < (c.tbl.rows[rr] || []).length; cc++) { if (c.tbl.rows[rr][cc] && c.tbl.rows[rr][cc].q) nq++; }
+      }
+      if (!nq) iss.push({ i: i, lv: 'err', m: lb + ': не отмечено ни одной ячейки-вопроса' });
+    } else if (c.type === 'finderr') {
+      if (!parseErrs37(c).length) iss.push({ i: i, lv: 'err', m: lb + ': не спрятана ни одна ошибка {|…|правильно|}' });
+    } else if (c.type === 'open' && !String(c.model || '').trim()) {
+      iss.push({ i: i, lv: 'warn', m: lb + ': нет образца ответа — проверять придётся вручную' });
+    }
+    var nk = edNorm37(c.text);
+    if (nk && nk.length > 15) {
+      if (seen[nk] !== undefined) iss.push({ i: i, lv: 'warn', m: lb + ': текст повторяет карточку ' + (seen[nk] + 1) });
+      else seen[nk] = i;
+    }
+  }
+  return iss;
+}
+function edShowCheck37() {
+  var iss = edCheck37();
+  var old = document.getElementById('edcheck37');
+  if (old && old.parentNode) old.parentNode.removeChild(old);
+  var errs = 0, warns = 0, rows = '';
+  for (var i = 0; i < iss.length; i++) {
+    if (iss[i].lv === 'err') errs++; else warns++;
+    rows += '<button class="edc-row37" data-edjump="' + iss[i].i + '"><span class="' + (iss[i].lv === 'err' ? 'edc-err37' : 'edc-warn37') + '">' + (iss[i].lv === 'err' ? '⛔' : '⚠️') + '</span> ' + esc(iss[i].m) + '</button>';
+  }
+  var ov = document.createElement('div');
+  ov.id = 'edcheck37';
+  ov.innerHTML = '<div class="edc-box37"><div class="row between" style="align-items:center"><b>✅ Проверка перед публикацией</b><button class="btn sm ghost" id="edc-close">✕</button></div>' +
+    (iss.length ?
+      '<p class="muted sm">Ошибок: ' + errs + ' · предупреждений: ' + warns + '. Нажмите на строку, чтобы перейти к карточке.</p>' + rows :
+      '<p style="margin-top:10px">🎉 Всё в порядке! Текст, ответы и настройки заполнены.</p>') +
+    '</div>';
+  document.body.appendChild(ov);
+}
+function edCloseCheck37() {
+  var ov = document.getElementById('edcheck37');
+  if (ov && ov.parentNode) ov.parentNode.removeChild(ov);
+}
+function edJumpCard37(i) {
+  if (!ED || !ED.cards[i]) return;
+  delete ED.cards[i]._fold;
+  currentCardId = ED.cards[i].id;
+  render(true);
+  setTimeout(function () {
+    try {
+      var el = document.querySelector('.tcard[data-idx="' + i + '"]');
+      if (el && el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    } catch (e37) { /* тихо */ }
+  }, 60);
+}
+function edHideAns37() {
+  G_HIDEANS37 = !G_HIDEANS37;
+  if (G_HIDEANS37) document.body.classList.add('hideans37');
+  else document.body.classList.remove('hideans37');
+  render(true);
+  toast(G_HIDEANS37 ? '🙈 Ответы размыты — можно показывать доску' : '👁 Ответы снова видны');
+}
+function edFindReplace37() {
+  if (!ED) return;
+  var aEl = document.getElementById('ed-find-a');
+  var bEl = document.getElementById('ed-find-b');
+  if (!aEl) return;
+  var a = aEl.value;
+  if (!a) { toast('🔍 Введите, что найти', true); return; }
+  var b = bEl ? bEl.value : '';
+  var n = 0;
+  function rep(s) {
+    if (s === undefined || s === null) return s;
+    var str = String(s);
+    if (str.indexOf(a) < 0) return s;
+    n += str.split(a).length - 1;
+    return str.split(a).join(b);
+  }
+  for (var i = 0; i < ED.cards.length; i++) {
+    var c = ED.cards[i];
+    c.text = rep(c.text); c.hint = rep(c.hint); c.explain = rep(c.explain); c.model = rep(c.model);
+    c.exact = rep(c.exact); c.exact2 = rep(c.exact2); c.exact3 = rep(c.exact3);
+    for (var k = 0; k < 4; k++) {
+      if (c.options) c.options[k] = rep(c.options[k]);
+      if (c.cats) c.cats[k] = rep(c.cats[k]);
+    }
+    for (var p = 0; p < (c.pairs || []).length; p++) { c.pairs[p].l = rep(c.pairs[p].l); c.pairs[p].r = rep(c.pairs[p].r); }
+    for (var q = 0; q < (c.seq || []).length; q++) c.seq[q] = rep(c.seq[q]);
+    for (var it = 0; it < (c.items || []).length; it++) c.items[it].t = rep(c.items[it].t);
+    if (c.tbl) {
+      for (var cl = 0; cl < c.tbl.cols.length; cl++) c.tbl.cols[cl] = rep(c.tbl.cols[cl]);
+      for (var rr = 0; rr < c.tbl.rows.length; rr++) {
+        for (var cc2 = 0; cc2 < c.tbl.rows[rr].length; cc2++) { if (c.tbl.rows[rr][cc2]) c.tbl.rows[rr][cc2].v = rep(c.tbl.rows[rr][cc2].v); }
+      }
+    }
+  }
+  render(true);
+  toast(n ? '🔍 Заменено совпадений: ' + n : '🔍 Ничего не найдено');
+}
+function mkChoiceFrom37(idx) {
+  if (!ED) return;
+  var c = ED.cards[idx];
+  if (!c || c.type !== 'exact') return;
+  var base = String(c.exact || '').trim();
+  if (!base) { toast('✨ Сначала введите точный ответ', true); return; }
+  var wrongs = [];
+  var clean = base.replace(' ', '').replace(',', '.');
+  var isNum = /^-?\d+(\.\d+)?$/.test(clean);
+  if (isNum) {
+    var num = Number(clean);
+    var cands = [num + 1, num - 1, num * 2, num / 2, num + 10, num - 2, num + 5];
+    for (var i = 0; i < cands.length && wrongs.length < 3; i++) {
+      var v = Math.round(cands[i] * 100) / 100;
+      var sv = String(v);
+      if (sv !== base && wrongs.indexOf(sv) < 0) wrongs.push(sv);
+    }
+    var extra = num + 100;
+    while (wrongs.length < 3) { if (String(extra) !== base && wrongs.indexOf(String(extra)) < 0) wrongs.push(String(extra)); extra += 10; }
+  } else {
+    var cand2 = [base.split('').reverse().join(''), base.length > 2 ? base.slice(0, -1) : base + 'а', base + base.slice(-1)];
+    var seen2 = {};
+    for (var j = 0; j < cand2.length; j++) { if (cand2[j] !== base && !seen2[cand2[j]]) { seen2[cand2[j]] = 1; wrongs.push(cand2[j]); } }
+    var suffix = 1;
+    while (wrongs.length < 3) { var wv = base + ' ' + suffix; if (wv !== base && wrongs.indexOf(wv) < 0) wrongs.push(wv); suffix++; }
+  }
+  var nc = newCard('choice');
+  nc.text = c.text || 'Выберите правильный ответ:';
+  nc.options = [base, wrongs[0], wrongs[1], wrongs[2]];
+  nc.answer = 0;
+  nc.hint = c.hint || '';
+  nc.explain = c.explain || '';
+  nc.weight = c.weight || 1;
+  ED.cards.splice(idx + 1, 0, nc);
+  render(true);
+  toast('✨ Тест с вариантами создан — проверьте неправильные варианты');
+}
+function edClone37() {
+  if (!ED) return;
+  var cl = JSON.parse(JSON.stringify(ED));
+  cl.id = uid('r');
+  cl.code = '';
+  cl.title = (ED.title || 'Задание') + ' — копия';
+  cl.ts = Date.now();
+  for (var i = 0; i < cl.cards.length; i++) { cl.cards[i].id = uid('c'); }
+  ED = cl;
+  render();
+  toast('⧉ Копия работы создана — поменяйте название и публикуйте');
+}
+function edTry37() {
+  if (!ED) return;
+  var old37 = document.getElementById('btn-back-editor');
+  if (old37 && old37.parentNode) old37.parentNode.removeChild(old37);
+  edCloseCheck37();
+  var pr = JSON.parse(JSON.stringify(ED));
+  pr.id = 'preview37';
+  pr.code = '0000';
+  pr.active = true;
+  pr.show = 'now';
+  pr.timeLimit = 0;
+  pr.deadline = '';
+  pr.openAt = '';
+  startTrainer(pr, 1);
+  if (TR) TR.preview = true;
+  toast('👀 Пробный прогон: результат не сохранится');
+}
+function edExport37() {
+  if (!ED) return;
+  try {
+    var data = JSON.stringify({ v: 1, exportedAt: new Date().toISOString(), room: ED });
+    var blob = new Blob([data], { type: 'application/json' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = (ED.title || 'zadanie37').replace(/[^\wа-яА-ЯёЁ\- ]+/g, '').slice(0, 60) + '.json';
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function () { if (a.parentNode) a.parentNode.removeChild(a); try { URL.revokeObjectURL(a.href); } catch (e37) { /* тихо */ } }, 400);
+    toast('💾 Файл задания сохранён');
+  } catch (e37) { toast('Не удалось экспортировать файл 😕', true); }
+}
+function edImport37(file) {
+  if (!ED) { toast('📂 Сначала откройте конструктор', true); return; }
+  try {
+    var rd = new FileReader();
+    rd.onload = function () {
+      try {
+        var data = JSON.parse(String(rd.result));
+        var room = data && data.room ? data.room : data;
+        if (!room || !Array.isArray(room.cards)) { toast('📂 Это не файл задания портала 😕', true); return; }
+        var added = 0;
+        for (var i = 0; i < room.cards.length; i++) {
+          var c = room.cards[i];
+          if (!c || c.folder) continue;
+          c.id = uid('c');
+          delete c.inFolder;
+          ED.cards.push(c);
+          added++;
+        }
+        render(true);
+        toast('📂 Добавлено карточек из файла: ' + added);
+      } catch (e2) { toast('📂 Не удалось прочитать файл 😕', true); }
+    };
+    rd.readAsText(file);
+  } catch (e37) { toast('📂 Не удалось открыть файл 😕', true); }
+}
+function edTouch37() {
+  if (!ED) return;
+  ED._dirty = true;
+  if (G_AUTOT37) clearTimeout(G_AUTOT37);
+  G_AUTOT37 = setTimeout(edAutoSave37, 2500);
+}
+function edAutoSave37() {
+  G_AUTOT37 = null;
+  try {
+    if (!ED) return;
+    var data = { title: ED.title, kind: ED.kind, classes: ED.classes, cards: edCards37(), ts: Date.now() };
+    localStorage.setItem('lp37_ed_auto37', JSON.stringify(data));
+  } catch (e37) { /* переполнение — молча */ }
+}
+function edAutoGet37() {
+  try {
+    var s = localStorage.getItem('lp37_ed_auto37');
+    if (!s) return null;
+    var d = JSON.parse(s);
+    if (d && Array.isArray(d.cards) && d.cards.length) return d;
+    return null;
+  } catch (e37) { return null; }
+}
+function edAutoRestore37() {
+  var d = edAutoGet37();
+  if (!d) { toast('🗒 Автосохранение не найдено', true); return; }
+  if (!ED) {
+    ED = { id: uid('r'), code: '', title: d.title || '', classes: d.classes || [], access: 'classes', cards: [], active: true, ts: Date.now(), timeLimit: 0, deadline: '' };
+  } else {
+    if (d.title) ED.title = d.title;
+    if (d.classes && d.classes.length) ED.classes = d.classes;
+  }
+  for (var i = 0; i < d.cards.length; i++) { var c = d.cards[i]; c.id = uid('c'); ED.cards.push(c); }
+  render();
+  toast('🗒 Восстановлено карточек: ' + d.cards.length);
+}
+function aiPolish37(idx) {
+  if (!ED) return;
+  var c = ED.cards[idx];
+  if (!c) return;
+  var txt = String(c.text || '').trim();
+  if (!txt) { toast('✨ Сначала напишите текст задания', true); return; }
+  toast('✨ ИИ улучшает текст…');
+  fetch('https://text.pollinations.ai/openai', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      model: 'openai-fast',
+      messages: [
+        { role: 'system', content: 'Ты редактор школьных заданий. Перепиши текст задания красиво, понятно и грамотно, точно сохранив смысл, все числа, имена и данные. Верни только JSON вида {"q":"улучшенный текст"} без пояснений.' },
+        { role: 'user', content: txt }
+      ]
+    })
+  }).then(function (r) { return r.text(); }).then(function (t) {
+    try {
+      var out = '';
+      try {
+        var j = JSON.parse(t);
+        out = j && j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content ? String(j.choices[0].message.content) : '';
+      } catch (e1) { out = String(t || ''); }
+      var m = out.match(/\{[\s\S]*\}/);
+      if (m) { try { var pj = JSON.parse(m[0]); if (pj && pj.q) out = String(pj.q); } catch (e3) { /* тихо */ } }
+      out = String(out || '').trim();
+      if (!out) { toast('✨ ИИ не ответил — попробуйте ещё раз', true); return; }
+      c.text = out;
+      render(true);
+      toast('✨ Текст задания улучшен');
+    } catch (e2) { toast('✨ Не удалось разобрать ответ ИИ 😕', true); }
+  }).catch(function () { toast('✨ ИИ недоступен — проверьте интернет', true); });
+}
+function edTool37(k) {
+  if (!ED && k !== 'autorest') return;
+  if (k === 'check') edShowCheck37();
+  else if (k === 'hideans') edHideAns37();
+  else if (k === 'find') { var fp = document.getElementById('ed-find-panel'); if (fp) fp.style.display = (fp.style.display === 'none' || !fp.style.display) ? 'block' : 'none'; }
+  else if (k === 'findgo') edFindReplace37();
+  else if (k === 'shuffle') edShuffle37();
+  else if (k === 'sortw') edSortWeight37();
+  else if (k === 'clean') edCleanEmpty37();
+  else if (k === 'foldall') edFoldAll37(true);
+  else if (k === 'unfoldall') edFoldAll37(false);
+  else if (k === 'w1') edAutoweight37('one');
+  else if (k === 'wsmart') edAutoweight37('smart');
+  else if (k === 'export') edExport37();
+  else if (k === 'import') { var fi37 = document.getElementById('file-edimport'); if (fi37) fi37.click(); }
+  else if (k === 'autorest') edAutoRestore37();
+}
 function renderEditor(app) {
   if (!ED) { VIEW = 'teacher'; render(); return; }
   var h = '<div class="card anim-in">' +
-    '<div class="row between"><button class="btn ghost sm" id="btn-back">← Назад</button><span class="row" style="gap:6px;align-items:center"><button class="btn ghost sm" id="btn-draft-save" title="Сохранить в память телефона, не в облако">💾 Черновик</button><button class="btn ghost sm" id="btn-lib-save" title="Поделиться работой с учителями школы">🌐 В библиотеку</button><button class="btn ghost sm" id="btn-variant2" title="Создать Вариант 2 для соседей по парте: числа и порядок будут другими">👥 Вариант 2</button><button class="btn ghost sm" id="btn-project" title="Показать задание на доске или проекторе">🖥 Доска</button><b>🛠 Конструктор задания</b></span></div>' +
+    '<div class="row between"><button class="btn ghost sm" id="btn-back">← Назад</button><span class="row" style="gap:6px;align-items:center"><button class="btn ghost sm" id="btn-draft-save" title="Сохранить в память телефона, не в облако">💾 Черновик</button><button class="btn ghost sm" id="btn-lib-save" title="Поделиться работой с учителями школы">🌐 В библиотеку</button><button class="btn ghost sm" id="btn-variant2" title="Создать Вариант 2 для соседей по парте: числа и порядок будут другими">👥 Вариант 2</button><button class="btn ghost sm" id="btn-project" title="Показать задание на доске или проекторе">🖥 Доска</button><button class="btn ghost sm" id="btn-ed-try" title="Пройти задание как ученик — результат не сохраняется">👀 Попробовать</button><button class="btn ghost sm" id="btn-ed-clone" title="Создать копию этой работы">⧉ Копия работы</button><b>🛠 Конструктор задания</b></span></div>' +
     '<input id="ed-title" placeholder="Название задания (например: Квадратные уравнения, 8 класс)" value="' + esc(ED.title) + '" style="margin-top:12px">';
+  var kOpts37 = '<option value="">— тип работы —</option>';
+  for (var kk37 = 1; kk37 < G_KINDS37.length; kk37++) { kOpts37 += '<option value="' + G_KINDS37[kk37] + '"' + (ED.kind === G_KINDS37[kk37] ? ' selected' : '') + '>' + G_KINDS37[kk37] + '</option>'; }
+  var autoBtn37 = edAutoGet37() ? '<button class="btn sm ghost" data-edtool="autorest" title="Вернуть карточки из автосохранения (память телефона)">🗒 Восстановить автосохранение</button>' : '';
+  h += '<div class="ed-tools37"><span class="ed-stats37" id="ed-stats37">' + edStats37() + '</span>' +
+    '<button class="btn sm ghost" data-edtool="check" title="Проверить задание перед публикацией: ошибки, ответы, настройки">✅ Проверка</button>' +
+    '<button class="btn sm ghost" data-edtool="hideans" title="Размыть ответы — удобно показывать задание с доски">' + (G_HIDEANS37 ? '👁 Показать ответы' : '🙈 Скрыть ответы') + '</button>' +
+    '<button class="btn sm ghost" data-edtool="find" title="Найти и заменить текст во всех карточках">🔍 Найти и заменить</button>' +
+    '<button class="btn sm ghost" data-edtool="shuffle" title="Случайно перемешать порядок карточек">🔀 Перемешать</button>' +
+    '<button class="btn sm ghost" data-edtool="sortw" title="Сложить по сложности: самые весомые вверх">⬆️ Сложные вверх</button>' +
+    '<button class="btn sm ghost" data-edtool="clean" title="Удалить карточки без текста">🧹 Удалить пустые</button>' +
+    '<button class="btn sm ghost" data-edtool="foldall" title="Свернуть все карточки в список">🗂 Свернуть все</button>' +
+    '<button class="btn sm ghost" data-edtool="unfoldall">🗂 Развернуть все</button>' +
+    '<button class="btn sm ghost" data-edtool="w1" title="Поставить всем вопросам 1 балл">🔢 Баллы ×1</button>' +
+    '<button class="btn sm ghost" data-edtool="wsmart" title="Расставить баллы по сложности: развёрнутые и таблицы — 3, сопоставления — 2">🔢 Баллы умно</button>' +
+    '<button class="btn sm ghost" data-edtool="export" title="Сохранить задание файлом на устройство">💾 Экспорт файла</button>' +
+    '<button class="btn sm ghost" data-edtool="import" title="Добавить карточки из файла задания">📂 Импорт файла</button>' +
+    autoBtn37 +
+    '<select id="ed-kind" title="Тип работы (виден ученикам рядом с названием)">' + kOpts37 + '</select>' +
+    '</div>' +
+    '<div class="ai-chips37" style="margin-top:6px"><span class="muted sm">Шаблоны в 1 клик:</span>' +
+    '<button class="chip37" data-edtpl="tf" title="Карточка Верно/Неверно">✔️ Верно/Неверно</button>' +
+    '<button class="chip37" data-edtpl="yn" title="Карточка Да/Нет">🤔 Да/Нет</button>' +
+    '<button class="chip37" data-edtpl="num" title="Карточка с точным ответом">🔢 Точный ответ</button>' +
+    '<button class="chip37" data-edtpl="multi2" title="Карточка с несколькими ответами">☑️ Несколько</button>' +
+    '</div>' +
+    '<div id="ed-find-panel" class="ai-panel" style="display:none;margin-top:8px"><b>🔍 Найти и заменить во всём задании</b>' +
+    '<div class="row" style="margin-top:8px;flex-wrap:wrap">' +
+    '<input id="ed-find-a" placeholder="Найти…" style="flex:1;min-width:140px">' +
+    '<input id="ed-find-b" placeholder="Заменить на…" style="flex:1;min-width:140px">' +
+    '<button class="btn ok sm" data-edtool="findgo">Заменить везде</button>' +
+    '</div><p class="muted sm">Ищет в текстах, вариантах, точных ответах, подсказках, объяснениях, парах, последовательностях, группах и таблицах.</p></div>' +
+    '<input type="file" id="file-edimport" accept=".json,application/json" style="display:none">';
   h += '<div class="ai-panel"><b>🤖 ИИ-генератор карточек</b>' +
     '<div class="row" style="margin-top:8px">' +
     '<input id="ai-topic" placeholder="Тема (например: Квадратные уравнения, 8 класс) или вставьте абзац из учебника…" style="flex:1;min-width:200px">' +
@@ -1096,6 +1563,9 @@ function handleCardAct(act, idx, optK) {
   else if (act === 'down' && idx < ED.cards.length - 1) { ED.cards.splice(idx, 1); ED.cards.splice(idx + 1, 0, c); render(true); }
   else if (act === 'del') { ED.cards.splice(idx, 1); render(true); }
   else if (act === 'dup') { var dc37 = JSON.parse(JSON.stringify(c)); dc37.id = uid('c'); ED.cards.splice(idx + 1, 0, dc37); render(true); toast('\u29c9 Карточка продублирована'); }
+  else if (act === 'col') { c._color = ((Number(c._color) || 0) + 1) % 6; render(true); }
+  else if (act === 'mkchoice') { mkChoiceFrom37(idx); }
+  else if (act === 'polish') { aiPolish37(idx); }
   else if (act === 'type-choice') { c.type = 'choice'; if (!Array.isArray(c.answer)) c.answer = 0; render(true); }
   else if (act === 'type-multi') { c.type = 'multi'; if (!Array.isArray(c.answer)) c.answer = []; render(true); }
   else if (act === 'type-exact') { c.type = 'exact'; render(true); }
@@ -2122,6 +2592,8 @@ function saveRoom() {
   if (so) ED.sho = !!so.checked;
   var sh = document.getElementById('ed-show');
   if (sh) ED.show = sh.value;
+  var kd37 = document.getElementById('ed-kind');
+  if (kd37) ED.kind = kd37.value || '';
   var oa = document.getElementById('ed-open');
   if (oa) ED.openAt = oa.value || '';
   var acc37 = document.querySelector('input[name="ed-acc"]:checked');
@@ -2973,7 +3445,7 @@ function registerAnswer(frac, given, ptsOv) {
   if (!TR.redo) saveProgress();
 }
 function saveProgress(finalRec) {
-  if (!TR || TR.redo || !ME) return;
+  if (!TR || TR.redo || TR.preview || TR.room.id === 'preview37' || !ME) return;
   var total = TR.room.cards.length;
   var maxScore = TR.maxScore || total;
   var ans = finalRec ? finalRec.answers : TR.answers;
@@ -3267,6 +3739,20 @@ function finishTrainer() {
     checked: !hasOpen, autoPts: TR.scorePts, ts: Date.now()
   };
   TR.rec = rec;
+  if (TR.preview || TR.room.id === 'preview37') {
+    VIEW = 'result';
+    render();
+    sndWin();
+    confetti();
+    var fb37 = document.createElement('button');
+    fb37.className = 'btn ok';
+    fb37.id = 'btn-back-editor';
+    fb37.style.cssText = 'position:fixed;bottom:18px;left:50%;transform:translateX(-50%);z-index:9999;box-shadow:0 6px 24px rgba(0,0,0,.4)';
+    fb37.textContent = '\ud83d\uded2 Вернуться в конструктор';
+    document.body.appendChild(fb37);
+    toast('👀 Пробный прогон — результат нигде не сохранялся');
+    return;
+  }
   saveProgress(rec);
   VIEW = 'result';
   render();
@@ -3899,7 +4385,20 @@ document.addEventListener('keydown', function (e) {
   else if (t.id === 'ex-in') { e.preventDefault(); checkExact(); }
   else if (t.id === 'ai-topic') { e.preventDefault(); aiGen(); }
 });
+document.addEventListener('change', function (e) {
+  if (e.target && e.target.id === 'file-edimport') {
+    var fImp37 = e.target.files && e.target.files[0];
+    e.target.value = '';
+    if (fImp37) edImport37(fImp37);
+    return;
+  }
+  if (VIEW === 'editor' && ED) edTouch37();
+});
 document.addEventListener('keydown', function (e) {
+  if (VIEW === 'editor' && ED) {
+    if ((e.ctrlKey || e.metaKey) && (e.key === 's' || e.key === 'S' || e.key === 'ы' || e.key === 'Ы')) { e.preventDefault(); saveRoom(); return; }
+    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); ED.cards.push(newCard()); render(true); toast('➕ Новая карточка добавлена'); return; }
+  }
   if (!PROJ37) return;
   if (e.key === 'Escape') { closeProjector37(); }
   else if (e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === ' ') { e.preventDefault(); projNav37(1); }
@@ -3907,6 +4406,10 @@ document.addEventListener('keydown', function (e) {
 });
 document.addEventListener('input', function (e) {
   if (e.target && e.target.id === 'ai-topic') aiHint37();
+  if (VIEW === 'editor' && ED) edTouch37();
+});
+document.addEventListener('beforeunload', function (e) {
+  if (VIEW === 'editor' && ED && ED._dirty) { e.preventDefault(); e.returnValue = ''; }
 });
 document.addEventListener('keydown', function (e) {
   if (VIEW !== 'trainer' || !TR) return;
@@ -3946,6 +4449,16 @@ document.addEventListener('click', function (e) {
   if (t.id === 'btn-ai-gen') { aiGen(); return; }
   var acEl37 = t.closest ? t.closest('[data-aichip]') : null;
   if (acEl37) { aiChip37(acEl37.getAttribute('data-aichip')); return; }
+  var etEl37 = t.closest ? t.closest('[data-edtool]') : null;
+  if (etEl37) { edTool37(etEl37.getAttribute('data-edtool')); return; }
+  var epEl37 = t.closest ? t.closest('[data-edtpl]') : null;
+  if (epEl37) { edTpl37(epEl37.getAttribute('data-edtpl')); return; }
+  var ejEl37 = t.closest ? t.closest('[data-edjump]') : null;
+  if (ejEl37) { edCloseCheck37(); edJumpCard37(Number(ejEl37.getAttribute('data-edjump'))); return; }
+  if (t.id === 'edc-close') { edCloseCheck37(); return; }
+  if (t.id === 'btn-back-editor') { var rb37 = document.getElementById('btn-back-editor'); if (rb37 && rb37.parentNode) rb37.parentNode.removeChild(rb37); TR = null; VIEW = 'editor'; render(); return; }
+  if (t.id === 'btn-ed-try') { edTry37(); return; }
+  if (t.id === 'btn-ed-clone') { edClone37(); return; }
   if (t.id === 'btn-scan-pick') { var fs37 = document.getElementById('file-scan'); if (fs37) fs37.click(); return; }
   if (t.id === 'btn-scan-run') { scanGen(); return; }
   if (t.id === 'btn-lib-save') { publishToLibrary37(); return; }
