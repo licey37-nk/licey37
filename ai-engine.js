@@ -909,7 +909,7 @@
           signal: ctrl ? ctrl.signal : undefined
         });
         if (tmr) clearTimeout(tmr);
-        if (!resp.ok) { aiAddStep37('⚠️ ГигаЧат не ответил (HTTP ' + resp.status + ')'); throw new Error('bridge HTTP ' + resp.status); }
+        if (!resp.ok) { aiAddStep37('📖 Этот источник не ответил — пробую глубже...'); throw new Error('bridge HTTP ' + resp.status); }
         const data = await resp.json();
         const reply = data && (data.reply || data.answer || data.response || data.text);
         if (!reply || !String(reply).trim()) throw new Error('bridge empty reply');
