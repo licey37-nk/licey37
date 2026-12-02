@@ -659,7 +659,8 @@
     }
 
     function aiRememberUser(text) {
-      aiChat.push({ who: 'user', t: text, ts: Date.now() });
+      /* память: сообщение уже добавлено в aiChat вызывающим кодом (aiSend) —
+         раньше эта строка дублировала каждое сообщение пользователя дважды */
       aiEnforceMemory37();
       aiUserMsgCount++;
       let facts = [];
@@ -1025,8 +1026,15 @@
         const vv = (typeof window !== 'undefined') ? window.visualViewport : null;
         if (!vv || typeof vv.height !== 'number') return;
         const kbH = Math.max(0, (window.innerHeight || 0) - (vv.offsetTop || 0) - vv.height);
-        win.style.maxHeight = Math.max(240, Math.round(vv.height - 14)) + 'px';
-        win.style.bottom = Math.round(kbH + 12) + 'px';
+        const mobile37 = (window.innerWidth || 9999) <= 640;
+        if (mobile37 || kbH > 80) {
+          /* мессенджер-режим: окно прижато к низу, строка ввода всегда над клавиатурой */
+          win.style.maxHeight = Math.max(240, Math.round(vv.height - 8)) + 'px';
+          win.style.bottom = Math.max(0, Math.round(kbH)) + 'px';
+        } else {
+          win.style.maxHeight = '';
+          win.style.bottom = '';
+        }
       } catch (eVv37) {}
     }
 
@@ -2099,6 +2107,15 @@
       } catch (eRs37) {}
     }
 
+    /* фото/скриншот: распознанный текст уходит ИИ скрыто, пользователь видит только короткую метку */
+    let aiHiddenCtx37 = '';
+    const AI_PHOTO_MARKER37 = '📷 Фото / скриншот';
+    function aiQText37(text) {
+      try {
+        if (String(text).trim() === AI_PHOTO_MARKER37 && aiHiddenCtx37) return String(text) + '\n\n' + aiHiddenCtx37;
+      } catch (eQ37) {}
+      return text;
+    }
     async function aiSendPolish37() {
       const inp = document.getElementById('ai-input');
       if (!inp) return;
@@ -2124,7 +2141,7 @@
         try { renderAiMsgs(); } catch (eRn37) {}
         try { startThoughts37(); } catch (eTh37) {}
         let answer;
-        try { answer = await aiAnswer(text); }
+        try { answer = await aiAnswer(aiQText37(text)); }
         catch (eAn37) { answer = 'Ой, что-то пошло не так 🙈 Попробуй спросить ещё раз — я на связи!'; }
         if (!answer) answer = aiPick(AI_DUNNO);
         try { finishThoughts37(); } catch (eFt37) {}
@@ -2646,6 +2663,7 @@
           const el37 = document.getElementById(ids37[i]);
           if (el37 && typeof el37.remove === 'function') el37.remove();
         }
+        aiPhotoMenuToggle37(false);
       } catch (eCp37) {}
     }
     function aiMenuToggle37() {
@@ -2907,8 +2925,9 @@
               const text37 = String(res37 && res37.data && res37.data.text || '').replace(/\s+/g, ' ').trim();
               if (!text37) { aiSysMsg37('Не смог распознать текст на картинке — попробуй более чёткий и крупный скриншот. 📷'); return; }
               const short37 = text37.length > 2500 ? text37.slice(0, 2500) + '…' : text37;
+              aiHiddenCtx37 = 'Распознанный текст с фото пользователя (OCR):\n' + short37 + '\n\nОбъясни, что здесь написано, и помоги с этим как наставник.';
               const inp37 = document.getElementById('ai-input');
-              if (inp37) { inp37.value = '📷 На скриншоте написано:\n' + short37 + '\n\nОбъясни, что здесь написано, и помоги с этим.'; aiSend(); }
+              if (inp37) { inp37.value = AI_PHOTO_MARKER37; aiSend(); }
             }).catch(function () { aiSysMsg37('Распознавание не удалось — попробуй другой скриншот. 📷'); });
           };
           reader37.onerror = function () { aiSysMsg37('Не смог прочитать файл изображения. 📷'); };
@@ -2916,14 +2935,22 @@
         }).catch(function () {});
       } catch (eIm37) {}
     }
-    function aiPhotoPick37() {
+    function aiPhotoMenuToggle37(show) {
       try {
-        let inpEl37 = document.getElementById('ai-photo-input');
+        const m37 = document.getElementById('ai-photo-menu');
+        if (m37) m37.style.display = (show === undefined ? m37.style.display === 'none' : !!show) ? 'flex' : 'none';
+      } catch (e37) {}
+    }
+    function aiPhotoInput37(capture37) {
+      try {
+        const id37 = capture37 ? 'ai-camera-input' : 'ai-photo-input';
+        let inpEl37 = document.getElementById(id37);
         if (!inpEl37 || !inpEl37.tagName) {
           inpEl37 = document.createElement('input');
           inpEl37.type = 'file';
-          inpEl37.id = 'ai-photo-input';
+          inpEl37.id = id37;
           inpEl37.accept = 'image/*';
+          if (capture37) inpEl37.setAttribute('capture', 'environment');
           inpEl37.style.display = 'none';
           document.body.appendChild(inpEl37);
           inpEl37.addEventListener('change', function () {
@@ -2936,6 +2963,14 @@
         }
         inpEl37.click();
       } catch (e37) {}
+    }
+    function aiPhotoSource37(capture37) {
+      aiPhotoMenuToggle37(false);
+      aiPhotoInput37(capture37);
+    }
+    function aiPhotoPick37() {
+      /* маленькое меню: из галереи или сделать фото камерой */
+      try { aiPhotoMenuToggle37(); } catch (e37) {}
     }
 
     let aiMicRec37 = null;
@@ -3051,6 +3086,8 @@
               return;
             }
             if (e.target.closest('#ai-photo-btn')) { e.stopPropagation(); aiPhotoPick37(); return; }
+            if (e.target.closest('#ai-photo-gallery')) { e.stopPropagation(); aiPhotoSource37(false); return; }
+            if (e.target.closest('#ai-photo-camera')) { e.stopPropagation(); aiPhotoSource37(true); return; }
             if (e.target.closest('#ai-mic-btn')) { e.stopPropagation(); aiMicToggle37(); return; }
             if (!e.target.closest('#ai-window')) closeAiPanels37();
           } catch (eCl37) {}

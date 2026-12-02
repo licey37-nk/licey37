@@ -4519,12 +4519,46 @@
     #ai-send:active { transform: scale(0.88); }
     #ai-send.busy { opacity: 0.55; pointer-events: none; }
 
+    /* ======== выбор источника фото: галерея / камера ======== */
+    .ai-photo-menu {
+      position: absolute; left: 10px; bottom: 70px; z-index: 12;
+      background: var(--card); border: 1px solid var(--border); border-radius: 16px;
+      box-shadow: var(--shadow-lg); padding: 6px; display: flex; flex-direction: column; gap: 4px;
+      min-width: 190px; animation: bubbleIn37 0.25s cubic-bezier(0.22, 0.9, 0.34, 1);
+    }
+    .ai-photo-menu button {
+      display: flex; align-items: center; gap: 10px; width: 100%; text-align: left;
+      background: none; border: none; color: var(--text); font: 600 0.85rem/1.3 inherit;
+      padding: 10px 12px; border-radius: 12px; cursor: pointer;
+    }
+    .ai-photo-menu button:hover { background: color-mix(in srgb, #059669 12%, transparent); }
+    .ai-photo-menu button span.ai-pm-ico { font-size: 1.15rem; }
+
     @media (max-width: 640px) {
       #ai-window { width: calc(100vw - 16px); right: 8px; }
       .ai-head-actions button { min-width: 40px; min-height: 40px; }
       #ai-send, .ai-input-row .ai-side-btn { width: 44px; height: 44px; min-width: 44px; }
       .ai-badge37 { display: none; }
       .emoji-picker { max-width: calc(100vw - 24px); }
+      /* мессенджер-режим: окно почти на весь экран, ввод снизу во всю ширину */
+      #ai-window {
+        width: calc(100vw - 8px); right: 4px; bottom: 4px;
+        max-height: calc(100dvh - 12px);
+        border-radius: 18px;
+      }
+      .ai-msgs { padding: 10px 8px; gap: 7px; min-height: 120px; }
+      .ai-msg { max-width: 93%; font-size: 0.88rem; }
+      .ai-input-row {
+        gap: 6px; padding: 8px 8px calc(8px + env(safe-area-inset-bottom, 0px));
+        background: var(--card); border-top: 1px solid var(--border);
+      }
+      .ai-input-row textarea {
+        flex: 1 1 auto; width: auto; min-width: 0;
+        font-size: 16px; /* против авто-зума iOS */
+        border-radius: 22px; padding: 11px 14px;
+      }
+      #ai-jump-end { right: 10px; bottom: 118px; }
+      .ai-photo-menu { left: 8px; bottom: 76px; }
     }
     /* 26. ДОПОЛНЕНИЕ: мелкие элементы ИИ-оболочки */
     .ai-meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 6px; }
@@ -5778,6 +5812,10 @@
     <button type="button" id="ai-jump-end" title="↓ К концу ответа" style="display:none;">↓</button>
     <div class="ai-input-row">
       <button type="button" class="ai-side-btn" id="ai-photo-btn" title="📷 Фото / Скриншот — распознаю текст">📷</button>
+      <div class="ai-photo-menu" id="ai-photo-menu" style="display:none;">
+        <button type="button" id="ai-photo-gallery"><span class="ai-pm-ico">🖼️</span> Из галереи</button>
+        <button type="button" id="ai-photo-camera"><span class="ai-pm-ico">📸</span> Сделать фото</button>
+      </div>
       <button type="button" class="ai-side-btn" id="ai-mic-btn" title="🎤 Голосовой ввод">🎤</button>
       <button type="button" class="ai-side-btn" id="ai-link-btn" title="🔗 Вставить ссылку">🔗</button>
       <textarea id="ai-input" rows="1" placeholder="Спроси меня о чём угодно…" maxlength="4000"></textarea>
