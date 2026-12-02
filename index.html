@@ -4451,6 +4451,112 @@
     .ai-src-chip { display: inline-flex; align-items: center; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .ai-msg.bot .ai-body h4 { margin: 8px 0 4px; }
     .ai-msg.bot .ai-body .ai-li { padding-left: 6px; }
+
+    /* ==================== 35. ПРЕМИУМ-ПОЛИРОВКА v2: аврора, градиенты, стекло ==================== */
+    :root { --aur1: rgba(29, 78, 216, 0.13); --aur2: rgba(5, 150, 105, 0.11); --aur3: rgba(109, 92, 255, 0.09); }
+    body.theme-neon { --aur1: rgba(56, 189, 248, 0.15); --aur2: rgba(16, 185, 129, 0.12); --aur3: rgba(139, 92, 246, 0.13); }
+    body.theme-tatar { --aur1: rgba(4, 120, 87, 0.12); --aur2: rgba(52, 211, 153, 0.12); --aur3: rgba(245, 158, 11, 0.08); }
+
+    /* Живой фон: два мягких световых пятна, медленно дрейфуют */
+    body::before, body::after {
+      content: '';
+      position: fixed;
+      z-index: -1;
+      pointer-events: none;
+      border-radius: 50%;
+      opacity: 0.9;
+    }
+    body::before {
+      width: 62vw; height: 62vw; left: -20vw; top: -24vw;
+      background: radial-gradient(circle at 35% 35%, var(--aur1), transparent 66%);
+      animation: auroraA37 26s ease-in-out infinite alternate;
+    }
+    body::after {
+      width: 54vw; height: 54vw; right: -18vw; bottom: -22vw;
+      background: radial-gradient(circle at 60% 60%, var(--aur2), transparent 66%);
+      animation: auroraB37 32s ease-in-out infinite alternate;
+    }
+    @keyframes auroraA37 { from { transform: translate(0, 0) scale(1); } to { transform: translate(9vw, 7vh) scale(1.14); } }
+    @keyframes auroraB37 { from { transform: translate(0, 0) scale(1.06); } to { transform: translate(-8vw, -6vh) scale(0.94); } }
+
+    /* Кнопка «Первичная»: переливающийся блик при наведении */
+    .btn-primary {
+      background-image: linear-gradient(115deg, rgba(255, 255, 255, 0) 32%, rgba(255, 255, 255, 0.38) 48%, rgba(255, 255, 255, 0) 62%), var(--grad);
+      background-size: 240% 100%, 100% 100%;
+      background-position: 132% 0, 0 0;
+      transition: transform 0.18s ease, box-shadow 0.25s ease, background-position 0.8s ease;
+    }
+    .btn-primary:hover { background-position: -72% 0, 0 0; }
+
+    /* Заголовки разделов — градиентный текст (тема подхватывается из --grad) */
+    .tab-panel h2 {
+      background-image: var(--grad);
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    /* Логотип: живое свечение и лёгкий поворот при наведении */
+    .brand-logo {
+      box-shadow: 0 6px 18px rgba(29, 78, 216, 0.32);
+      transition: transform 0.25s ease, box-shadow 0.25s ease;
+    }
+    .brand-logo:hover {
+      transform: rotate(-6deg) scale(1.06);
+      box-shadow: 0 10px 26px rgba(29, 78, 216, 0.42);
+    }
+
+    /* Навигация: градиентное подчёркивание выезжает из центра */
+    nav button { position: relative; }
+    nav button::after {
+      content: '';
+      position: absolute;
+      left: 50%; bottom: 2px;
+      width: 0; height: 3px;
+      border-radius: 3px;
+      background: var(--grad);
+      transform: translateX(-50%);
+      transition: width 0.25s ease;
+    }
+    nav button:hover::after { width: 58%; }
+    nav button.active::after { width: 68%; }
+
+    /* Карточки в сетках: мягкий подъём и глубокая тень */
+    .grid > .card { transition: transform 0.25s cubic-bezier(0.22, 0.9, 0.34, 1), box-shadow 0.3s ease, border-color 0.25s ease; }
+    .grid > .card:hover {
+      transform: translateY(-4px);
+      box-shadow: var(--shadow-lg), var(--glow);
+    }
+
+    /* Бегущая строка: переливающийся градиент */
+    #top-ticker { background-size: 200% 100%; animation: tickerShift37 10s ease-in-out infinite alternate; }
+    @keyframes tickerShift37 { from { background-position: 0% 50%; } to { background-position: 100% 50%; } }
+
+    /* Баннер-герой: медленно дышащий градиент */
+    .hero-banner { background-size: 180% 180%; animation: heroShift37 16s ease-in-out infinite alternate; }
+    @keyframes heroShift37 { from { background-position: 0% 25%; } to { background-position: 100% 75%; } }
+
+    /* Кастомный скроллбар в цветах портала */
+    ::-webkit-scrollbar-thumb {
+      background: linear-gradient(180deg, var(--primary), var(--accent));
+      border-radius: 8px;
+      border: 2px solid var(--bg);
+    }
+
+    /* Плавные переходы полей ввода */
+    .input-field, .search-input, .textarea-field, select, input, textarea {
+      transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+    }
+
+    /* Доступность и печать */
+    @media (prefers-reduced-motion: reduce) {
+      body::before, body::after, #top-ticker, .hero-banner { animation: none !important; }
+      .btn-primary, nav button::after, .grid > .card, .brand-logo { transition: none !important; }
+    }
+    @media print {
+      body::before, body::after { display: none !important; }
+      .tab-panel h2 { -webkit-text-fill-color: currentColor; background: none; }
+    }
   </style>
 </head>
 <body class="theme-light">

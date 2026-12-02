@@ -277,6 +277,20 @@ h2 { background:linear-gradient(90deg, #e7eefc, #9fc0ff); -webkit-background-cli
 ::-webkit-scrollbar-thumb { background:#253352; border-radius:8px; border:2px solid var(--bg); }
 ::-webkit-scrollbar-thumb:hover { background:#31447a; }
 
+/* --- Конструктор и тренажёр: тип «Таблица» --- */
+.tbl-ed37, .tbl-run37 { border-collapse:collapse; min-width:100%; }
+.tbl-ed37 th, .tbl-ed37 td, .tbl-run37 th, .tbl-run37 td { border:1px solid var(--line); padding:4px 6px; text-align:left; vertical-align:top; }
+.tbl-ed37 th { background:var(--panel); }
+.tbl-ed37 input:not([type="checkbox"]) { width:100%; min-width:100px; border:none; background:transparent; color:var(--tx); font:inherit; padding:2px 4px; outline:none; }
+.tbl-ed37 input:not([type="checkbox"]):focus { box-shadow:inset 0 -2px 0 var(--acc); }
+.tbl-cell37 { display:flex; flex-direction:column; gap:2px; }
+.tbl-cell37 label { display:flex; align-items:center; gap:4px; cursor:pointer; white-space:nowrap; }
+.tbl-x37 { border:none !important; width:34px; text-align:center; }
+.tbl-run37 th { background:var(--panel); font-weight:700; white-space:nowrap; }
+.tbl-run37 td { min-width:90px; }
+.tbl-ok37 { color:var(--ok); }
+.tbl-bad37 { color:var(--bad); }
+
 @media print {
   body::before, body::after { display:none; }
   .logo, h2, .bigstat b { -webkit-text-fill-color:currentColor; background:none; filter:none; }
@@ -606,7 +620,7 @@ function newRoom() {
   render();
 }
 function newCard(type) {
-  return { id: uid('c'), text: '', type: type || 'choice', options: ['', '', '', ''], oimg: ['', '', '', ''], answer: 0, exact: '', exact2: '', exact3: '', caseSens: false, hint: '', explain: '', img: '', file: null, weight: 1, pairs: [{ l: '', r: '' }, { l: '', r: '' }, { l: '', r: '' }, { l: '', r: '' }], cats: ['', '', '', ''], items: [{ t: '', c: 0 }, { t: '', c: 0 }, { t: '', c: 0 }, { t: '', c: 0 }, { t: '', c: 0 }, { t: '', c: 0 }], seq: ['', '', '', '', '', ''], model: '' };
+  return { id: uid('c'), text: '', type: type || 'choice', options: ['', '', '', ''], oimg: ['', '', '', ''], answer: 0, exact: '', exact2: '', exact3: '', caseSens: false, hint: '', explain: '', img: '', file: null, weight: 1, pairs: [{ l: '', r: '' }, { l: '', r: '' }, { l: '', r: '' }, { l: '', r: '' }], cats: ['', '', '', ''], items: [{ t: '', c: 0 }, { t: '', c: 0 }, { t: '', c: 0 }, { t: '', c: 0 }, { t: '', c: 0 }, { t: '', c: 0 }], seq: ['', '', '', '', '', ''], tbl: { cols: ['', '', ''], rows: [['', '', ''], ['', '', '']] }, model: '' };
 }
 function cardWeight(card) { return card ? Math.max(1, Math.min(10, Number(card.weight) || 1)) : 1; }
 function gradeOfRoom(p, room) {
@@ -668,8 +682,8 @@ function showQr(code, title) {
 }
 
 /* ============ КОНСТРУКТОР ============ */
-var TYPE_LABELS = { choice: '🔘 Один ответ', multi: '☑️ Несколько', exact: '⌨️ Точный ответ', match: '🔗 Сопоставление', gap: '📝 Пропуски', group: '🗂 Группы', order: '🔢 Порядок', open: '✍️ Развёрнутый' };
-var TYPE_LIST = ['choice', 'multi', 'exact', 'match', 'gap', 'group', 'order', 'open'];
+var TYPE_LABELS = { choice: '🔘 Один ответ', multi: '☑️ Несколько', exact: '⌨️ Точный ответ', match: '🔗 Сопоставление', gap: '📝 Пропуски', group: '🗂 Группы', order: '🔢 Порядок', open: '✍️ Развёрнутый', table: '📊 Таблица' };
+var TYPE_LIST = ['choice', 'multi', 'exact', 'match', 'gap', 'group', 'order', 'open', 'table'];
 function cardHtml(c, i, n) {
   var h = '<div class="tcard" data-idx="' + i + '">' +
     '<div class="tc-head"><span class="drag-handle" data-idx="' + i + '" title="Перетащите, чтобы поменять порядок">✥</span>' +
@@ -737,6 +751,28 @@ function cardHtml(c, i, n) {
   } else if (c.type === 'open') {
     h += '<input class="tc-in" data-f="model" data-idx="' + i + '" placeholder="Эталонный ответ для себя (ученик его не увидит)" value="' + esc(c.model || '') + '">';
     h += '<p class="muted sm">Ученик напишет развёрнутый ответ и сможет прикрепить фото решения из тетради. Проверка — вручную в отчётах.</p>';
+  } else if (c.type === 'table') {
+    if (!c.tbl || !Array.isArray(c.tbl.cols)) c.tbl = { cols: ['', '', ''], rows: [['', '', ''], ['', '', '']] };
+    h += '<p class="muted sm">Заполните шапку и ячейки таблицы. Отметьте ☑ «спросить» у ячеек, которые ученик должен заполнить сам, — вписанный там текст станет правильным ответом (регистр и лишние пробелы игнорируются).</p>';
+    h += '<div class="tbl-wrap37" style="overflow-x:auto;margin-top:8px"><table class="tbl-ed37"><tr>';
+    for (var tc7 = 0; tc7 < c.tbl.cols.length; tc7++) {
+      h += '<th><input data-f="tblcol" data-idx="' + i + '" data-k="' + tc7 + '" placeholder="Заголовок ' + (tc7 + 1) + '" value="' + esc(c.tbl.cols[tc7] || '') + '"></th>';
+    }
+    h += '<th class="tbl-x37"></th></tr>';
+    for (var tr7 = 0; tr7 < c.tbl.rows.length; tr7++) {
+      h += '<tr>';
+      var row7 = c.tbl.rows[tr7] || [];
+      for (var td7 = 0; td7 < c.tbl.cols.length; td7++) {
+        var cell7 = row7[td7] || { v: '', q: false };
+        h += '<td><div class="tbl-cell37"><input data-f="tblcell" data-idx="' + i + '" data-r="' + tr7 + '" data-k="' + td7 + '" placeholder="Текст или ответ" value="' + esc(cell7.v || '') + '">' +
+          '<label class="muted sm"><input type="checkbox" data-f="tblhide" data-idx="' + i + '" data-r="' + tr7 + '" data-k="' + td7 + '"' + (cell7.q ? ' checked' : '') + '> спросить</label></div></td>';
+      }
+      h += '<td class="tbl-x37"><button class="btn sm bad" data-cact="tbl-delrow" data-idx="' + i + '" data-k="' + tr7 + '" title="Удалить строку">✕</button></td></tr>';
+    }
+    h += '</table></div>';
+    h += '<div class="media-btns"><button class="btn sm ghost" data-cact="tbl-addrow" data-idx="' + i + '">＋ строка</button>' +
+      '<button class="btn sm ghost" data-cact="tbl-addcol" data-idx="' + i + '">＋ столбец</button>' +
+      '<button class="btn sm bad" data-cact="tbl-delcol" data-idx="' + i + '">✕ последний столбец</button></div>';
   }
   if (c.type === 'choice' || c.type === 'multi') {
     h += '<div class="media-btns"><span class="muted sm">🖼 Фото к вариантам:</span>';
@@ -843,6 +879,11 @@ function handleCardAct(act, idx, optK) {
   else if (act === 'type-group') { c.type = 'group'; if (!Array.isArray(c.cats)) c.cats = ['', '', '', '']; if (!Array.isArray(c.items)) c.items = [{ t: '', c: 0 }, { t: '', c: 0 }, { t: '', c: 0 }, { t: '', c: 0 }, { t: '', c: 0 }, { t: '', c: 0 }]; render(true); }
   else if (act === 'type-order') { c.type = 'order'; if (!Array.isArray(c.seq)) c.seq = ['', '', '', '', '', '']; render(true); }
   else if (act === 'type-open') { c.type = 'open'; render(true); }
+  else if (act === 'type-table') { c.type = 'table'; if (!c.tbl || !Array.isArray(c.tbl.cols)) c.tbl = { cols: ['', '', ''], rows: [['', '', ''], ['', '', '']] }; render(true); }
+  else if (act === 'tbl-addrow') { if (c.tbl && c.tbl.rows.length < 8) { var nr7 = []; for (var nc7 = 0; nc7 < c.tbl.cols.length; nc7++) nr7.push({ v: '', q: false }); c.tbl.rows.push(nr7); render(true); } }
+  else if (act === 'tbl-delrow') { var dr7 = Number(optK); if (c.tbl && c.tbl.rows.length > 1 && dr7 >= 0) { c.tbl.rows.splice(dr7, 1); render(true); } }
+  else if (act === 'tbl-addcol') { if (c.tbl && c.tbl.cols.length < 6) { c.tbl.cols.push(''); for (var ar7 = 0; ar7 < c.tbl.rows.length; ar7++) { while (c.tbl.rows[ar7].length < c.tbl.cols.length) c.tbl.rows[ar7].push({ v: '', q: false }); } render(true); } }
+  else if (act === 'tbl-delcol') { if (c.tbl && c.tbl.cols.length > 1) { c.tbl.cols.pop(); for (var dc7 = 0; dc7 < c.tbl.rows.length; dc7++) { if (c.tbl.rows[dc7].length > c.tbl.cols.length) c.tbl.rows[dc7].pop(); } render(true); } }
   else if (act === 'img') { var fi = document.getElementById('file-img'); if (fi) { fi.setAttribute('data-idx', idx); fi.click(); } }
   else if (act === 'file') { var fd = document.getElementById('file-doc'); if (fd) { fd.setAttribute('data-idx', idx); fd.click(); } }
   else if (act === 'img-del') { c.img = ''; render(true); }
@@ -992,6 +1033,17 @@ function saveRoom() {
       var ns2 = 0;
       for (var s9 = 0; s9 < 6; s9++) { if (String(c8.seq[s9] || '').trim()) ns2++; }
       if (ns2 < 3) { toast('Карточка ' + (i8 + 1) + ': для восстановления порядка нужно минимум 3 элемента 🙂', true); return; }
+    } else if (c8.type === 'table') {
+      if (!c8.tbl || !Array.isArray(c8.tbl.cols)) { toast('Карточка ' + (i8 + 1) + ': добавьте таблицу 🙂', true); return; }
+      var nh7 = 0;
+      for (var hc7 = 0; hc7 < c8.tbl.cols.length; hc7++) { if (String(c8.tbl.cols[hc7] || '').trim()) nh7++; }
+      if (nh7 < 2) { toast('Карточка ' + (i8 + 1) + ': заполните минимум 2 заголовка таблицы 🙂', true); return; }
+      var nq7 = 0;
+      for (var hr7 = 0; hr7 < c8.tbl.rows.length; hr7++) {
+        var hrow7 = c8.tbl.rows[hr7] || [];
+        for (var hcd7 = 0; hcd7 < hrow7.length; hcd7++) { if (hrow7[hcd7] && hrow7[hcd7].q && String(hrow7[hcd7].v || '').trim()) nq7++; }
+      }
+      if (!nq7) { toast('Карточка ' + (i8 + 1) + ': отметьте ☑ «спросить» хотя бы у одной заполненной ячейки 🙂', true); return; }
     }
   }
   var isNewCode = !ED.code;
@@ -1150,7 +1202,7 @@ function startTrainer(room, attempt) {
     timeEnd: room.timeLimit ? Date.now() + room.timeLimit * 60000 : 0,
     redo: false, redoDone: false, qEnd: 0,
     msel: {}, mselLeft: null, mselChoice: [], tInt: null,
-    gapVals: [], grpSel: null, grpAsg: {}, ordCur: [], openText: '', openPhoto: '', photos: {}
+    gapVals: [], grpSel: null, grpAsg: {}, ordCur: [], openText: '', openPhoto: '', photos: {}, tblVals: {}
   };
   for (var ci = 0; ci < TR.room.cards.length; ci++) TR.maxScore += cardWeight(TR.room.cards[ci]);
   if (TR.maxScore <= 0) TR.maxScore = TR.room.cards.length;
@@ -1239,6 +1291,16 @@ function correctText(card) {
     var ob2 = [];
     for (var g6 = 0; g6 < (card.seq || []).length; g6++) { if (String(card.seq[g6] || '').trim()) ob2.push(card.seq[g6]); }
     return ob2.join(' → ');
+  }
+  if (card.type === 'table' && card.tbl) {
+    var tb2 = [];
+    for (var t7 = 0; t7 < (card.tbl.rows || []).length; t7++) {
+      var trow7 = card.tbl.rows[t7] || [];
+      for (var t8 = 0; t8 < trow7.length; t8++) {
+        if (trow7[t8] && trow7[t8].q && String(trow7[t8].v || '').trim()) tb2.push(trow7[t8].v);
+      }
+    }
+    return tb2.join('; ');
   }
   if (card.type === 'open') return 'проверяет учитель ✍️';
   return '';
@@ -1422,6 +1484,38 @@ function renderTrainer(app) {
         var ook = oii2 === oitems[oc4];
         h += '<div class="match-row ' + (ook ? 'good' : 'bad2') + '"><b>' + (oc4 + 1) + '. ' + esc(card.seq[oii2]) + '</b><span style="margin-left:auto;font-size:13px">' + (ook ? '✅' : '❌ правильно: ' + esc(card.seq[oitems[oc4]])) + '</span></div>';
       }
+    }
+  } else if (card.type === 'table') {
+    var tbc7 = (card.tbl && card.tbl.cols) ? card.tbl.cols : [];
+    var tbr7 = (card.tbl && card.tbl.rows) ? card.tbl.rows : [];
+    if (!ansd) h += '<p class="muted sm" style="margin-top:10px">Заполните пустые ячейки таблицы и нажмите «Проверить».</p>';
+    h += '<div class="tbl-wrap37" style="overflow-x:auto;margin-top:10px"><table class="tbl-run37"><tr>';
+    for (var th7 = 0; th7 < tbc7.length; th7++) { h += '<th>' + esc(tbc7[th7] || '') + '</th>'; }
+    h += '</tr>';
+    for (var tr8 = 0; tr8 < tbr7.length; tr8++) {
+      h += '<tr>';
+      var trow8 = tbr7[tr8] || [];
+      for (var td8 = 0; td8 < tbc7.length; td8++) {
+        var tcell8 = trow8[td8] || { v: '', q: false };
+        var ask8 = !!tcell8.q && String(tcell8.v || '').trim() !== '';
+        if (!ansd && ask8) {
+          var tv8 = TR.tblVals[tr8 + ',' + td8] || '';
+          h += '<td><input id="tbl-' + tr8 + '-' + td8 + '" value="' + esc(tv8) + '" placeholder="…" style="min-width:80px"></td>';
+        } else if (ansd && ask8) {
+          var tv9 = TR.tblVals[tr8 + ',' + td8] || '';
+          var tok8 = gapOneOk(tv9, tcell8.v);
+          h += '<td class="' + (tok8 ? 'tbl-ok37' : 'tbl-bad37') + '">' + (tok8 ? '✅ ' : '❌ ') + esc(tv9 || '—') + (tok8 ? '' : ' <span class="muted sm">(верно: ' + esc(tcell8.v) + ')</span>') + '</td>';
+        } else {
+          h += '<td>' + esc(tcell8.v || '') + '</td>';
+        }
+      }
+      h += '</tr>';
+    }
+    h += '</table></div>';
+    if (!ansd) {
+      var any8 = false;
+      for (var ta7 = 0; ta7 < tbr7.length && !any8; ta7++) { var trow9 = tbr7[ta7] || []; for (var tb8 = 0; tb8 < tbc7.length; tb8++) { if (trow9[tb8] && trow9[tb8].q && String(trow9[tb8].v || '').trim()) { any8 = true; break; } } }
+      if (any8) h += '<button class="btn ok" id="btn-check" style="margin-top:10px">✔ Проверить</button>';
     }
   } else if (card.type === 'open') {
     if (!ansd) {
@@ -1626,6 +1720,31 @@ function checkOrder() {
   TR.answered = true;
   TR.lastChosen = given.join(' → ');
   registerAnswer(good / items.length, given.join(' → '));
+  render(true);
+}
+function checkTable() {
+  if (!TR || TR.answered) return;
+  var card = TR.room.cards[curIdx()];
+  if (!card || !card.tbl) return;
+  var cols = card.tbl.cols || [], rows = card.tbl.rows || [];
+  var good = 0, total = 0, given = [];
+  for (var r = 0; r < rows.length; r++) {
+    var row = rows[r] || [];
+    for (var cc = 0; cc < cols.length; cc++) {
+      var cell = row[cc];
+      if (!cell || !cell.q || !String(cell.v || '').trim()) continue;
+      total++;
+      var el = document.getElementById('tbl-' + r + '-' + cc);
+      var v = el ? el.value : (TR.tblVals[r + ',' + cc] || '');
+      TR.tblVals[r + ',' + cc] = v;
+      given.push(v);
+      if (gapOneOk(v, cell.v)) good++;
+    }
+  }
+  if (!total) return;
+  TR.answered = true;
+  TR.lastChosen = given.join(' | ');
+  registerAnswer(good / total, given.join(' | '));
   render(true);
 }
 function checkOpen() {
@@ -2215,6 +2334,18 @@ document.addEventListener('input', function (e) {
     else if (f === 'exact2') c.exact2 = t.value;
     else if (f === 'exact3') c.exact3 = t.value;
     else if (f === 'model') c.model = t.value;
+    else if (f === 'tblcol') {
+      if (!c.tbl || !Array.isArray(c.tbl.cols)) c.tbl = { cols: ['', '', ''], rows: [['', '', ''], ['', '', '']] };
+      c.tbl.cols[Number(t.getAttribute('data-k'))] = t.value;
+    }
+    else if (f === 'tblcell') {
+      if (!c.tbl || !Array.isArray(c.tbl.cols)) c.tbl = { cols: ['', '', ''], rows: [['', '', ''], ['', '', '']] };
+      var kr7 = Number(t.getAttribute('data-r')), kc8 = Number(t.getAttribute('data-k'));
+      while (c.tbl.rows.length <= kr7) { var nrw7 = []; for (var ncl7 = 0; ncl7 < c.tbl.cols.length; ncl7++) nrw7.push({ v: '', q: false }); c.tbl.rows.push(nrw7); }
+      var rw7 = c.tbl.rows[kr7];
+      while (rw7.length <= kc8) rw7.push({ v: '', q: false });
+      rw7[kc8] = { v: t.value, q: !!(rw7[kc8] && rw7[kc8].q) };
+    }
     else if (f === 'weight') c.weight = Math.min(10, Math.max(1, Math.round(Number(t.value) || 1)));
     else if (f === 'cat') c.cats[Number(t.getAttribute('data-k'))] = t.value;
     else if (f === 'itm') { var ikN = Number(t.getAttribute('data-k')); if (!c.items[ikN]) c.items[ikN] = { t: '', c: 0 }; c.items[ikN].t = t.value; }
@@ -2251,6 +2382,13 @@ document.addEventListener('change', function (e) {
   } else if (f === 'casesens' && VIEW === 'editor' && ED) {
     var cC = ED.cards[Number(t.getAttribute('data-idx'))];
     if (cC) cC.caseSens = t.checked;
+  } else if (f === 'tblhide' && VIEW === 'editor' && ED) {
+    var cT = ED.cards[Number(t.getAttribute('data-idx'))];
+    if (cT && cT.tbl) {
+      var kr8 = Number(t.getAttribute('data-r')), kc9 = Number(t.getAttribute('data-k'));
+      var rw8 = cT.tbl.rows[kr8];
+      if (rw8 && rw8[kc9]) rw8[kc9].q = t.checked;
+    }
   } else if (t.id === 'file-img') attachImgFile(t);
   else if (t.id === 'file-doc') attachDocFile(t);
   else if (t.id === 'file-oimg') attachOimgFile(t);
@@ -2291,6 +2429,7 @@ document.addEventListener('click', function (e) {
     else if (card.type === 'gap') checkGap();
     else if (card.type === 'group') checkGroup();
     else if (card.type === 'order') checkOrder();
+    else if (card.type === 'table') checkTable();
     else if (card.type === 'open') checkOpen();
     return;
   }
