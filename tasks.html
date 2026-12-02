@@ -478,6 +478,8 @@ function isExactOk(given, answer) {
   if (g === a) return true;
   var gn = parseFloat(g.replace(/\s/g, '')), an = parseFloat(a.replace(/\s/g, ''));
   if (!isNaN(gn) && !isNaN(an) && gn === an) return true;
+  if (/[0-9]/.test(a)) return false;
+  if (a.length >= 5 && Math.abs(g.length - a.length) <= 1 && lev37(g, a) <= 1) return true;
   return false;
 }
 function uid(p) { return p + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
@@ -647,9 +649,65 @@ function newRoom() {
   render();
 }
 function newCard(type) {
-  return { id: uid('c'), text: '', type: type || 'choice', options: ['', '', '', ''], oimg: ['', '', '', ''], answer: 0, exact: '', exact2: '', exact3: '', caseSens: false, hint: '', explain: '', img: '', file: null, weight: 1, pairs: [{ l: '', r: '' }, { l: '', r: '' }, { l: '', r: '' }, { l: '', r: '' }], cats: ['', '', '', ''], items: [{ t: '', c: 0 }, { t: '', c: 0 }, { t: '', c: 0 }, { t: '', c: 0 }, { t: '', c: 0 }, { t: '', c: 0 }], seq: ['', '', '', '', '', ''], tbl: { cols: ['', '', ''], rows: [['', '', ''], ['', '', '']] }, model: '' };
+  return { id: uid('c'), text: '', type: type || 'choice', options: ['', '', '', ''], oimg: ['', '', '', ''], answer: 0, optsPts: ['', '', '', ''], exact: '', exact2: '', exact3: '', caseSens: false, hint: '', explain: '', img: '', file: null, weight: 1, pairs: [{ l: '', r: '' }, { l: '', r: '' }, { l: '', r: '' }, { l: '', r: '' }], cats: ['', '', '', ''], items: [{ t: '', c: 0 }, { t: '', c: 0 }, { t: '', c: 0 }, { t: '', c: 0 }, { t: '', c: 0 }, { t: '', c: 0 }], seq: ['', '', '', '', '', ''], tbl: { cols: ['', '', ''], rows: [['', '', ''], ['', '', '']] }, model: '' };
 }
 function cardWeight(card) { return card ? Math.max(1, Math.min(10, Number(card.weight) || 1)) : 1; }
+function optPts37(card, k) {
+  if (!card || !Array.isArray(card.optsPts)) return null;
+  var v = card.optsPts[k];
+  if (v === '' || v === undefined || v === null || isNaN(Number(v))) return null;
+  return Math.max(0, Number(v));
+}
+function cardMaxPts(card) {
+  var w = cardWeight(card);
+  if (!card || (card.type !== 'choice' && card.type !== 'multi')) return w;
+  var mx = 0, any = false;
+  for (var i = 0; i < 4; i++) { var v = optPts37(card, i); if (v !== null) { any = true; if (v > mx) mx = v; } }
+  return any ? mx : w;
+}
+function isBlankCard37(c) {
+  if (!c || c.folder) return false;
+  if (String(c.text || '').trim() || String(c.img || '').trim()) return false;
+  if (String(c.exact || '').trim() || String(c.exact2 || '').trim() || String(c.exact3 || '').trim()) return false;
+  for (var i = 0; i < 4; i++) { if (String(c.options[i] || '').trim()) return false; }
+  for (var pp = 0; pp < 4; pp++) { if (String(c.pairs[pp].l || '').trim() || String(c.pairs[pp].r || '').trim()) return false; }
+  for (var gg = 0; gg < 4; gg++) { if (String(c.cats[gg] || '').trim()) return false; }
+  for (var ii = 0; ii < 6; ii++) { if (String(c.items[ii].t || '').trim()) return false; }
+  for (var ss = 0; ss < 6; ss++) { if (String(c.seq[ss] || '').trim()) return false; }
+  if (c.tbl) {
+    var cols = c.tbl.cols || [], rows = c.tbl.rows || [];
+    for (var cc = 0; cc < cols.length; cc++) { if (String(cols[cc] || '').trim()) return false; }
+    for (var r = 0; r < rows.length; r++) {
+      var row = rows[r] || [];
+      for (var r2 = 0; r2 < row.length; r2++) { if (row[r2] && (String(row[r2].q || '').trim() || String(row[r2].v || '').trim())) return false; }
+    }
+  }
+  return true;
+}
+function stripBlankCards37() {
+  if (!ED || !Array.isArray(ED.cards)) return;
+  for (var i = ED.cards.length - 1; i >= 0; i--) { if (isBlankCard37(ED.cards[i])) ED.cards.splice(i, 1); }
+}
+function multiFrac37(good, total) {
+  var fr = total > 0 ? good / total : 0;
+  if (good > 0 && total >= 2 && fr < 0.5) fr = 0.5;
+  return fr;
+}
+function lev37(a, b) {
+  var m = a.length, n = b.length;
+  if (Math.abs(m - n) > 1) return 2;
+  var prev = [], cur = [];
+  for (var j = 0; j <= n; j++) prev[j] = j;
+  for (var i = 1; i <= m; i++) {
+    cur[0] = i;
+    for (var j2 = 1; j2 <= n; j2++) {
+      var cost = a.charAt(i - 1) === b.charAt(j2 - 1) ? 0 : 1;
+      cur[j2] = Math.min(prev[j2] + 1, cur[j2 - 1] + 1, prev[j2 - 1] + cost);
+    }
+    for (var j3 = 0; j3 <= n; j3++) prev[j3] = cur[j3];
+  }
+  return prev[n];
+}
 function gradeOfRoom(p, room) {
   if (room && room.gr) {
     if (p >= (Number(room.gr['5']) || 90)) return '5';
@@ -809,11 +867,13 @@ function cardHtml(c, i, n, nested) {
       if (c.type === 'choice') {
         var isGood = Number(c.answer) === k;
         h += '<div class="opt-row"><input type="radio" name="corr' + i + '" ' + (isGood ? 'checked' : '') + ' data-f="corr" data-idx="' + i + '" data-k="' + k + '" title="Отметить правильным">' +
-          '<input class="opt-in' + (isGood ? ' good' : '') + '" data-f="opt" data-idx="' + i + '" data-k="' + k + '" placeholder="Вариант ' + (k + 1) + '" value="' + esc(c.options[k] || '') + '"></div>';
+          '<input class="opt-in' + (isGood ? ' good' : '') + '" data-f="opt" data-idx="' + i + '" data-k="' + k + '" placeholder="Вариант ' + (k + 1) + '" value="' + esc(c.options[k] || '') + '">' +
+          '<input type="number" min="0" max="10" step="0.5" title="Баллы за этот вариант (необязательно)" placeholder="баллы" data-f="optsp" data-idx="' + i + '" data-k="' + k + '" value="' + esc(c.optsPts && c.optsPts[k] !== undefined ? c.optsPts[k] : '') + '" style="width:62px"></div>';
       } else {
         var isSel = Array.isArray(c.answer) && c.answer.indexOf(k) >= 0;
         h += '<div class="opt-row"><input type="checkbox" ' + (isSel ? 'checked' : '') + ' data-f="corrm" data-idx="' + i + '" data-k="' + k + '" title="Правильный вариант">' +
-          '<input class="opt-in' + (isSel ? ' good' : '') + '" data-f="opt" data-idx="' + i + '" data-k="' + k + '" placeholder="Вариант ' + (k + 1) + '" value="' + esc(c.options[k] || '') + '"></div>';
+          '<input class="opt-in' + (isSel ? ' good' : '') + '" data-f="opt" data-idx="' + i + '" data-k="' + k + '" placeholder="Вариант ' + (k + 1) + '" value="' + esc(c.options[k] || '') + '">' +
+          '<input type="number" min="0" max="10" step="0.5" title="Баллы за этот вариант (необязательно)" placeholder="баллы" data-f="optsp" data-idx="' + i + '" data-k="' + k + '" value="' + esc(c.optsPts && c.optsPts[k] !== undefined ? c.optsPts[k] : '') + '" style="width:62px"></div>';
       }
     }
     h += '</div>';
@@ -1073,6 +1133,7 @@ function aiGen() {
     var items = JSON.parse(m[0]);
     if (!Array.isArray(items) || !items.length) throw new Error('empty');
     var added = 0;
+    stripBlankCards37();
     for (var i = 0; i < items.length && added < want37; i++) {
       var it = items[i];
       if (!it || !it.q) continue;
@@ -1244,6 +1305,7 @@ function scanGen() {
     var items = JSON.parse(m[0]);
     if (!Array.isArray(items) || !items.length) throw new Error('empty');
     var added = 0;
+    stripBlankCards37();
     for (var i = 0; i < items.length && added < 20; i++) {
       var c = aiBuildCard37(items[i]);
       if (c) { ED.cards.push(c); added++; }
@@ -1298,6 +1360,10 @@ function varyCard37(srcC, d) {
       var newOimg = [];
       for (var k5 = 0; k5 < 4; k5++) newOimg[k5] = c.oimg[k5] || '';
       for (var k6 = 0; k6 < n; k6++) c.oimg[k6] = newOimg[(k6 - sh + n) % n];
+      if (!Array.isArray(c.optsPts)) c.optsPts = ['', '', '', ''];
+      var newPts37 = [];
+      for (var k9 = 0; k9 < 4; k9++) newPts37[k9] = c.optsPts[k9];
+      for (var k10 = 0; k10 < n; k10++) c.optsPts[k10] = newPts37[(k10 - sh + n) % n];
       if (c.type === 'choice') c.answer = (Number(c.answer) + sh) % n;
       else if (Array.isArray(c.answer)) {
         var na = [];
@@ -1898,7 +1964,7 @@ function startTrainer(room, attempt) {
     msel: {}, mselLeft: null, mselChoice: [], tInt: null,
     gapVals: [], grpSel: null, grpAsg: {}, ordCur: [], openText: '', openPhoto: '', photos: {}, tblVals: {}
   };
-  for (var ci = 0; ci < TR.room.cards.length; ci++) TR.maxScore += cardWeight(TR.room.cards[ci]);
+  for (var ci = 0; ci < TR.room.cards.length; ci++) TR.maxScore += cardMaxPts(TR.room.cards[ci]);
   if (TR.maxScore <= 0) TR.maxScore = TR.room.cards.length;
   VIEW = 'trainer';
   render();
@@ -2163,13 +2229,10 @@ function renderTrainer(app) {
       TR.ordCur = seedShuffle(oitems.slice(), String(card.id || '') + '|' + String(ME ? ME.id : '') + '|s');
     }
     if (!ansd) {
-      h += '<p class="muted sm" style="margin-top:10px">Расставьте элементы в правильном порядке стрелками ↑ ↓.</p>';
+      h += '<p class="muted sm" style="margin-top:10px">Зажмите элемент и перетащите его на нужное место 👇</p>';
       for (var oc3 = 0; oc3 < TR.ordCur.length; oc3++) {
         var oii = TR.ordCur[oc3];
-        h += '<div class="match-row"><b>' + (oc3 + 1) + '. ' + esc(card.seq[oii]) + '</b><span style="margin-left:auto;white-space:nowrap">' +
-          (oc3 > 0 ? '<button class="btn sm ghost" data-oup="' + oc3 + '">↑</button> ' : '') +
-          (oc3 < TR.ordCur.length - 1 ? '<button class="btn sm ghost" data-odown="' + oc3 + '">↓</button>' : '') +
-          '</span></div>';
+        h += '<div class="match-row ord-row37" data-ord="' + oc3 + '" style="cursor:grab;touch-action:none"><b>' + (oc3 + 1) + '. ' + esc(card.seq[oii]) + '</b><span class="muted" style="margin-left:auto">⠇</span></div>';
       }
       h += '<button class="btn ok" id="btn-check" style="margin-top:10px">✔ Проверить</button>';
     } else {
@@ -2240,21 +2303,21 @@ function renderTrainer(app) {
   h += '</div>';
   app.innerHTML = h;
 }
-function registerAnswer(frac, given) {
+function registerAnswer(frac, given, ptsOv) {
   if (!TR) return;
   var card = TR.room.cards[curIdx()];
   var w = cardWeight(card);
   var f = Math.max(0, Math.min(1, Number(frac) || 0));
   var ok = f >= 0.999;
-  var pts = Math.round(w * f * 100) / 100;
+  var pts = ptsOv === undefined ? Math.round(w * f * 100) / 100 : Math.max(0, Math.round(Number(ptsOv) * 100) / 100);
   var sec = Math.max(1, Math.round((Date.now() - (TR.qStart || Date.now())) / 1000));
   TR.answers.push({ i: curIdx(), ok: ok, frac: f, given: given === undefined ? '' : String(given), sec: sec });
   TR.perQ.push({ i: curIdx(), sec: sec, ok: ok });
+  TR.scorePts += pts;
   if (ok) {
     TR.streak++;
     if (TR.streak > TR.best) TR.best = TR.streak;
     var mult = TR.streak >= 10 ? 5 : (TR.streak >= 5 ? 3 : (TR.streak >= 3 ? 2 : 1));
-    TR.scorePts += pts;
     if (!TR.redo) TR.points += 100 * mult;
     sndOk(); confetti();
     toast((mult > 1 ? '🔥 Комбо ×' + mult + '! ' : '✅ Верно! ') + (!TR.redo ? '💪 Так держать!' : '💪 Закрепляем!'));
@@ -2285,7 +2348,14 @@ function markChoice(correctIdx, chosenIdx) {
   if (!TR || TR.answered) return;
   TR.answered = true;
   TR.lastChosen = chosenIdx;
-  registerAnswer(chosenIdx === correctIdx ? 1 : 0, chosenIdx >= 0 ? String(chosenIdx + 1) : '');
+  var card = TR.room.cards[curIdx()];
+  var w = cardWeight(card);
+  var pts = (Number(chosenIdx) === Number(correctIdx)) ? w : 0;
+  var vO = optPts37(card, chosenIdx);
+  if (vO !== null) pts = vO;
+  var mx = cardMaxPts(card);
+  var fr = mx > 0 ? Math.min(1, pts / mx) : (Number(chosenIdx) === Number(correctIdx) ? 1 : 0);
+  registerAnswer(fr, chosenIdx >= 0 ? String(chosenIdx + 1) : '', pts);
   render(true);
 }
 function answerChoice(k) {
@@ -2309,9 +2379,20 @@ function checkMulti() {
   var ans = (card.answer || []).slice().sort(function (a, b) { return a - b; });
   var ok = sel.length === ans.length;
   if (ok) { for (var i = 0; i < sel.length; i++) { if (sel[i] !== ans[i]) { ok = false; break; } } }
+  var wM = cardWeight(card);
+  var fullM = 0;
+  for (var eC = 0; eC < ans.length; eC++) { var vC = optPts37(card, ans[eC]); fullM += (vC === null ? wM / Math.max(1, ans.length) : vC); }
+  var earnedM = 0;
+  for (var eM = 0; eM < sel.length; eM++) {
+    var vE = optPts37(card, sel[eM]);
+    if (vE === null) vE = (ans.indexOf(sel[eM]) >= 0 ? wM / Math.max(1, ans.length) : 0);
+    earnedM += vE;
+  }
+  var mxM = Math.max(cardMaxPts(card), fullM);
+  var frM = ok ? (mxM > 0 ? Math.min(1, fullM / mxM) : 1) : (mxM > 0 ? Math.min(1, earnedM / mxM) : 0);
   TR.answered = true;
   TR.lastChosen = sel;
-  registerAnswer(ok ? 1 : 0, sel.join(','));
+  registerAnswer(frM, sel.join(','), ok ? fullM : earnedM);
   render(true);
 }
 function checkMatch() {
@@ -2319,13 +2400,13 @@ function checkMatch() {
   var card = TR.room.cards[curIdx()];
   if (!card) return;
   var prs = matchPairs(card);
-  var ok = true;
-  for (var i = 0; i < prs.length; i++) { if (TR.msel[i] !== i) { ok = false; break; } }
+  var ok = true, goodM = 0;
+  for (var i = 0; i < prs.length; i++) { if (TR.msel[i] !== i) ok = false; else goodM++; }
   var given = [];
   for (var j = 0; j < prs.length; j++) { given.push(prs[j].l + '=' + (TR.msel[j] !== undefined ? prs[TR.msel[j]].r : '—')); }
   TR.answered = true;
   TR.lastChosen = TR.msel;
-  registerAnswer(ok ? 1 : 0, given.join('; '));
+  registerAnswer(multiFrac37(ok ? prs.length : goodM, prs.length), given.join('; '));
   render(true);
 }
 function checkExact() {
@@ -2373,7 +2454,7 @@ function checkGap() {
     given.push(v);
     if (gapOneOk(v, gaps[g][0])) good++;
   }
-  var frac = good / gaps.length;
+  var frac = multiFrac37(good, gaps.length);
   TR.answered = true;
   TR.lastChosen = given.join(' | ');
   registerAnswer(frac, given.join(' | '));
@@ -2396,7 +2477,7 @@ function checkGroup() {
   }
   TR.answered = true;
   TR.lastChosen = given.join('; ');
-  registerAnswer(good / items.length, given.join('; '));
+  registerAnswer(multiFrac37(good, items.length), given.join('; '));
   render(true);
 }
 function checkOrder() {
@@ -2413,7 +2494,7 @@ function checkOrder() {
   }
   TR.answered = true;
   TR.lastChosen = given.join(' → ');
-  registerAnswer(good / items.length, given.join(' → '));
+  registerAnswer(multiFrac37(good, items.length), given.join(' → '));
   render(true);
 }
 function checkTable() {
@@ -2438,7 +2519,7 @@ function checkTable() {
   if (!total) return;
   TR.answered = true;
   TR.lastChosen = given.join(' | ');
-  registerAnswer(good / total, given.join(' | '));
+  registerAnswer(multiFrac37(good, total), given.join(' | '));
   render(true);
 }
 function checkOpen() {
@@ -2905,14 +2986,35 @@ function exportCsv() {
 
 /* ============ DRAG-AND-DROP КАРТОЧЕК ============ */
 var dragIdx = -1;
+var ordDrag37 = -1;
 document.addEventListener('pointerdown', function (e) {
+  if (VIEW === 'trainer' && TR && !TR.answered && e.target && e.target.closest) {
+    var rEl = e.target.closest('[data-ord]');
+    if (rEl) { ordDrag37 = Number(rEl.getAttribute('data-ord')); e.preventDefault(); return; }
+  }
   if (VIEW !== 'editor' || !ED || !e.target || !e.target.closest) return;
   var hEl = e.target.closest('.drag-handle');
   if (!hEl) return;
   dragIdx = Number(hEl.getAttribute('data-idx'));
   e.preventDefault();
 });
+function ordDragTo37(niO) {
+  if (ordDrag37 < 0 || !TR || TR.answered) return;
+  if (isNaN(niO) || niO === ordDrag37 || niO < 0 || niO >= TR.ordCur.length) return;
+  var mvO = TR.ordCur.splice(ordDrag37, 1)[0];
+  TR.ordCur.splice(niO, 0, mvO);
+  ordDrag37 = niO;
+  render(true);
+}
 document.addEventListener('pointermove', function (e) {
+  if (ordDrag37 >= 0 && TR && !TR.answered) {
+    var elO = document.elementFromPoint(e.clientX, e.clientY);
+    if (elO && elO.closest) {
+      var rT = elO.closest('[data-ord]');
+      if (rT) ordDragTo37(Number(rT.getAttribute('data-ord')));
+    }
+    return;
+  }
   if (dragIdx < 0 || !ED) return;
   var el = document.elementFromPoint(e.clientX, e.clientY);
   if (!el || !el.closest) return;
@@ -2952,7 +3054,7 @@ document.addEventListener('pointermove', function (e) {
   dragIdx = ni;
   render(true);
 });
-function endDrag() { dragIdx = -1; }
+function endDrag() { dragIdx = -1; ordDrag37 = -1; }
 document.addEventListener('pointerup', endDrag);
 document.addEventListener('pointercancel', endDrag);
 
@@ -3077,6 +3179,7 @@ document.addEventListener('input', function (e) {
       rw7[kc8] = { v: t.value, q: !!(rw7[kc8] && rw7[kc8].q) };
     }
     else if (f === 'weight') c.weight = Math.min(10, Math.max(1, Math.round(Number(t.value) || 1)));
+    else if (f === 'optsp') { var okP = Number(t.getAttribute('data-k')); if (!Array.isArray(c.optsPts)) c.optsPts = ['', '', '', '']; c.optsPts[okP] = t.value; }
     else if (f === 'cat') c.cats[Number(t.getAttribute('data-k'))] = t.value;
     else if (f === 'itm') { var ikN = Number(t.getAttribute('data-k')); if (!c.items[ikN]) c.items[ikN] = { t: '', c: 0 }; c.items[ikN].t = t.value; }
     else if (f === 'seq') c.seq[Number(t.getAttribute('data-k'))] = t.value;
