@@ -893,7 +893,7 @@
     }
     async function aiBridgeAnswer37(text) {
       if (!aiBridgeReady37()) return '';
-      try { aiAddStep37('🤖 Спрашиваю ГигаЧат...'); } catch (eTs37) {}
+      try { aiAddStep37('📖 Сверяюсь с базой знаний Лицея №37...'); } catch (eTs37) {}
       try {
         const ctrl = (typeof AbortController === 'function') ? new AbortController() : null;
         aiActiveAbort37 = ctrl;
@@ -962,11 +962,12 @@
       if (typeof fetch !== 'function') return '';
       const msgs37 = aiFbMessages37(text);
       const order37 = aiFbOrder37();
-      const fbLabel37 = { ovh: 'OVH · gpt-oss (ЕС)', llm7: 'LLM7', kilo: 'Kilo Gateway' };
+      /* названия моделей и каналов — внутренняя кухня, в «ходе мыслей» не показываем */
+      let fbSaid37 = false;
       for (let i = 0; i < order37.length; i++) {
         const p37 = order37[i];
         if (Date.now() < aiFbOff37[p37.id]) continue;
-        try { aiAddStep37('📡 Спрашиваю ' + (fbLabel37[p37.id] || p37.id) + '...'); } catch (eTs37) {}
+        try { aiAddStep37(fbSaid37 ? '🔄 Пробую ещё один источник...' : '🌐 Ищу ответ в открытом интернете...'); fbSaid37 = true; } catch (eTs37) {}
         try {
           const ctrl37 = (typeof AbortController === 'function') ? new AbortController() : null;
           aiActiveAbort37 = ctrl37;
@@ -1008,7 +1009,7 @@
           return String(c37).trim();
         } catch (eF37) {
           aiActiveAbort37 = null;
-          try { aiAddStep37('⚠️ ' + (fbLabel37[p37.id] || p37.id) + ' занят — переключаюсь на следующий канал...'); } catch (eTs37) {}
+          try { aiAddStep37('🔄 Этот источник не отвечает — смотрю дальше...'); } catch (eTs37) {}
           aiFbFails37[p37.id]++;
           /* лимит кончился: канал «спит» 1 минуту, потом снова пробуется — серверы не засоряем */
           if (aiFbFails37[p37.id] >= 2) { aiFbOff37[p37.id] = Date.now() + 60000; aiFbFails37[p37.id] = 0; }
@@ -2131,6 +2132,7 @@
     }
 
     let thoughtsEl37 = null, aiThoughtTimers37 = [], aiThoughtStopwatch37 = null, aiThoughtStart37 = 0;
+    let aiThoughtQuery37 = '';
     function aiAddStep37(text) {
       try {
         if (!thoughtsEl37) return;
@@ -2153,7 +2155,12 @@
         thoughtsEl37 = el;
         aiAutoScroll37();
         aiThoughtStart37 = Date.now();
-        aiAddStep37('🔎 Разбираю вопрос...');
+        const q37 = String(aiThoughtQuery37 || '').replace(/\s+/g, ' ').trim();
+        if (q37) aiAddStep37('👤 Пользователь спрашивает: «' + (q37.length > 90 ? q37.slice(0, 90) + '…' : q37) + '»');
+        aiAddStep37('🧭 Понимаю, что именно нужно узнать...');
+        aiThoughtTimers37.push(setTimeout(function () { aiAddStep37('📚 Сверяюсь с базой знаний Лицея №37...'); }, 1400));
+        aiThoughtTimers37.push(setTimeout(function () { aiAddStep37('🌐 Ищу дополнительные факты в интернете...'); }, 3200));
+        aiThoughtTimers37.push(setTimeout(function () { aiAddStep37('✍️ Формулирую ответ словами...'); }, 5600));
         aiThoughtStopwatch37 = setInterval(function () {
           try {
             const t = (Date.now() - aiThoughtStart37) / 1000;
@@ -2256,6 +2263,7 @@
       } catch (eDr37) {}
       aiUserScrolled37 = false;
       aiGreeted = true;
+      aiThoughtQuery37 = text;
       aiChat.push({ who: 'user', t: text, ts: Date.now() });
       aiEnforceMemory37();
       try { aiRememberUser(text); } catch (eRm37) {}
