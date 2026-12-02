@@ -928,6 +928,14 @@
       background: var(--primary-soft, rgba(29, 78, 216, 0.08));
     }
 
+    .plain-dd-item37:hover {
+      background: var(--primary-soft, rgba(29, 78, 216, 0.08));
+    }
+
+    .plain-dd-item37 {
+      transition: background 0.15s ease;
+    }
+
     .plain-dd-item37:active {
       background: var(--primary-soft, rgba(29, 78, 216, 0.12));
     }
@@ -6869,7 +6877,14 @@
         if (t && t.closest && t.closest('select')) return;
         closeDD37();
       }, true); } catch (eC37) { /* тихо */ }
-      try { document.addEventListener('scroll', closeDD37, true); } catch (eS37) { /* тихо */ }
+      try {
+        document.addEventListener('scroll', function (eSc37) {
+          const tSc37 = eSc37.target;
+          /* прокрутка внутри самого списка — не закрываем его */
+          if (openDD37 && tSc37 && (tSc37 === openDD37 || (openDD37.contains && openDD37.contains(tSc37)))) return;
+          closeDD37();
+        }, true);
+      } catch (eS37) { /* тихо */ }
       try { window.addEventListener('resize', closeDD37); } catch (eR37) { /* тихо */ }
     })();
 
