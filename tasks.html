@@ -216,6 +216,71 @@ input:focus, textarea:focus, select:focus { outline:none; border-color:var(--acc
 @keyframes fadeIn { from { opacity:0; } to { opacity:1; } }
 @keyframes zoomIn { from { transform:scale(.85); opacity:0; } to { transform:scale(1); opacity:1; } }
 .toast { transition:.32s cubic-bezier(.2,.9,.3,1.2); box-shadow:0 8px 26px rgba(0,0,0,.45); }
+
+/* ============ ПОЛИРОВКА UI v2: ЕЩЁ КРАШЕ ============ */
+/* Живой фон: медленно дрейфующие авроры */
+body::before, body::after { content:''; position:fixed; z-index:-1; border-radius:50%; filter:blur(80px); pointer-events:none; }
+body::before { width:54vmax; height:54vmax; left:-16vmax; top:-18vmax; background:radial-gradient(circle at 35% 35%, rgba(79,140,255,.17), transparent 65%); animation:drift1 26s ease-in-out infinite alternate; }
+body::after { width:48vmax; height:48vmax; right:-18vmax; bottom:-16vmax; background:radial-gradient(circle at 60% 60%, rgba(139,92,246,.14), transparent 65%); animation:drift2 32s ease-in-out infinite alternate; }
+@keyframes drift1 { from { transform:translate(0,0) scale(1); } to { transform:translate(6vmax,4vmax) scale(1.12); } }
+@keyframes drift2 { from { transform:translate(0,0) scale(1); } to { transform:translate(-5vmax,-4vmax) scale(1.08); } }
+
+/* Градиентные кнопки с внутренним бликом */
+.btn { background-image:linear-gradient(180deg, rgba(255,255,255,.16), rgba(255,255,255,0) 55%), linear-gradient(135deg, #5b93ff, #3a72ea); box-shadow:0 2px 10px rgba(79,140,255,.3), inset 0 1px 0 rgba(255,255,255,.22); }
+.btn.ok { background-image:linear-gradient(180deg, rgba(255,255,255,.18), rgba(255,255,255,0) 55%), linear-gradient(135deg, #22c993, #0d9e6f); }
+.btn.bad { background-image:linear-gradient(180deg, rgba(255,255,255,.16), rgba(255,255,255,0) 55%), linear-gradient(135deg, #f56a6a, #dc3f3f); }
+.btn.warn { background-image:linear-gradient(180deg, rgba(255,255,255,.24), rgba(255,255,255,0) 55%), linear-gradient(135deg, #fbb03b, #e88b0c); }
+.btn.ghost { background-image:none; box-shadow:none; }
+.btn.ghost:hover:not(:disabled) { box-shadow:0 4px 14px rgba(79,140,255,.18); }
+
+/* Логотип и заголовки с градиентным текстом */
+.logo { background:linear-gradient(90deg, #9fc0ff, #e7eefc 65%); -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent; filter:drop-shadow(0 0 14px rgba(79,140,255,.35)); }
+h2 { background:linear-gradient(90deg, #e7eefc, #9fc0ff); -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent; letter-spacing:.2px; }
+
+/* Стеклянные карточки с глубиной */
+.card { background-image:linear-gradient(180deg, rgba(255,255,255,.03), rgba(255,255,255,0) 130px); box-shadow:0 6px 24px rgba(0,0,0,.22); transition:box-shadow .25s ease, border-color .25s ease; }
+.card:hover { box-shadow:0 10px 34px rgba(0,0,0,.3); }
+.chip { transition:border-color .2s ease, background .2s ease; }
+.chip:hover { border-color:#3b4f80; background:#16233f; }
+
+/* Выбранные варианты и сегменты со свечением */
+.opt.sel { box-shadow:0 0 0 1px var(--acc), 0 0 18px rgba(79,140,255,.35); }
+.match-row.sel { box-shadow:0 0 0 1px var(--acc), 0 0 16px rgba(79,140,255,.3); }
+.seg.cur { background:linear-gradient(90deg, #5b93ff, #3a72ea); box-shadow:0 0 12px rgba(79,140,255,.5); }
+.streak { text-shadow:0 0 14px rgba(245,158,11,.55); }
+.tag.live { box-shadow:0 0 12px rgba(79,140,255,.35); }
+.m-badge { background:linear-gradient(135deg, #5b93ff, #3a72ea); }
+
+/* Классы: градиент у выбранных */
+.cls-btn.on { background:linear-gradient(135deg, #5b93ff, #3a72ea); }
+
+/* Оценки со свечением в цвет */
+.g5 { text-shadow:0 0 24px rgba(16,185,129,.45); }
+.g4 { text-shadow:0 0 24px rgba(79,140,255,.45); }
+.g3 { text-shadow:0 0 24px rgba(245,158,11,.45); }
+.g2 { text-shadow:0 0 24px rgba(239,68,68,.45); }
+.bigstat b { background:linear-gradient(90deg, #e7eefc, #9fc0ff); -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent; }
+
+/* Код комнаты мерцает неоном */
+.code-big { animation:codeGlow 2.4s ease-in-out infinite; }
+@keyframes codeGlow { 0%,100% { text-shadow:0 0 14px rgba(79,140,255,.45); } 50% { text-shadow:0 0 28px rgba(79,140,255,.85); } }
+.code-in:focus { box-shadow:0 0 0 4px rgba(79,140,255,.25), 0 0 26px rgba(79,140,255,.3); }
+
+/* QR и панель ИИ с ореолом */
+.qr-box { box-shadow:0 14px 44px rgba(0,0,0,.5), 0 0 0 1px rgba(79,140,255,.25), 0 0 34px rgba(79,140,255,.18); }
+.ai-panel { transition:border-color .25s ease, box-shadow .25s ease; }
+.ai-panel:hover { border-color:#3b4f80; box-shadow:0 0 18px rgba(79,140,255,.12); }
+
+/* Красивый скроллбар */
+::-webkit-scrollbar { width:10px; height:10px; }
+::-webkit-scrollbar-track { background:transparent; }
+::-webkit-scrollbar-thumb { background:#253352; border-radius:8px; border:2px solid var(--bg); }
+::-webkit-scrollbar-thumb:hover { background:#31447a; }
+
+@media print {
+  body::before, body::after { display:none; }
+  .logo, h2, .bigstat b { -webkit-text-fill-color:currentColor; background:none; filter:none; }
+}
 @media print {
   body { background:#fff; color:#111; }
   .top, .btn, #toast, .room-btns { display:none !important; }
