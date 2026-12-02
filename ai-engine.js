@@ -895,7 +895,8 @@
       if (!aiBridgeReady37()) return '';
       try {
         const ctrl = (typeof AbortController === 'function') ? new AbortController() : null;
-        const tmr = ctrl ? setTimeout(function () { try { ctrl.abort(); } catch (eA37) {} }, 30000) : null;
+        aiActiveAbort37 = ctrl;
+        const tmr = ctrl ? setTimeout(function () { try { ctrl.abort(); } catch (eA37) {} }, 15000) : null;
         const resp = await fetch(AI_CF_BRIDGE37, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -911,9 +912,11 @@
         const data = await resp.json();
         const reply = data && (data.reply || data.answer || data.response || data.text);
         if (!reply || !String(reply).trim()) throw new Error('bridge empty reply');
+        aiActiveAbort37 = null;
         aiBridgeFails37 = 0;
         return String(reply).trim();
       } catch (eB37) {
+        aiActiveAbort37 = null;
         aiBridgeFails37++;
         /* лимит ГигаЧата: после сбоев канал «спит» 1 минуту и проверяется при следующем сообщении */
         if (aiBridgeFails37 >= 2) { aiBridgeOffUntil37 = Date.now() + 60000; aiBridgeFails37 = 0; }
@@ -963,7 +966,8 @@
         if (Date.now() < aiFbOff37[p37.id]) continue;
         try {
           const ctrl37 = (typeof AbortController === 'function') ? new AbortController() : null;
-          const tmr37 = ctrl37 ? setTimeout(function () { try { ctrl37.abort(); } catch (eA37) {} }, 25000) : null;
+          aiActiveAbort37 = ctrl37;
+          const tmr37 = ctrl37 ? setTimeout(function () { try { ctrl37.abort(); } catch (eA37) {} }, 12000) : null;
           const resp37 = await fetch(p37.url, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -973,6 +977,7 @@
           if (tmr37) clearTimeout(tmr37);
           if (!resp37.ok) throw new Error('HTTP ' + resp37.status);
           const data37 = await resp37.json();
+          aiActiveAbort37 = null;
           const c37 = data37 && data37.choices && data37.choices[0] && data37.choices[0].message && data37.choices[0].message.content;
           if (!c37 || !String(c37).trim()) throw new Error('empty reply');
           aiFbFails37[p37.id] = 0;
@@ -981,6 +986,7 @@
           if (p37.id === 'ovh') aiFbOff37.ovh = Date.now() + 25000;
           return String(c37).trim();
         } catch (eF37) {
+          aiActiveAbort37 = null;
           aiFbFails37[p37.id]++;
           /* лимит кончился: канал «спит» 1 минуту, потом снова пробуется — серверы не засоряем */
           if (aiFbFails37[p37.id] >= 2) { aiFbOff37[p37.id] = Date.now() + 60000; aiFbFails37[p37.id] = 0; }
@@ -1169,7 +1175,16 @@
       });
 } catch (errInit37) { try { console.error("Инициализация модуля:", errInit37); } catch (eI37) {} }
     try {
-  document.getElementById('ai-send').addEventListener('click', function () { aiSend(); });
+  document.getElementById('ai-send').addEventListener('click', function () {
+        /* пока ИИ отвечает, кнопка отправки работает как «стоп» */
+        if (aiBusy) {
+          aiStopGen37 = true;
+          try { if (aiActiveAbort37) { aiActiveAbort37.abort(); aiActiveAbort37 = null; } } catch (eSt37) {}
+          try { if (typeof toast === 'function') toast('⏹ Останавливаю генерацию…', 'info'); } catch (eSt237) {}
+          return;
+        }
+        aiSend();
+      });
 } catch (errInit37) { try { console.error("Инициализация модуля:", errInit37); } catch (eI37) {} }
     try {
   document.getElementById('ai-input').addEventListener('keydown', function (e) {
@@ -1927,6 +1942,7 @@
     let aiRenderLock37 = false;
     let aiUserScrolled37 = false;
     let aiStopGen37 = false;
+    let aiActiveAbort37 = null; /* активный сетевой запрос — чтобы кнопка «стоп» могла его оборвать */
 
     function pyHighlight37(code) {
       try {
@@ -2232,7 +2248,7 @@
         try { startThoughts37(); } catch (eTh37) {}
         let answer;
         try { answer = await aiAnswer(aiQText37(text)); }
-        catch (eAn37) { answer = 'Ой, что-то пошло не так 🙈 Попробуй спросить ещё раз — я на связи!'; }
+        catch (eAn37) { answer = aiStopGen37 ? '⏹ Остановлено. Спроси ещё — я на связи!' : 'Ой, что-то пошло не так 🙈 Попробуй спросить ещё раз — я на связи!'; }
         if (!answer) answer = aiPick(AI_DUNNO);
         try { finishThoughts37(); } catch (eFt37) {}
         aiChat = aiChat.filter(function (m) { return m.who !== 'bot' || AI_THINK.indexOf(m.t) === -1; });
