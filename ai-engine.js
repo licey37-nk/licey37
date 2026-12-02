@@ -1147,12 +1147,14 @@
         const kbH = Math.max(0, (window.innerHeight || 0) - (vv.offsetTop || 0) - vv.height);
         const mobile37 = (window.innerWidth || 9999) <= 640;
         if (mobile37 || kbH > 80) {
-          /* мессенджер-режим: окно занимает весь экран по высоте, строка ввода прижата к низу (и всегда над клавиатурой) */
-          const h37 = Math.max(240, Math.round(vv.height - 8)) + 'px';
-          win.style.maxHeight = h37;
-          win.style.height = h37;
-          win.style.bottom = Math.max(0, Math.round(kbH)) + 'px';
+          /* мессенджер-режим: окно растянуто от верха экрана до низа (bottom поднимается над клавиатурой) —
+             строка ввода прижата к низу физически, уехать вверх не может */
+          win.style.top = '8px';
+          win.style.bottom = Math.max(8, Math.round(kbH + 8)) + 'px';
+          win.style.maxHeight = 'none';
+          win.style.height = 'auto';
         } else {
+          win.style.top = '';
           win.style.maxHeight = '';
           win.style.height = '';
           win.style.bottom = '';
@@ -1167,7 +1169,7 @@
       win.style.display = open ? 'flex' : 'none';
       fab.style.display = open ? 'none' : 'flex';
       if (open) aiViewportSync37();
-      else { try { win.style.maxHeight = ''; win.style.height = ''; win.style.bottom = ''; } catch (eRst37) {} }
+      else { try { win.style.top = ''; win.style.maxHeight = ''; win.style.height = ''; win.style.bottom = ''; } catch (eRst37) {} }
       if (open && !aiGreeted) {
         aiGreeted = true;
         const u = getCurrentUser();
@@ -1214,7 +1216,16 @@
 } catch (errInit37) { try { console.error("Инициализация модуля:", errInit37); } catch (eI37) {} }
     try {
   document.getElementById('ai-input').addEventListener('keydown', function (e) {
-        if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); aiSend(); }
+        /* Enter (в т.ч. на клавиатуре телефона) — новый абзац, НЕ отправка.
+           Отправка — только зелёной кнопкой ➤ (во время ответа она же «стоп»). */
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          const inp37 = e.target;
+          const s37 = inp37.selectionStart || 0, en37 = inp37.selectionEnd || 0;
+          inp37.value = inp37.value.slice(0, s37) + '\n' + inp37.value.slice(en37);
+          try { inp37.selectionStart = inp37.selectionEnd = s37 + 1; } catch (eC37) {}
+          try { autoGrowAiInput37(); updateAiClearBtn37(); } catch (eG37) {}
+        }
       });
 } catch (errInit37) { try { console.error("Инициализация модуля:", errInit37); } catch (eI37) {} }
     try {
@@ -2329,7 +2340,7 @@
         persistAiState37();
         win.style.display = 'none';
         fab.style.display = 'flex';
-        try { win.style.maxHeight = ''; win.style.bottom = ''; } catch (eRst37) {}
+        try { win.style.top = ''; win.style.maxHeight = ''; win.style.height = ''; win.style.bottom = ''; } catch (eRst37) {}
       }
     }
     aiToggle = aiTogglePolish37;
