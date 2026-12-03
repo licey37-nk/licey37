@@ -870,6 +870,36 @@
     function aiBridgeReady37() {
       return typeof fetch === 'function' && Date.now() >= aiBridgeOffUntil37;
     }
+    /* ====== ПАМЯТЬ ДИАЛОГА ПО БЮДЖЕТУ ТОКЕНОВ (настраивается в Супер-Админке) ======
+       Русский текст ≈ 2,5 символа на токен. Берём историю с НОВЫХ к старым,
+       пока не наберём бюджет; старые сообщения мягко выпадают из памяти. */
+    function aiCtxTokens37() {
+      try {
+        if (typeof dbLoad === 'function') {
+          const n = parseInt(dbLoad('ai_ctx_tokens', 12000), 10);
+          if (isFinite(n) && n >= 2000 && n <= 32000) return n;
+        }
+      } catch (e37) {}
+      return 12000;
+    }
+    function aiHistBudget37(cap37) {
+      try {
+        const chars37 = aiCtxTokens37() * 2.5;
+        const list37 = aiChat.filter(function (m) { return m && m.t && m.who !== 'sys' && (typeof AI_THINK === 'undefined' || AI_THINK.indexOf(m.t) === -1); });
+        const keep37 = [];
+        let used37 = 0;
+        for (let i = list37.length - 1; i >= 0; i--) {
+          const t37 = String(list37[i].t).slice(0, cap37);
+          if (keep37.length && used37 + t37.length > chars37) break;
+          keep37.unshift({ who: list37[i].who, t: t37 });
+          used37 += t37.length;
+          if (keep37.length >= 100) break;
+        }
+        return keep37;
+      } catch (e37) {
+        return aiChat.filter(function (m) { return m && m.t && m.who !== 'sys'; }).slice(-8).map(function (m37) { return { who: m37.who, t: String(m37.t).slice(0, cap37 || 600) }; });
+      }
+    }
     function aiBridgeSystemPrompt37(text) {
       let kb = '';
       try {
@@ -879,9 +909,9 @@
       } catch (eKb37) { kb = ''; }
       let hist37 = '';
       try {
-        const h37 = aiChat.filter(function (m) { return m && m.t && m.who !== 'sys'; }).slice(-8);
+        const h37 = aiHistBudget37(1200);
         hist37 = h37.map(function (m37) {
-          return (m37.who === 'user' ? 'Ученик: ' : 'Наставник: ') + String(m37.t).slice(0, 600);
+          return (m37.who === 'user' ? 'Ученик: ' : 'Наставник: ') + m37.t;
         }).join('\n');
       } catch (eH37) { hist37 = ''; }
       const mem37 = '\n\nПАМЯТЬ: ты один и тот же наставник на протяжении всего разговора. Если в истории уже было приветствие — НЕ здоровайся заново и НЕ представайся повторно: продолжай разговор с того места, где он остановился, и учитывай всё, что ученик уже говорил. На «как дела?» отвечай как собеседник, который давно общается с этим человеком, а не как при первой встрече.'
@@ -960,9 +990,9 @@
     function aiFbMessages37(text) {
       const msgs = [{ role: 'system', content: aiBridgeSystemPrompt37(text) }];
       try {
-        const hist = aiChat.filter(function (m) { return m && m.t && AI_THINK.indexOf(m.t) === -1; }).slice(-6);
+        const hist = aiHistBudget37(1200);
         for (let i = 0; i < hist.length; i++) {
-          msgs.push({ role: hist[i].who === 'user' ? 'user' : 'assistant', content: String(hist[i].t).slice(0, 1200) });
+          msgs.push({ role: hist[i].who === 'user' ? 'user' : 'assistant', content: hist[i].t });
         }
       } catch (eH37) {}
       const last37 = msgs[msgs.length - 1];

@@ -5851,6 +5851,7 @@
         <button data-adm="pets">🐾 Талисманы</button>
         <button data-adm="classreset">🗑 Класс</button>
         <button data-adm="ticker">📰 Плашка</button>
+        <button data-adm="aictx">🧠 Контекст ИИ</button>
         <button data-adm="analytics">📊 Аналитика</button>
         <button data-adm="backup">💾 Бэкап</button>
         <button data-adm="pass">🔑 Пароль</button>
@@ -15609,7 +15610,7 @@ try {
     /* ---- Инструменты админки (Журнал / Права / Призы / Пароль) ---- */
     function openAdminTool(mode) {
       adminToolsMode = mode;
-      const titles = { log: '📜 Журнал действий', rights: '👥 Управление правами', rewards: '🎁 Призы Магазина', pets: '🐾 Талисманы классов', classreset: '🗑 Очистка данных класса', pass: '🔑 Смена пароля админа', ticker: '📰 Плашка новостей', verified: '☑️ Верификация', broadcast: '📣 Срочная рассылка', points: '⚡ Кванты ученикам и опыт классам', analytics: '📊 Аналитика портала', backup: '💾 Бэкап и восстановление', complaints: '🚨 Жалобы учеников', director: '🏛️ Статус Директора Лицея №37', users: '👥 Пользователи портала' };
+      const titles = { log: '📜 Журнал действий', rights: '👥 Управление правами', rewards: '🎁 Призы Магазина', pets: '🐾 Талисманы классов', classreset: '🗑 Очистка данных класса', pass: '🔑 Смена пароля админа', ticker: '📰 Плашка новостей', aictx: '🧠 Контекст ИИ-Наставника', verified: '☑️ Верификация', broadcast: '📣 Срочная рассылка', points: '⚡ Кванты ученикам и опыт классам', analytics: '📊 Аналитика портала', backup: '💾 Бэкап и восстановление', complaints: '🚨 Жалобы учеников', director: '🏛️ Статус Директора Лицея №37', users: '👥 Пользователи портала' };
       document.getElementById('admin-tools-title').textContent = titles[mode] || 'Администрирование';
       openModal('modal-admin-tools');
       if (mode === 'log') renderAdminLog();
@@ -15619,6 +15620,7 @@ try {
       if (mode === 'pets') renderAdminPets();
       if (mode === 'classreset') renderAdminClassReset();
       if (mode === 'ticker') renderAdminTicker();
+      if (mode === 'aictx') renderAdminAiCtx();
       if (mode === 'verified') renderAdminVerified();
       if (mode === 'broadcast') renderAdminBroadcast();
       if (mode === 'points') renderAdminPoints('');
@@ -16040,6 +16042,7 @@ try {
         if (t === 'pets') openAdminTool('pets');
         if (t === 'classreset') openAdminTool('classreset');
         if (t === 'ticker') openAdminTool('ticker');
+        if (t === 'aictx') openAdminTool('aictx');
         if (t === 'pass') openAdminTool('pass');
       });
 } catch (errInit37) { try { console.error("Инициализация модуля:", errInit37); } catch (eI37) {} }
@@ -16422,6 +16425,25 @@ try {
         adminLogAction('ticker', 'Изменена плашка новостей: «' + (text || 'Лицей №37') + '»' + (marquee ? ' (бегущая строка)' : ''), { kind: 'ticker', before: before });
         initTicker();
         toast('📰 Плашка обновлена!', 'success');
+        closeModal('modal-admin-tools');
+      });
+    }
+
+    function renderAdminAiCtx() {
+      const body = document.getElementById('admin-tools-body');
+      if (!body) return;
+      let cur = 12000;
+      try { if (typeof aiCtxTokens37 === 'function') cur = aiCtxTokens37(); } catch (eCa37) { /* тихо */ }
+      body.innerHTML =
+        '<p class="info-desc" style="margin-bottom:12px;">Сколько памяти диалога отправлять ИИ-Наставнику с каждым вопросом (в токенах). Чем больше — тем длиннее разговор он помнит. По умолчанию 12 000, максимум 32 000 (модели держат до 128 000, так что запас большой).</p>' +
+        '<input type="number" id="adm-ai-ctx" class="input-field" min="2000" max="32000" step="500" value="' + cur + '" style="margin-bottom:10px;">' +
+        '<button class="btn btn-primary btn-block" id="adm-ai-ctx-save">🧠 Сохранить контекст</button>';
+      document.getElementById('adm-ai-ctx-save').addEventListener('click', function () {
+        const n = parseInt(document.getElementById('adm-ai-ctx').value, 10);
+        if (!isFinite(n) || n < 2000 || n > 32000) { toast('⚠️ Введи число от 2 000 до 32 000.', 'warn'); return; }
+        dbSave('ai_ctx_tokens', n);
+        adminLogAction('update', 'Контекст ИИ-Наставника: ' + n + ' токенов', null);
+        toast('🧠 Контекст ИИ: ' + n + ' токенов!', 'success');
         closeModal('modal-admin-tools');
       });
     }
