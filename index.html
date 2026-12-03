@@ -4498,9 +4498,30 @@
       padding: 6px 12px 8px; font-size: 0.64rem; color: var(--muted); text-align: center;
       border-top: 1px solid var(--border); white-space: normal; word-break: break-word;
     }
+    .ai-attach-row {
+      display: flex; flex-wrap: wrap; gap: 8px; padding: 8px 12px 0;
+    }
+    .ai-att-chip {
+      position: relative; width: 64px; height: 64px; border-radius: 14px; overflow: visible;
+      border: 1px solid var(--border); background: var(--bg);
+    }
+    .ai-att-chip img {
+      width: 100%; height: 100%; object-fit: cover; border-radius: 13px; display: block;
+    }
+    .ai-att-chip button {
+      position: absolute; top: -7px; right: -7px; width: 22px; height: 22px; border-radius: 50%;
+      border: none; background: #ef4444; color: #fff; font-size: 0.72rem; font-weight: 800;
+      cursor: pointer; display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.25); padding: 0; line-height: 1;
+    }
+    .ai-msg-photos { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+    .ai-msg-photo {
+      max-width: 150px; max-height: 150px; border-radius: 12px; display: block;
+      border: 1px solid var(--border); object-fit: cover;
+    }
     .ai-input-row { align-items: flex-end; }
     .ai-input-row textarea {
-      flex: 1; resize: none; border-radius: 18px; padding: 10px 14px; max-height: 110px;
+      flex: 1 1 auto; width: 100%; min-width: 0; resize: none; border-radius: 18px; padding: 10px 14px; max-height: 110px;
       border: 1px solid var(--border); background: var(--bg); color: var(--text);
       font-family: inherit; font-size: 0.86rem; line-height: 1.4; min-height: 40px;
     }
@@ -4517,11 +4538,11 @@
       background: linear-gradient(135deg, #1d4ed8, #059669); transition: transform 0.15s;
     }
     #ai-send:active { transform: scale(0.88); }
-    #ai-send.busy { opacity: 0.55; pointer-events: none; }
+    #ai-send.busy { opacity: 0.8; }
 
     /* ======== выбор источника фото: галерея / камера ======== */
     .ai-photo-menu {
-      position: absolute; left: 10px; bottom: 70px; z-index: 12;
+      position: absolute; right: 10px; bottom: 84px; z-index: 12;
       background: var(--card); border: 1px solid var(--border); border-radius: 16px;
       box-shadow: var(--shadow-lg); padding: 6px; display: flex; flex-direction: column; gap: 4px;
       min-width: 190px; animation: bubbleIn37 0.25s cubic-bezier(0.22, 0.9, 0.34, 1);
@@ -4561,7 +4582,10 @@
         border-radius: 22px; padding: 11px 14px;
       }
       #ai-jump-end { right: 10px; bottom: 118px; }
-      .ai-photo-menu { left: 8px; bottom: 76px; }
+      .ai-photo-menu { right: 8px; bottom: 84px; }
+      .ai-attach-row { padding: 6px 8px 0; }
+      .ai-att-chip { width: 56px; height: 56px; }
+      .ai-msg-photo { max-width: 120px; max-height: 120px; }
     }
     /* 26. ДОПОЛНЕНИЕ: мелкие элементы ИИ-оболочки */
     .ai-meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 6px; }
@@ -5813,15 +5837,15 @@
     </div>
     <div class="ai-msgs" id="ai-msgs"></div>
     <button type="button" id="ai-jump-end" title="↓ К концу ответа" style="display:none;">↓</button>
+    <div class="ai-attach-row" id="ai-attach-row" style="display:none;"></div>
     <div class="ai-input-row">
+      <textarea id="ai-input" rows="1" placeholder="Спроси меня о чём угодно…" maxlength="4000"></textarea>
       <button type="button" class="ai-side-btn" id="ai-photo-btn" title="📷 Фото / Скриншот — распознаю текст">📷</button>
       <div class="ai-photo-menu" id="ai-photo-menu" style="display:none;">
         <button type="button" id="ai-photo-gallery"><span class="ai-pm-ico">🖼️</span> Из галереи</button>
         <button type="button" id="ai-photo-camera"><span class="ai-pm-ico">📸</span> Сделать фото</button>
       </div>
       <button type="button" class="ai-side-btn" id="ai-mic-btn" title="🎤 Голосовой ввод">🎤</button>
-      <textarea id="ai-input" rows="1" placeholder="Спроси меня о чём угодно…" maxlength="4000"></textarea>
-      <button type="button" class="ai-side-btn" id="ai-clear-input" title="✕ Очистить поле" style="display:none;">✕</button>
       <button id="ai-send" class="btn btn-primary" title="Отправить">➤</button>
     </div>
   </div>

@@ -875,6 +875,15 @@
           return String(t).replace(/^\[([^\]]+)\]\s*->\s*/, '$1. ');
         }).join('\n');
       } catch (eKb37) { kb = ''; }
+      let hist37 = '';
+      try {
+        const h37 = aiChat.filter(function (m) { return m && m.t && m.who !== 'sys'; }).slice(-8);
+        hist37 = h37.map(function (m37) {
+          return (m37.who === 'user' ? 'Ученик: ' : 'Наставник: ') + String(m37.t).slice(0, 600);
+        }).join('\n');
+      } catch (eH37) { hist37 = ''; }
+      const mem37 = '\n\nПАМЯТЬ: ты один и тот же наставник на протяжении всего разговора. Если в истории уже было приветствие — НЕ здоровайся заново и НЕ представайся повторно: продолжай разговор с того места, где он остановился, и учитывай всё, что ученик уже говорил. На «как дела?» отвечай как собеседник, который давно общается с этим человеком, а не как при первой встрече.'
+        + (hist37 ? '\n\nИСТОРИЯ ДИАЛОГА (от старых к новым; последнее сообщение ученика — текущий вопрос):\n' + hist37 : '');
       return 'Ты — дружелюбный, умный, отзывчивый и тактичный ИИ-Наставник портала МБОУ «Лицей №37» г. Нижнекамска. '
         + 'Твоя главная задача — помогать школьнику решать задачи, отвечать на вопросы и поддерживать живой, конструктивный диалог. '
         + 'Ты общаешься тепло и уважительно, с искренним желанием принести пользу, но честно и открыто: ты — искусственный интеллект, '
@@ -894,7 +903,7 @@
         + 'в чувствительных темах (здоровье, деньги) сохраняй нейтралитет и мягко советуй обратиться к специалисту. '
         + '\n\nПРАВИЛА ЛИЦЕЯ №37: отвечай ТОЛЬКО по-русски, без английских слов и фраз (кроме терминов и формул). '
         + 'Не выдавай готовые решения контрольных — объясняй ход решения пошагово. '
-        + 'Если вопрос про лицей, портал или Нижнекамск — опирайся на мини-базу знаний ниже.\n\nМини-база знаний Лицея №37:\n' + kb;
+        + 'Если вопрос про лицей, портал или Нижнекамск — опирайся на мини-базу знаний ниже.' + mem37 + '\n\nМини-база знаний Лицея №37:\n' + kb;
     }
     async function aiBridgeAnswer37(text) {
       if (!aiBridgeReady37()) return '';
@@ -1272,18 +1281,18 @@
         'Понимаю, что мог чем-то не угодить 🙂 Давай по-доброму: напиши свой вопрос про лицей, предметы или программирование — и я сделаю всё, чтобы ответ был толковым.',
         'Без проблем, все иногда раздражаются 🙂 Я не в обиде. Лучше давай займёмся делом: задай любой вопрос по учёбе или Лицей №37 — и разберёмся вместе.'
       ] },
-      { match: ['привет', 'здравствуй', 'здравствуйте', 'приветствую', 'хай', 'ку', 'доброе утро', 'добрый день', 'добрый вечер', 'hello', 'hi'], say: [
+      { match: ['привет', 'здравствуй', 'здравствуйте', 'приветствую', 'хай', 'ку', 'доброе утро', 'добрый день', 'добрый вечер', 'hello', 'hi'], greet: true, say: [
         'Привет, {name}! 👋 Рад тебя видеть — я ИИ-Наставник Лицея №37. Спрашивай про учёбу, лицей, предметы или код — во всём помогу!',
         'Здравствуй, {name}! 😊 Я на связи и готов помочь: школьные темы, лицейские вопросы, программирование — выбирай любое направление.',
         'Приветствую, {name}! 🤗 Отлично, что заглянул — задавай любой вопрос, и мы разберём его по порядку.',
         'Привет, {name}! 👋 Я в отличном рабочем настроении — база знаний загружена и готова к работе. А как проходит твой день? И с чем нужна помощь: учёба, Лицей №37 или код?'
       ] },
-      { match: ['а у тебя', 'а твои', 'а ты как', 'а как у тебя'], say: [
+      { match: ['а у тебя', 'а твои', 'а ты как', 'а как у тебя'], greet: true, say: [
         'У меня всё отлично — база знаний загружена, энциклопедия на связи, и я полон энергии! ⚡ Моё любимое занятие — помогать тебе разбираться в учёбе. Чем займёмся?',
         'Спасибо, что спросил! 😊 Я всегда в хорошем настроении, когда могу помочь с уроками или рассказать что-то новое. Давай выберем тему!',
         'Всё прекрасно — готов к вопросам! 🤗 Кстати, если что-то по учёбе никак не даётся, давай начнём именно с этого.'
       ] },
-      { match: ['как дела', 'как ты', 'как жизнь', 'как настроение', 'как успехи', 'как оно', 'как поживаешь'], say: [
+      { match: ['как дела', 'как ты', 'как жизнь', 'как настроение', 'как успехи', 'как оно', 'как поживаешь'], greet: true, say: [
         'У меня всё отлично, {name} — как раз ждал твоих вопросов! 😊 А у тебя как? Если что-то не получается по учёбе — рассказывай, разберём вместе.',
         'Всё в порядке — база знаний загружена, Википедия на связи, и я полон сил! ⚡ Чем займёмся: лицей, предметы или код?',
         'Настроение отличное, готов помогать! 🤗 А как твои дела? Если есть нерешённая задача по школе или учёбе — я тут как раз для этого.'
@@ -1526,6 +1535,13 @@
       if (!rule) rule = aiRuleFuzzy37(low37);
       if (!rule || !rule.say.length) return '';
       if (!force && !aiPureSmallTalk37(low37, rule)) return '';
+      /* память: если диалог уже идёт — локальные приветствия молчат,
+         вопрос уходит в облако с историей и отвечает по контексту, без повторного «привет» */
+      if (!force && rule.greet) {
+        let userCnt37 = 0;
+        for (let i37 = 0; i37 < aiChat.length; i37++) { if (aiChat[i37].who === 'user') userCnt37++; }
+        if (userCnt37 > 1) return '';
+      }
       return aiRuleFill37(aiPick(rule.say));
     }
 
@@ -2108,6 +2124,7 @@
           html += '<div class="ai-msg sys">' + aiMdRender37(m.t) + '</div>';
         } else if (m.who === 'user') {
           html += '<div class="ai-msg user">' + esc(m.t) +
+            ((m.photos && m.photos.length) ? '<div class="ai-msg-photos">' + m.photos.map(function (p37) { return '<img class="ai-msg-photo" src="' + p37 + '" alt="фото">'; }).join('') + '</div>' : '') +
             (i === lastUserIdx ? '<button class="ai-retry-btn" data-ai-retry="' + esc(m.t) + '">↻ Повторить</button>' : '') +
             '</div>';
         } else {
@@ -2223,7 +2240,11 @@
         const el = document.getElementById('ai-head-status');
         if (el) el.textContent = text;
         const sb = document.getElementById('ai-send');
-        if (sb) sb.classList.toggle('busy', !!busy);
+        if (sb) {
+          sb.classList.toggle('busy', !!busy);
+          sb.innerHTML = busy ? '⏹' : '➤';
+          sb.title = busy ? 'Остановить генерацию' : 'Отправить';
+        }
       } catch (eSh37) {}
     }
     function completionFeedback37() {
@@ -2239,13 +2260,7 @@
         inp.style.height = Math.min(110, inp.scrollHeight) + 'px';
       } catch (eAg37) {}
     }
-    function updateAiClearBtn37() {
-      try {
-        const inp = document.getElementById('ai-input');
-        const btn = document.getElementById('ai-clear-input');
-        if (btn) btn.style.display = (inp && inp.value.length > 0) ? 'flex' : 'none';
-      } catch (eUc37) {}
-    }
+    function updateAiClearBtn37() { /* кнопка очистки поля убрана по запросу */ }
     function persistAiState37() {
       try {
         const inp = document.getElementById('ai-input');
@@ -2280,9 +2295,13 @@
     async function aiSendPolish37() {
       const inp = document.getElementById('ai-input');
       if (!inp) return;
-      const text = inp.value.trim();
-      if (!text || aiBusy) return;
+      const rawText37 = inp.value.trim();
+      const photos37 = aiPendingPhotos37.slice();
+      if ((!rawText37 && !photos37.length) || aiBusy) return;
+      const text = rawText37 || '📷 Фото отправлено';
       inp.value = '';
+      aiPendingPhotos37 = [];
+      aiAttachRender37();
       autoGrowAiInput37();
       updateAiClearBtn37();
       try {
@@ -2293,7 +2312,7 @@
       aiUserScrolled37 = false;
       aiGreeted = true;
       aiThoughtQuery37 = text;
-      aiChat.push({ who: 'user', t: text, ts: Date.now() });
+      aiChat.push({ who: 'user', t: text, ts: Date.now(), photos: photos37 });
       aiEnforceMemory37();
       try { aiRememberUser(text); } catch (eRm37) {}
       aiBusy = true;
@@ -2303,7 +2322,26 @@
         try { renderAiMsgs(); } catch (eRn37) {}
         try { startThoughts37(); } catch (eTh37) {}
         let answer;
-        try { answer = await aiAnswer(aiQText37(text)); }
+        try {
+          let qText37 = rawText37;
+          if (photos37.length) {
+            try {
+              const ocrParts37 = [];
+              for (let i37 = 0; i37 < Math.min(3, photos37.length); i37++) {
+                const okT37 = await aiEnsureTesseract37();
+                if (!okT37) break;
+                const resT37 = await window.Tesseract.recognize(photos37[i37], 'rus+eng');
+                const txT37 = String(resT37 && resT37.data && resT37.data.text || '').replace(/\s+/g, ' ').trim();
+                if (txT37) ocrParts37.push('Фото ' + (i37 + 1) + ': ' + (txT37.length > 2500 ? txT37.slice(0, 2500) + '…' : txT37));
+              }
+              qText37 = (rawText37 ? rawText37 + '\n\n' : '') +
+                '[Пользователь прикрепил ' + photos37.length + ' фото.' +
+                (ocrParts37.length ? ' Распознанный текст с фото:\n' + ocrParts37.join('\n') : ' Текст распознать не удалось.') +
+                ' Объясни, что здесь, и помоги как наставник.]';
+            } catch (eO37) { qText37 = rawText37; }
+          }
+          answer = await aiAnswer(qText37 || text);
+        }
         catch (eAn37) { answer = aiStopGen37 ? '⏹ Остановлено. Спроси ещё — я на связи!' : 'Ой, что-то пошло не так 🙈 Попробуй спросить ещё раз — я на связи!'; }
         if (!answer) answer = aiPick(AI_DUNNO);
         try { finishThoughts37(); } catch (eFt37) {}
@@ -3061,29 +3099,64 @@
         } catch (e37) { resolve(false); }
       });
     }
+    let aiPendingPhotos37 = [];
+    function aiAttachRender37() {
+      try {
+        const row = document.getElementById('ai-attach-row');
+        if (!row) return;
+        if (!aiPendingPhotos37.length) { row.style.display = 'none'; row.innerHTML = ''; return; }
+        row.style.display = 'flex';
+        row.innerHTML = aiPendingPhotos37.map(function (p37, i37) {
+          return '<div class="ai-att-chip"><img src="' + p37 + '" alt="фото">' +
+            '<button type="button" data-ai-att-del="' + i37 + '" title="Убрать фото">✕</button></div>';
+        }).join('');
+        const dels37 = row.querySelectorAll('[data-ai-att-del]');
+        for (let i37 = 0; i37 < dels37.length; i37++) {
+          dels37[i37].addEventListener('click', function (e37) {
+            try {
+              e37.stopPropagation();
+              aiPendingPhotos37.splice(Number(this.getAttribute('data-ai-att-del')) || 0, 1);
+              aiAttachRender37();
+            } catch (eD37) {}
+          });
+        }
+      } catch (e37) {}
+    }
+    function aiDownscaleImage37(dataUrl, cb) {
+      try {
+        const im37 = new Image();
+        im37.onload = function () {
+          try {
+            const max37 = 1024;
+            let w37 = im37.width || max37, h37 = im37.height || max37;
+            const k37 = Math.min(1, max37 / Math.max(w37, h37));
+            const cv37 = document.createElement('canvas');
+            cv37.width = Math.max(1, Math.round(w37 * k37));
+            cv37.height = Math.max(1, Math.round(h37 * k37));
+            cv37.getContext('2d').drawImage(im37, 0, 0, cv37.width, cv37.height);
+            cb(cv37.toDataURL('image/jpeg', 0.82));
+          } catch (eC37) { cb(dataUrl); }
+        };
+        im37.onerror = function () { cb(dataUrl); };
+        im37.src = dataUrl;
+      } catch (eDs37) { cb(dataUrl); }
+    }
     function aiHandleImage37(file) {
       try {
         if (!file) return;
         if (String(file.type || '').indexOf('image/') !== 0) { if (typeof toast === 'function') toast('📷 Это не изображение — пришли, пожалуйста, фото или скриншот.', 'info'); return; }
         if (file.size > 8 * 1024 * 1024) { if (typeof toast === 'function') toast('📷 Файл больше 8 МБ — попробуй скриншот поменьше.', 'info'); return; }
-        aiToggle(true);
-        aiSysMsg37('📷 Изображение получено (' + Math.max(1, Math.round(file.size / 1024)) + ' КБ). Запускаю распознавание текста — это займёт несколько секунд…');
-        aiEnsureTesseract37().then(function (ok37) {
-          if (!ok37) { aiSysMsg37('Не удалось загрузить модуль распознавания текста (нет доступа к CDN). Попробуй переписать текст с картинки руками — я помогу с задачей! 📷'); return; }
-          const reader37 = new FileReader();
-          reader37.onload = function () {
-            window.Tesseract.recognize(reader37.result, 'rus+eng').then(function (res37) {
-              const text37 = String(res37 && res37.data && res37.data.text || '').replace(/\s+/g, ' ').trim();
-              if (!text37) { aiSysMsg37('Не смог распознать текст на картинке — попробуй более чёткий и крупный скриншот. 📷'); return; }
-              const short37 = text37.length > 2500 ? text37.slice(0, 2500) + '…' : text37;
-              aiHiddenCtx37 = 'Распознанный текст с фото пользователя (OCR):\n' + short37 + '\n\nОбъясни, что здесь написано, и помоги с этим как наставник.';
-              const inp37 = document.getElementById('ai-input');
-              if (inp37) { inp37.value = AI_PHOTO_MARKER37; aiSend(); }
-            }).catch(function () { aiSysMsg37('Распознавание не удалось — попробуй другой скриншот. 📷'); });
-          };
-          reader37.onerror = function () { aiSysMsg37('Не смог прочитать файл изображения. 📷'); };
-          reader37.readAsDataURL(file);
-        }).catch(function () {});
+        if (aiPendingPhotos37.length >= 4) { if (typeof toast === 'function') toast('📷 Не больше 4 фото за раз — лишние убери крестиком.', 'info'); return; }
+        const reader37 = new FileReader();
+        reader37.onload = function () {
+          aiDownscaleImage37(String(reader37.result), function (small37) {
+            aiPendingPhotos37.push(small37);
+            aiAttachRender37();
+            try { if (typeof toast === 'function') toast('📷 Фото прикреплено над строкой ввода — уйдёт вместе с сообщением.', 'success'); } catch (e37) {}
+          });
+        };
+        reader37.onerror = function () { aiSysMsg37('Не смог прочитать файл изображения. 📷'); };
+        reader37.readAsDataURL(file);
       } catch (eIm37) {}
     }
     function aiPhotoMenuToggle37(show) {
