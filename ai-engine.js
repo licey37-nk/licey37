@@ -2010,11 +2010,7 @@
           + '.ai-file-ico { font-size: 1.3rem; flex-shrink: 0; }'
           + '.ai-file-name { flex: 1; min-width: 0; font-weight: 700; font-size: 0.8rem; display: flex; flex-direction: column; gap: 1px; }'
           + '.ai-file-name small { font-weight: 600; opacity: .6; font-size: 0.66rem; }'
-          + '.ai-msg .ai-body > br:first-child { display: none; }'
-          + '.ai-wchips { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; padding: 6px 14px 20px; }'
-          + '.ai-wchip { border: 1px solid var(--border); background: var(--card); color: var(--text); font-weight: 700; font-size: 0.74rem; padding: 8px 13px; border-radius: 999px; cursor: pointer; transition: border-color .15s, transform .15s, box-shadow .15s; }'
-          + '.ai-wchip:hover { border-color: #10b981; transform: translateY(-2px); box-shadow: 0 6px 14px rgba(16,185,129,.15); }'
-          + '.ai-wchip:active { transform: scale(.96); }';
+          + '.ai-msg .ai-body > br:first-child { display: none; }';
         document.head.appendChild(st);
       } catch (eCss37) {}
     })();
@@ -2118,15 +2114,7 @@
       if (!wrap || aiRenderLock37) return;
       if (!aiChat.length) {
         const u = getCurrentUser();
-        wrap.innerHTML = '<div class="ai-welcome"><div class="aw-logo">🤖</div><h3>ИИ-Наставник 37</h3><p>Привет' + (u ? ', ' + esc(u.name) : '') + '! Я помогу с учёбой, расскажу о Лицее №37, найду информацию в интернете и сгенерирую викторину. Напиши вопрос или выбери подсказку ниже 👇</p></div>'
-          + '<div class="ai-wchips">'
-          + '<button class="ai-wchip" data-ai-retry="🧮 Помоги разобраться с домашним заданием по математике">🧮 Помоги с домашкой</button>'
-          + '<button class="ai-wchip" data-ai-retry="📖 Объясни теорему Пифагора простыми словами с примером">📖 Объясни тему просто</button>'
-          + '<button class="ai-wchip" data-ai-retry="📅 Составь план подготовки к контрольной на неделю вперёд, таблицей">📅 План к контрольной</button>'
-          + '<button class="ai-wchip" data-ai-retry="🎲 Сгенерируй викторину из 5 вопросов по истории России">🎲 Викторина по истории</button>'
-          + '<button class="ai-wchip" data-ai-retry="💻 Покажи простой пример кода на Python с объяснением">💻 Пример кода</button>'
-          + '<button class="ai-wchip" data-ai-retry="🏫 Где читать новости и объявления Лицея №37?">🏫 Новости лицея</button>'
-          + '</div>';
+        wrap.innerHTML = '<div class="ai-welcome"><div class="aw-logo">🤖</div><h3>ИИ-Наставник 37</h3><p>Привет' + (u ? ', ' + esc(u.name) : '') + '! Я помогу с учёбой, расскажу о Лицее №37, найду информацию в интернете и сгенерирую викторину. Напиши вопрос — отвечу 👋</p></div>';
         return;
       }
       let lastUserIdx = -1, lastBotIdx = -1;
