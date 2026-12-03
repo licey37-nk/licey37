@@ -902,6 +902,45 @@
       } catch (e37) {}
       return aiCtxTokens37();
     }
+    /* ====== ЧАСОВЫЕ ЛИМИТЫ НАСТАВНИКА (время МСК):
+       Пн–Пт: 6:00–22:00 — 10 вопросов/час, ночью — безлимит;
+       Сб: 7:00–17:00 — 5 вопросов/час, остальное — безлимит;
+       Вс: безлимит. Админы и учителя не ограничены. ====== */
+    function aiRateMaxMsk37() {
+      try {
+        const msk37 = new Date(Date.now() + (180 + (new Date().getTimezoneOffset())) * 60000);
+        const d37 = msk37.getDay(), h37 = msk37.getHours();
+        if (d37 === 0) return 0;
+        if (d37 === 6) return (h37 >= 7 && h37 < 17) ? 5 : 0;
+        return (h37 >= 6 && h37 < 22) ? 10 : 0;
+      } catch (e37) { return 0; }
+    }
+    function aiRateCheck37() {
+      try {
+        const max37 = aiRateMaxMsk37();
+        if (!max37) return { ok: true };
+        try {
+          const u37 = (typeof getCurrentUser === 'function') ? getCurrentUser() : null;
+          if (u37 && (u37.role === 'admin' || u37.role === 'teacher')) return { ok: true };
+        } catch (eU37) {}
+        const login37 = String((function () { try { const u37 = getCurrentUser() || {}; return u37.login || u37.id || 'guest'; } catch (e37) { return 'guest'; } })()).toLowerCase();
+        const key37 = 'l37_ai_rate_' + login37;
+        const hourKey37 = Math.floor(Date.now() / 3600000);
+        let st37 = null;
+        try { st37 = JSON.parse(localStorage.getItem(key37) || 'null'); } catch (eP37) { st37 = null; }
+        if (!st37 || st37.h !== hourKey37) st37 = { h: hourKey37, n: 0 };
+        if (st37.n >= max37) {
+          const nextMs37 = (hourKey37 + 1) * 3600000;
+          const mins37 = Math.max(1, Math.ceil((nextMs37 - Date.now()) / 60000));
+          const mskNext37 = new Date(nextMs37 + (180 + (new Date().getTimezoneOffset())) * 60000);
+          const hh37 = String(mskNext37.getHours()).padStart(2, '0') + ':' + String(mskNext37.getMinutes()).padStart(2, '0');
+          return { ok: false, msg: '⏳ Часовой лимит наставника: **' + st37.n + ' из ' + max37 + '** вопросов за этот час использовано.\n\nСледующий вопрос можно задать через **' + mins37 + ' мин** (в ' + hh37 + ' по МСК).\n\n🌙 Ночью и в воскресенье — без ограничений. А пока можешь повторить конспект — это всегда полезно 😉' };
+        }
+        st37.n++;
+        try { localStorage.setItem(key37, JSON.stringify(st37)); } catch (eS37) {}
+        return { ok: true };
+      } catch (e37) { return { ok: true }; }
+    }
     function aiHistBudget37(cap37) {
       try {
         const chars37 = aiMyCtx37() * 2.5;
@@ -1262,6 +1301,8 @@
       }
       /* порядок экономии: сначала бесплатные каналы без ключей (Mistral-мост → LLM7 → Kilo → Pollinations → OVH),
          и только если на всех кончились лимиты — ГигаЧат через мост (последним). */
+      const rate37 = aiRateCheck37();
+      if (rate37 && rate37.ok === false) { aiLastAnswer37 = rate37.msg; aiLastFacts37 = []; return rate37.msg; }
       const cloud37 = await aiCloudAnswer37(text);
       if (cloud37) { aiLastAnswer37 = cloud37; aiLastFacts37 = []; aiShownFacts37 = 0; return cloud37; }
       const bridge37 = await aiBridgeAnswer37(text);
