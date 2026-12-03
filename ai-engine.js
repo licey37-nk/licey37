@@ -3316,6 +3316,8 @@
           '#ai-limit-desired,#ai-limit-reason{width:100%;border:1px solid #cbd5e1;border-radius:10px;padding:9px 11px;font:inherit;box-sizing:border-box}' +
           '.ai-limit-send{background:#1d4ed8;color:#fff;border:none;border-radius:12px;padding:11px 14px;font-weight:700;cursor:pointer}' +
           '.ai-limit-send:hover{background:#1e40af}' +
+          '.ai-limit-req{margin-top:8px;background:transparent;color:inherit;border:1px dashed #94a3b8;border-radius:12px;padding:10px 14px;font-weight:600;cursor:pointer;font-size:.9rem}' +
+          '.ai-limit-req:hover{border-color:#1d4ed8}' +
           '.ai-msg.sys{margin:6px auto 0;max-width:92%;background:#ecfdf5;border:1px solid #a7f3d0;color:#065f46;border-radius:14px;padding:10px 14px;font-size:.9rem;white-space:pre-wrap}' +
           '.ai-acts{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}' +
           '.ai-act-btn{background:#f1f5f9;border:1px solid #e2e8f0;border-radius:999px;padding:4px 10px;font-size:.8rem;cursor:pointer;color:#0f172a}' +
@@ -3475,7 +3477,9 @@
           '<input type="range" id="ai-limit-range" min="' + Math.min(cur37, MAX37) + '" max="' + MAX37 + '" step="1000" value="' + Math.min(cur37 + 3000, MAX37) + '" style="width:100%;">' +
           '<input type="number" id="ai-limit-desired" min="1000" max="' + MAX37 + '" step="1000" placeholder="Желаемый контекст, токенов">' +
           '<div id="ai-limit-cost" class="ai-panel-hint" style="margin:6px 0;"></div>' +
-          '<button id="ai-limit-send" class="ai-limit-send">🚀 Купить контекст</button>' +
+          '<button id="ai-limit-send" class="ai-limit-send">🚀 Купить за ⚡ — сразу</button>' +
+          '<textarea id="ai-limit-reason" rows="2" maxlength="500" placeholder="Либо бесплатно: расскажи, для чего нужно больше контекста, и отправь заявку админу (ждать одобрения)"></textarea>' +
+          '<button id="ai-limit-req" class="ai-limit-req">📩 Отправить заявку админу — бесплатно, но ждать</button>' +
           '</div>';
         win37.appendChild(panel37);
         const rng37 = document.getElementById('ai-limit-range');
@@ -3543,6 +3547,39 @@
         try { if (typeof launchConfetti === 'function') launchConfetti(); } catch (eC37) {}
         return;
       } catch (eLr37) {}
+    }
+    function aiLimitReqAdmin37() {
+      try {
+        const rng37 = document.getElementById('ai-limit-range');
+        const desEl37 = document.getElementById('ai-limit-desired');
+        const reaEl37 = document.getElementById('ai-limit-reason');
+        let desired37 = Math.floor(Number(desEl37 && desEl37.value) || 0);
+        if (!desired37 && rng37) desired37 = Math.floor(Number(rng37.value) || 0);
+        const reason37 = String(reaEl37 && reaEl37.value || '').trim();
+        if (!desired37 || desired37 <= aiMyCtx37()) {
+          if (typeof toast === 'function') toast('🚀 Укажи число больше текущего контекста.', 'info');
+          return;
+        }
+        if (reason37.length < 5) {
+          if (typeof toast === 'function') toast('✍️ Расскажи, для чего нужно увеличение — так админ быстрее одобрит заявку.', 'info');
+          return;
+        }
+        const u37 = getCurrentUser() || {};
+        const req37 = { id: 'lr' + Date.now(), login: u37.login || 'guest', name: u37.name || 'Ученик', grade: u37.grade || '', letter: u37.letter || '', cur: aiMyCtx37(), desired: Math.min(desired37, 120000), reason: reason37, ts: Date.now(), status: 'pending' };
+        const done37 = function (list37) {
+          try {
+            const arr37 = Array.isArray(list37) ? list37 : [];
+            arr37.push(req37);
+            if (typeof dbSave === 'function') dbSave('ai_limit_requests37', arr37);
+            else localStorage.setItem('lp37_ai_limit_requests37', JSON.stringify(arr37));
+          } catch (eS37) {}
+          closeAiPanels37();
+          aiSysMsg37('📨 Заявка отправлена админу!\nТекущий контекст: ' + req37.cur.toLocaleString('ru-RU') + ' → желаемый: ' + req37.desired.toLocaleString('ru-RU') + ' токенов.\nКак только админ рассмотрит заявку, уведомление появится прямо здесь. А если не хочешь ждать — контекст можно купить за Кванты в этом же меню. 🙌');
+        };
+        if (typeof pullKey === 'function') {
+          pullKey('ai_limit_requests37').then(done37).catch(function () { done37([]); });
+        } else done37([]);
+      } catch (eLa37) {}
     }
     function aiLimitWatch37() {
       try {
@@ -4239,6 +4276,7 @@ function aiSpeakPlain37(ts) {
               return;
             }
             if (e.target.closest('#ai-limit-send')) { e.stopPropagation(); aiLimitReqSend37(); return; }
+            if (e.target.closest('#ai-limit-req')) { e.stopPropagation(); aiLimitReqAdmin37(); return; }
             const sf37 = e.target.closest('[data-ai-seqfile]');
             if (sf37) {
               e.stopPropagation();
