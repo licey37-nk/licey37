@@ -1,0 +1,46 @@
+name: L37 Push на устройства
+
+# Рассылка Web Push уведомлений лицея №37 на подписанные устройства.
+# По расписанию: пн-сб в 07:50 МСК — напоминание о первом уроке.
+# Вручную: Actions → «L37 Push на устройства» → Run workflow
+# (можно вписать свой заголовок и текст — придёт всем подписанным).
+
+on:
+  schedule:
+    - cron: '50 4 * * 1-6'
+  workflow_dispatch:
+    inputs:
+      title:
+        description: 'Заголовок уведомления'
+        default: '📢 Лицей №37'
+      body:
+        description: 'Текст уведомления'
+        default: ''
+      open:
+        description: 'Необязательно: цель открытия при клике'
+        default: ''
+
+permissions:
+  contents: write
+
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Установка зависимостей
+        run: npm install --no-audit --no-fund
+      - name: Отправка пушей
+        run: node scripts/push-send.mjs
+        env:
+          VAPID_PUBLIC_KEY: ${{ secrets.VAPID_PUBLIC_KEY }}
+          VAPID_PRIVATE_KEY: ${{ secrets.VAPID_PRIVATE_KEY }}
+          PUSH_TITLE: ${{ github.event.inputs.title || '🔔 Через 10 минут первый урок' }}
+          PUSH_BODY: ${{ github.event.inputs.body || 'Первый урок в 08:00 МСК. Пора собираться! 🎒' }}
+          PUSH_OPEN: ${{ github.event.inputs.open || '' }}
+          SITE_URL: 'https://licey37-nk.github.io/licey37/'

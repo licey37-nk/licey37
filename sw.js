@@ -32,3 +32,21 @@ self.addEventListener('notificationclick', function (event) {
 });
 
 self.addEventListener('notificationclose', function () {});
+
+/* L37 DEVICE WEB PUSH v2 — приём push-сообщений от GitHub Actions
+   (Web Push API). Пришло даже когда сайт закрыт → показываем системное
+   уведомление в шторку. Клик обрабатывает существующий notificationclick. */
+self.addEventListener('push', function (event) {
+  try {
+    var data = {};
+    try { data = event.data ? event.data.json() : {}; } catch (eJ37) { try { data = { body: (event.data && event.data.text()) || '' }; } catch (eT37) {} }
+    var title = String(data.title || 'Лицей №37');
+    var opts = {
+      body: String(data.body || ''),
+      tag: String(data.tag || 'l37push'),
+      data: { open: data.open || '', url: data.url || self.registration.scope },
+      vibrate: [100, 50, 100]
+    };
+    event.waitUntil(self.registration.showNotification(title, opts));
+  } catch (eP37) {}
+});

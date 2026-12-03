@@ -1,0 +1,8 @@
+{
+  "name": "licey37-push",
+  "private": true,
+  "description": "Рассылка Web Push уведомлений лицея №37 (GitHub Actions).",
+  "dependencies": {
+    "web-push": "^3.6.7"
+  }
+}

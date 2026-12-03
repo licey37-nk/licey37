@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="description" content="Портал МБОУ «Лицей №37» г. Нижнекамска: класс, лицей-маркет, соцсеть, игры Первых и профиль ученика.">
   <title>МБОУ «Лицей №37» г. Нижнекамск</title>
+  <link rel="manifest" href="manifest.json">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
@@ -19975,7 +19976,9 @@ try {
         html += l37NsBtn37('posts', '📝 Новые посты и комментарии', 'Активность в Соцсети');
         html += l37NsBtn37('channels', '📣 Каналы, на которые я подписан', 'Новые записи в моих каналах');
         html += l37NsBtn37('sound', '🔊 Звук уведомлений', 'Звук при новых сообщениях');
+        html += '<div class="ns-row37"><div class="ns-info37"><div class="ns-label37">📲 Пуши на устройство</div><div class="ns-hint37">Приходят даже когда сайт закрыт: звонки и объявления от администрации. На iPhone сначала добавь сайт на главный экран (Поделиться → «На экран Домой») и открой его оттуда.</div></div><span id="push-dev-state37"></span></div>';
         card.innerHTML = html;
+        try { l37PushStateRender37(); } catch (ePst37) {}
       } catch (eRns37) {}
     }
 
@@ -20038,6 +20041,152 @@ try {
       }
     } catch (eHash37) {}
     try { if (typeof window !== 'undefined') { window.l37RouteOpen37 = l37RouteOpen37; window.l37ShowNotif37 = l37ShowNotif37; window.getNotifSettings37 = getNotifSettings37; window.setNotifSetting37 = setNotifSetting37; window.renderNotifSettings37 = renderNotifSettings37; window.l37NotifyKeyChanged37 = l37NotifyKeyChanged37; window.l37NotifAllowed37 = l37NotifAllowed37; } } catch (eExp37) {}
+
+    /* ============================================================
+       🔔 L37 DEVICE WEB PUSH v1 — пуши прям на устройство (Web Push API).
+       Браузер подписывается (VAPID-ключ ниже), подписка сохраняется в общее
+       хранилище (адрес в push-config.json). Рассылку делает GitHub Actions
+       (workflow push-notifications.yml): расписание звонков + объявления.
+       Работает даже когда сайт полностью закрыт. Ни один существующий
+       движок не изменён и не удалён.
+       ============================================================ */
+    const L37_VAPID_PUB37 = 'BO1Ei4EObcw0bbxTk9_FT6uF-Nuzgj08wXGAA_n30ig0XCkxRaKQjHUg7gh6ZNoB97WpreX6hmfOp0kFa3BibaM';
+    const L37_PUSH_CFG37 = 'push-config.json';
+
+    function l37UrlB64ToU8_37(base64String) {
+      try {
+        const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
+        const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
+        const rawData = window.atob(base64);
+        const outputArray = new Uint8Array(rawData.length);
+        for (let i = 0; i < rawData.length; ++i) outputArray[i] = rawData.charCodeAt(i);
+        return outputArray;
+      } catch (eB6437) { return null; }
+    }
+
+    function l37IsIos37() {
+      try { return /iphone|ipad|ipod/i.test(navigator.userAgent || ''); } catch (e) { return false; }
+    }
+
+    function l37PushSupported37() {
+      try { return ('serviceWorker' in navigator) && ('PushManager' in window); } catch (e) { return false; }
+    }
+
+    function l37PushSubscription37() {
+      try {
+        if (!l37PushSupported37()) return Promise.resolve(null);
+        return l37RegisterSW37().then(function (reg) {
+          if (!reg || !reg.pushManager) return null;
+          return reg.pushManager.getSubscription().catch(function () { return null; });
+        });
+      } catch (eSub37) { return Promise.resolve(null); }
+    }
+
+    function l37PushStoreUrl37() {
+      return fetch(L37_PUSH_CFG37, { cache: 'no-store' }).then(function (r) {
+        if (!r.ok) throw new Error('no-config');
+        return r.json();
+      }).then(function (cfg) {
+        if (!cfg || !cfg.store) throw new Error('no-config');
+        return cfg.store;
+      });
+    }
+
+    function l37SavePushSub37(sub) {
+      return l37PushStoreUrl37().then(function (store) {
+        return fetch(store, { cache: 'no-store' }).then(function (r) { return r.json(); }).catch(function () { return { subs: [] }; }).then(function (data) {
+          let subs = Array.isArray(data && data.subs) ? data.subs : [];
+          const rec = { endpoint: sub.endpoint, keys: (sub.toJSON && sub.toJSON().keys) || {}, ts: Date.now() };
+          const i = subs.findIndex(function (s) { return s && s.endpoint === rec.endpoint; });
+          if (i === -1) subs.push(rec); else subs[i] = rec;
+          while (subs.length > 5000) subs.shift();
+          return fetch(store, { method: 'PUT', headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' }, body: JSON.stringify({ subs: subs }) }).then(function (r) {
+            if (!r.ok) throw new Error('store-save-' + r.status);
+            return true;
+          });
+        });
+      });
+    }
+
+    function l37DeletePushSub37(sub) {
+      return l37PushStoreUrl37().then(function (store) {
+        return fetch(store, { cache: 'no-store' }).then(function (r) { return r.json(); }).catch(function () { return { subs: [] }; }).then(function (data) {
+          const subs = (Array.isArray(data && data.subs) ? data.subs : []).filter(function (s) { return s && s.endpoint !== sub.endpoint; });
+          return fetch(store, { method: 'PUT', headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' }, body: JSON.stringify({ subs: subs }) }).catch(function () {});
+        });
+      }).catch(function () {});
+    }
+
+    function l37EnableDevicePush37() {
+      try {
+        if (!l37PushSupported37()) {
+          if (l37IsIos37()) toast('На iPhone добавь сайт на главный экран (Поделиться → «На экран Домой»), открой его оттуда и нажми кнопку ещё раз 📲', 'info');
+          else toast('Этот браузер не умеет пуши на устройство 😢 Попробуй Chrome.', 'error');
+          return;
+        }
+        toast('Подключаю пуши на устройство…', 'info');
+        l37RequestNotif37().then(function (ok) {
+          if (!ok) { try { renderNotifSettings37(); } catch (e) {} return; }
+          l37RegisterSW37().then(function (reg) {
+            if (!reg || !reg.pushManager) { try { toast('Пуши недоступны в этом браузере 😢', 'error'); } catch (e) {} return; }
+            reg.pushManager.getSubscription().then(function (ex) {
+              if (ex) return ex;
+              const key37 = l37UrlB64ToU8_37(L37_VAPID_PUB37);
+              if (!key37) throw new Error('bad-key');
+              return reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key37 });
+            }).then(function (sub) {
+              if (!sub) throw new Error('no-sub');
+              return l37SavePushSub37(sub);
+            }).then(function () {
+              try { toast('✅ Пуши на устройство включены! Придут, даже если сайт закрыт.', 'success'); } catch (e) {}
+              try { renderNotifSettings37(); } catch (e2) {}
+            }).catch(function (err) {
+              const msg37 = String((err && err.message) || '');
+              try { toast(msg37.indexOf('no-config') !== -1 ? '⏳ Пуши ещё настраиваются на сервере — попробуй через пару минут.' : 'Не получилось подключить пуши 😔', 'error'); } catch (e) {}
+              try { renderNotifSettings37(); } catch (e2) {}
+            });
+          });
+        });
+      } catch (eEn37) {}
+    }
+
+    function l37DisableDevicePush37() {
+      try {
+        l37PushSubscription37().then(function (sub) {
+          if (sub) { try { l37DeletePushSub37(sub); } catch (e) {} }
+          if (sub) { try { sub.unsubscribe(); } catch (e2) {} }
+          try { toast('📲 Пуши на устройство отключены.', 'info'); } catch (e3) {}
+          try { renderNotifSettings37(); } catch (e4) {}
+        });
+      } catch (eDis37) {}
+    }
+
+    function l37PushStateRender37() {
+      try {
+        const el = document.getElementById('push-dev-state37');
+        if (!el) return;
+        if (!l37PushSupported37()) { el.innerHTML = '<span class="ns-hint37">не поддерживается</span>'; return; }
+        l37PushSubscription37().then(function (sub) {
+          const el2 = document.getElementById('push-dev-state37');
+          if (!el2) return;
+          el2.innerHTML = sub
+            ? '<button type="button" class="btn btn-ghost btn-sm" id="push-off-btn37">✅ Вкл · отключить</button>'
+            : '<button type="button" class="btn btn-primary btn-sm" id="push-on-btn37">Подключить</button>';
+        }).catch(function () {});
+      } catch (eSt37) {}
+    }
+
+    try {
+      const nscPush37 = document.getElementById('notif-settings-card37');
+      if (nscPush37) {
+        nscPush37.addEventListener('click', function (e) {
+          const on37 = e.target.closest ? e.target.closest('#push-on-btn37') : null;
+          if (on37) { l37EnableDevicePush37(); return; }
+          const off37 = e.target.closest ? e.target.closest('#push-off-btn37') : null;
+          if (off37) { l37DisableDevicePush37(); }
+        });
+      }
+    } catch (ePushLsn37) {}
 
     /* ============================================================
        L37 PRIVACY & SAFETY ECOSYSTEM v1 - Request 20
