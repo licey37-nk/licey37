@@ -2322,7 +2322,6 @@
           html += '<div class="ai-msg user">' + esc(m.t) +
             ((m.photos && m.photos.length) ? '<div class="ai-msg-photos">' + m.photos.map(function (p37) { return '<img class="ai-msg-photo" src="' + p37 + '" alt="фото">'; }).join('') + '</div>' : '') +
             ((m.audio) ? '<div class="ai-msg-audio"><audio controls preload="metadata" src="' + m.audio + '"></audio></div>' : '') +
-            (i === lastUserIdx ? '<button class="ai-retry-btn" data-ai-retry="' + esc(m.t) + '">↻ Повторить</button>' : '') +
             '</div>';
         } else {
           html += '<div class="ai-msg bot">' + aiMsgMeta37(m) + '<div class="ai-body">' + aiMdRender37(m.t) + '</div>' + aiSources37(m) + aiActions37(m, i === lastBotIdx) + '</div>';
