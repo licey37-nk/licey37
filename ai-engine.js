@@ -3849,7 +3849,7 @@ function aiDownscaleImage37(dataUrl, cb) {
         aiMicSrErr37 = '';
         aiMicLock37 = false;
         if (!navigator.mediaDevices || !window.MediaRecorder) { aiMicDictate37(); return; }
-        navigator.mediaDevices.getUserMedia({ audio: true }).then(function (stream37) {
+        navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }).then(function (stream37) {
           try {
             aiMicStream37 = stream37;
             let opts37 = {};
@@ -3927,10 +3927,10 @@ function aiDownscaleImage37(dataUrl, cb) {
         if (aiWhisperLoading37) return aiWhisperLoading37;
         aiWhisperLoading37 = (async function () {
           try {
-            try { if (typeof toast === 'function') toast('⏬ Загружаю нейросеть распознавания (~45 МБ, только один раз)…', 'info'); } catch (e37) {}
+            try { if (typeof toast === 'function') toast('⏬ Загружаю улучшенную нейросеть распознавания (~90 МБ, только один раз)…', 'info'); } catch (e37) {}
             const mod37 = await import('https://cdn.jsdelivr.net/npm/@xenova/transformers@2.17.2');
             try { mod37.env.allowLocalModels = false; } catch (e37) {}
-            aiWhisperPipe37 = await mod37.pipeline('automatic-speech-recognition', 'Xenova/whisper-tiny', { quantized: true });
+            aiWhisperPipe37 = await mod37.pipeline('automatic-speech-recognition', 'Xenova/whisper-base', { quantized: true });
             return aiWhisperPipe37;
           } catch (e37) { return null; }
         }());
@@ -3977,8 +3977,8 @@ function aiDownscaleImage37(dataUrl, cb) {
         const audio37 = await aiBlobToF3237(blob37);
         if (!audio37 || !audio37.length) { try { if (typeof toast === 'function') toast('🎤 Запись не прочиталась — попробуй ещё раз.', 'info'); } catch (e37) {} return; }
         const out37 = await Promise.race([
-          pipe37(audio37, { language: 'russian', task: 'transcribe' }),
-          new Promise(function (_, rej37) { setTimeout(function () { rej37(new Error('timeout')); }, 120000); })
+          pipe37(audio37, { language: 'russian', task: 'transcribe', chunk_length_s: 30, stride_length_s: 5 }),
+          new Promise(function (_, rej37) { setTimeout(function () { rej37(new Error('timeout')); }, 240000); })
         ]);
         const t37 = String(out37 && out37.text || '').replace(/\s+/g, ' ').trim();
         if (t37) {
