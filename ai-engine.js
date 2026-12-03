@@ -1205,11 +1205,15 @@
     async function aiTryChannel37(p37, msgs37) {
       const ctrl37 = (typeof AbortController === 'function') ? new AbortController() : null;
       if (!aiActiveAbort37) aiActiveAbort37 = ctrl37;
-      /* Таймаут по размеру запроса: короткий вопрос — короткое ожидание, длинное задание — длинное */
-      let bytes37 = 0;
-      try { for (let i37 = 0; i37 < msgs37.length; i37++) bytes37 += String(msgs37[i37] && msgs37[i37].content || '').length; } catch (eB37) {}
-      const small37 = bytes37 < 4000;
-      const tmr37 = ctrl37 ? setTimeout(function () { try { ctrl37.abort(); } catch (eA37) {} }, small37 ? (p37.glm ? 15000 : 14000) : (p37.glm ? 120000 : 90000)) : null;
+      /* Таймаут по размеру ЗАПРОСА ПОЛЬЗОВАТЕЛЯ (не системного промпта!):
+         короткий вопрос — быстрое ожидание, длинное задание — длинное */
+      let bytes37 = 0, lastLen37 = 0;
+      try {
+        for (let i37 = 0; i37 < msgs37.length; i37++) bytes37 += String(msgs37[i37] && msgs37[i37].content || '').length;
+        lastLen37 = String(msgs37[msgs37.length - 1] && msgs37[msgs37.length - 1].content || '').length;
+      } catch (eB37) {}
+      const small37 = lastLen37 < 400 || bytes37 < 4000;
+      const tmr37 = ctrl37 ? setTimeout(function () { try { ctrl37.abort(); } catch (eA37) {} }, small37 ? (p37.glm ? 10000 : 8000) : (p37.glm ? 120000 : 90000)) : null;
       try {
         const body37 = p37.glm
           ? { channel: 'glm', messages: msgs37, max_tokens: 15000 }
@@ -1265,7 +1269,7 @@
           }, delay37);
         };
         start37(p1, 0);
-        start37(p2, 2500);
+        start37(p2, 1500);
       });
     }
     /* ГОНКА: все оставшиеся каналы стартуют одновременно, побеждает первый ответ.
@@ -1302,9 +1306,12 @@
       /* названия моделей и каналов — внутренняя кухня, в «ходе мыслей» не показываем */
       const say37 = function (m37) { try { aiAddStep37(m37); } catch (e37) {} };
       const alive37 = order37.filter(function (p) { return Date.now() >= aiFbOff37[p.id]; });
-      let totQ37 = 0;
-      try { for (let qi37 = 0; qi37 < msgs37.length; qi37++) totQ37 += String(msgs37[qi37] && msgs37[qi37].content || '').length; } catch (eQ37) {}
-      const smallQ37 = totQ37 < 4000;
+      let totQ37 = 0, lastQ37 = 0;
+      try {
+        for (let qi37 = 0; qi37 < msgs37.length; qi37++) totQ37 += String(msgs37[qi37] && msgs37[qi37].content || '').length;
+        lastQ37 = String(msgs37[msgs37.length - 1] && msgs37[msgs37.length - 1].content || '').length;
+      } catch (eQ37) {}
+      const smallQ37 = lastQ37 < 400 || totQ37 < 4000;
       const win37 = function (r37) {
         aiFbFails37[r37.id] = 0;
         /* OVH: 2 запроса/мин — после успеха пауза ~25 сек; GLM (Z.AI): пауза ~15 сек по частоте */
