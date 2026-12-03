@@ -73,7 +73,12 @@
     function aiName() {
       const u = getCurrentUser();
       if (!u) return 'друг';
-      return String(u.name).split(' ')[0] || u.name;
+      const parts37 = String(u.name || '').trim().split(/\s+/).filter(Boolean);
+      if (!parts37.length) return 'друг';
+      /* учитель регистрируется как «Фамилия Имя Отчество» — имя второе слово;
+         ученик — «Имя Фамилия» — имя первое */
+      if (u.role === 'teacher') return parts37[1] || parts37[0];
+      return parts37[0];
     }
 
     function aiPick(arr) {
@@ -1186,7 +1191,8 @@
         aiGreeted = true;
         const u = getCurrentUser();
         let hello = aiPick(AI_HI).replace('{name}', aiName());
-        if (u) hello += ' Я вижу, ты из ' + classIdOf(u.grade, u.letter) + ' класса — здорово!';
+        if (u && u.role === 'teacher' && u.homeroom) hello += ' Я вижу, вы классный руководитель ' + u.homeroom + ' — здорово!';
+        else if (u && u.grade) hello += ' Я вижу, ты из ' + classIdOf(u.grade, u.letter) + ' класса — здорово!';
         hello += ' Я — ИИ-Наставник Лицея №37 🤖 Могу рассказать о школе, Нижнекамске и Татарстане, помочь с Python, физикой и математикой, найти информацию в интернете и сгенерировать викторину. Спроси что-нибудь! 😊';
         aiPushMsg('bot', hello);
       }
@@ -2340,7 +2346,8 @@
           aiGreeted = true;
           const u = getCurrentUser();
           let hello = aiPick(AI_HI).replace('{name}', aiName());
-          if (u) hello += ' Я вижу, ты из ' + classIdOf(u.grade, u.letter) + ' класса — здорово!';
+          if (u && u.role === 'teacher' && u.homeroom) hello += ' Я вижу, вы классный руководитель ' + u.homeroom + ' — здорово!';
+          else if (u && u.grade) hello += ' Я вижу, ты из ' + classIdOf(u.grade, u.letter) + ' класса — здорово!';
           hello += ' Я — ИИ-Наставник Лицея №37 🤖 Могу рассказать о школе, Нижнекамске и Татарстане, помочь с Python, физикой и математикой, найти информацию в интернете и сгенерировать викторину. Спроси что-нибудь! 😊';
           aiChat.push({ who: 'bot', t: hello, ts: Date.now(), mode: 'dialog', rating: 0 });
           aiEnforceMemory37();
