@@ -3109,7 +3109,7 @@
         if (!aiPendingPhotos37.length && !aiPendingAudio37 && !aiMicRec37) { row.style.display = 'none'; row.innerHTML = ''; return; }
         row.style.display = 'flex';
         let html37 = '';
-        if (aiMicRec37) html37 += '<div class="ai-att-chip ai-att-rec"><span class="ai-rec-dot"></span><span id="ai-rec-timer">0:00</span><span class="ai-att-rlbl">' + (aiMicLock37 ? 'запись продолжается…' : 'идёт запись…') + '</span>' + (aiMicLock37 ? '<button type="button" data-ai-rec-done="1">Готово ✓</button>' : '') + '</div>';
+        if (aiMicRec37) html37 += '<div class="ai-att-chip ai-att-rec"><span class="ai-rec-dot"></span><span id="ai-rec-timer">0:00</span><span class="ai-wave37" id="ai-wave37">' + '<i></i>'.repeat(14) + '</span><span class="ai-att-rlbl">' + (aiMicLock37 ? 'запись продолжается…' : 'идёт запись…') + '</span>' + (aiMicLock37 ? '<button type="button" data-ai-rec-done="1">Готово ✓</button>' : '') + '</div>';
         html37 += aiPendingPhotos37.map(function (p37, i37) {
           return '<div class="ai-att-chip"><img src="' + p37 + '" alt="фото">' +
             '<button type="button" data-ai-att-del="' + i37 + '" title="Убрать фото">✕</button></div>';
@@ -3223,6 +3223,7 @@ function aiDownscaleImage37(dataUrl, cb) {
     let aiMicSr37 = null, aiMicSrText37 = '', aiMicSrInter37 = '';
     let aiMicStartTs37 = 0, aiMicTap37 = false, aiMicSupClick37 = false, aiMicTimer37 = null;
     let aiMicLock37 = false, aiMicDownY37 = 0, aiMicLastSpeech37 = 0;
+    let aiMicAnalyser37 = null, aiMicAudioCtx37 = null, aiMicSrc37 = null, aiMicData37 = null;
     let aiPendingAudio37 = null;
     function aiMicDurText37(sec37) {
       const m37 = Math.floor(sec37 / 60), s37 = sec37 % 60;
@@ -3241,6 +3242,9 @@ function aiDownscaleImage37(dataUrl, cb) {
       aiMicChunks37 = [];
       aiMicLock37 = false;
       aiMicSrInter37 = '';
+      try { if (aiMicSrc37) { try { aiMicSrc37.disconnect(); } catch (eD37) {} aiMicSrc37 = null; } } catch (e37) {}
+      aiMicAnalyser37 = null;
+      try { if (aiMicAudioCtx37 && aiMicAudioCtx37.state === 'running') { try { aiMicAudioCtx37.suspend(); } catch (eS37) {} } } catch (e37) {}
       aiMicBtnState37(false);
       aiAttachRender37();
     }
@@ -3298,14 +3302,39 @@ function aiDownscaleImage37(dataUrl, cb) {
             aiMicLastSpeech37 = Date.now();
             aiMicBtnState37(true);
             aiAttachRender37();
+            try {
+              aiMicAudioCtx37 = aiMicAudioCtx37 || new (window.AudioContext || window.webkitAudioContext)();
+              if (aiMicAudioCtx37.state === 'suspended') { try { aiMicAudioCtx37.resume(); } catch (e37) {} }
+              aiMicSrc37 = aiMicAudioCtx37.createMediaStreamSource(stream37);
+              aiMicAnalyser37 = aiMicAudioCtx37.createAnalyser();
+              aiMicAnalyser37.fftSize = 256;
+              aiMicSrc37.connect(aiMicAnalyser37);
+              aiMicData37 = new Uint8Array(aiMicAnalyser37.frequencyBinCount);
+            } catch (eA37) {}
             aiMicTimer37 = setInterval(function () {
               try {
                 const el37 = document.getElementById('ai-rec-timer');
                 if (el37) el37.textContent = aiMicDurText37(Math.floor((Date.now() - aiMicStartTs37) / 1000));
                 if (aiMicRec37 && Date.now() - aiMicLastSpeech37 > 7000) { aiMicSupClick37 = true; aiMicStop37(true); }
                 else if (aiMicRec37 && Date.now() - aiMicStartTs37 > 180000) { aiMicSupClick37 = true; aiMicStop37(true); }
+                try {
+                  if (aiMicAnalyser37 && aiMicData37) {
+                    aiMicAnalyser37.getByteTimeDomainData(aiMicData37);
+                    let sum37 = 0;
+                    for (let i = 0; i < aiMicData37.length; i++) { const v37 = (aiMicData37[i] - 128) / 128; sum37 += v37 * v37; }
+                    const vol37 = Math.min(1, Math.sqrt(sum37 / aiMicData37.length) * 6);
+                    const wave37 = document.getElementById('ai-wave37');
+                    if (wave37) {
+                      const bars37 = wave37.children;
+                      for (let i = 0; i < bars37.length; i++) {
+                        const k37 = 0.45 + 0.55 * Math.abs(Math.sin((Date.now() / 160) + i * 0.9));
+                        bars37[i].style.height = Math.max(3, Math.round(3 + vol37 * 18 * k37)) + 'px';
+                      }
+                    }
+                  }
+                } catch (eW37) {}
               } catch (e37) {}
-            }, 500);
+            }, 120);
             try {
               const SR37 = window.SpeechRecognition || window.webkitSpeechRecognition;
               if (SR37) {
