@@ -4735,6 +4735,70 @@
       body::before, body::after { display: none !important; }
       .tab-panel h2 { -webkit-text-fill-color: currentColor; background: none; }
     }
+
+    /* ---- 36. ДИЗАЙН-ПОЛИРОВКА v2: «сайт за миллиард» ---- */
+    html { scroll-behavior: smooth; }
+    body { -webkit-tap-highlight-color: transparent; }
+    ::selection { background: rgba(37, 99, 235, 0.25); }
+    :focus-visible { outline: 3px solid rgba(37, 99, 235, 0.5); outline-offset: 2px; border-radius: 6px; }
+
+    /* Карточки появляются каскадом при смене вкладки */
+    @keyframes cardIn37 { from { opacity: 0; transform: translateY(14px) scale(0.98); } to { opacity: 1; transform: none; } }
+    .tab-panel.active .grid > .card { animation: cardIn37 0.5s cubic-bezier(0.22, 0.9, 0.34, 1) both; }
+    .tab-panel.active .grid > .card:nth-child(2) { animation-delay: 0.05s; }
+    .tab-panel.active .grid > .card:nth-child(3) { animation-delay: 0.1s; }
+    .tab-panel.active .grid > .card:nth-child(4) { animation-delay: 0.15s; }
+    .tab-panel.active .grid > .card:nth-child(5) { animation-delay: 0.2s; }
+    .tab-panel.active .grid > .card:nth-child(6) { animation-delay: 0.25s; }
+    .tab-panel.active .grid > .card:nth-child(n+7) { animation-delay: 0.3s; }
+
+    /* Мягкое появление вкладки */
+    @keyframes tabIn37 { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+    .tab-panel.active { animation: tabIn37 0.35s ease both; }
+
+    /* Кнопки: отклик на нажатие и подъём при наведении */
+    .btn { transition: transform 0.15s ease, box-shadow 0.2s ease, filter 0.2s ease; }
+    .btn:hover { filter: brightness(1.04); }
+    .btn:active, nav button:active { transform: scale(0.96); }
+
+    /* Бесшовный бег тикера: дублированный текст + сдвиг на половину */
+    @keyframes tickerRun37 { 0% { transform: translateX(0); } 100% { transform: translateX(-50%); } }
+    #top-ticker[data-ticker-marquee="true"] #top-ticker-text { animation-name: tickerRun37; }
+
+    /* Кнопка героя: пробегающий блик */
+    .btn-white { position: relative; overflow: hidden; }
+    .btn-white::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: -80%;
+      width: 50%;
+      height: 100%;
+      background: linear-gradient(105deg, transparent, rgba(255, 255, 255, 0.45), transparent);
+      transform: skewX(-20deg);
+      animation: btnShine37 4.5s ease-in-out infinite;
+      pointer-events: none;
+    }
+    @keyframes btnShine37 { 0%, 55% { left: -80%; } 85%, 100% { left: 130%; } }
+
+    /* Логотип: живой отклик */
+    .brand-logo { transition: box-shadow 0.3s ease, transform 0.3s ease; }
+    .brand:hover .brand-logo { transform: rotate(-6deg) scale(1.06); box-shadow: 0 6px 18px rgba(37, 99, 235, 0.35); }
+
+    /* Пункты навигации: лёгкий подъём */
+    nav button { transition: transform 0.18s ease, color 0.18s ease; }
+    nav button:hover { transform: translateY(-2px); }
+
+    /* На сенсорных экранах — без залипающего ховера */
+    @media (hover: none) {
+      .grid > .card:hover { transform: none; }
+      nav button:hover { transform: none; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      #top-ticker[data-ticker-marquee="true"] #top-ticker-text { animation: none !important; padding-left: 0 !important; }
+      .tab-panel.active .grid > .card, .tab-panel.active, .btn-white::after { animation: none !important; }
+    }
   </style>
 </head>
 <body class="theme-light">
@@ -4766,7 +4830,7 @@
     </div>
   </header>
 
-  <div id="top-ticker" data-ticker-marquee="false"><span id="top-ticker-text" data-editable="top_ticker">Лицей №37</span></div>
+  <div id="top-ticker" data-ticker-marquee="true"><span id="top-ticker-text" data-editable="top_ticker">🏫 Лицей №37 — Первые вместе!</span></div>
 
   <div id="broadcast-banner" class="broadcast-banner"></div>
 
@@ -16330,9 +16394,15 @@ try {
       if (!wrap || !span) return;
       let cfg = null;
       try { cfg = dbLoad('topTicker', null); } catch (eTk) { cfg = null; }
-      if (cfg && typeof cfg.text === 'string' && cfg.text.trim()) span.textContent = cfg.text;
-      else span.textContent = 'Лицей №37';
-      wrap.setAttribute('data-ticker-marquee', cfg && cfg.marquee ? 'true' : 'false');
+      const def37 = '🏫 Лицей №37 — Первые вместе!  •  🤖 ИИ-Наставник онлайн 24/7  •  ⚡ Зарабатывай Кванты: викторина и тренажёр реакции  •  🛍️ Лицей-Маркет — обменивайся с одноклассниками  •  💬 Соцсеть лицея — обсуждай и делись  •  💻 Песочница кода — пиши и запускай JavaScript  •  🎓 Цифровой паспорт ученика  •  📢 Новости лицея — ВКонтакте и MAX';
+      let txt37 = def37;
+      if (cfg && typeof cfg.text === 'string' && cfg.text.trim()) txt37 = cfg.text;
+      const run37 = txt37 + '  •  ' + txt37 + '  •  ';
+      span.textContent = run37;
+      wrap.setAttribute('data-ticker-marquee', cfg ? (cfg.marquee ? 'true' : 'false') : 'true');
+      if (wrap.getAttribute('data-ticker-marquee') === 'true') {
+        try { span.style.animationDuration = Math.max(25, Math.round(run37.length / 20)) + 's'; } catch (eTd37) {}
+      }
     }
     function renderAdminTicker() {
       const body = document.getElementById('admin-tools-body');
