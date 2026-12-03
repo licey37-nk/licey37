@@ -1209,7 +1209,7 @@
       let bytes37 = 0;
       try { for (let i37 = 0; i37 < msgs37.length; i37++) bytes37 += String(msgs37[i37] && msgs37[i37].content || '').length; } catch (eB37) {}
       const small37 = bytes37 < 4000;
-      const tmr37 = ctrl37 ? setTimeout(function () { try { ctrl37.abort(); } catch (eA37) {} }, small37 ? (p37.glm ? 25000 : 20000) : (p37.glm ? 120000 : 90000)) : null;
+      const tmr37 = ctrl37 ? setTimeout(function () { try { ctrl37.abort(); } catch (eA37) {} }, small37 ? (p37.glm ? 15000 : 14000) : (p37.glm ? 120000 : 90000)) : null;
       try {
         const body37 = p37.glm
           ? { channel: 'glm', messages: msgs37, max_tokens: 15000 }
@@ -1268,6 +1268,26 @@
         start37(p2, 2500);
       });
     }
+    /* ГОНКА: все оставшиеся каналы стартуют одновременно, побеждает первый ответ.
+       Используется для коротких вопросов — не даём каскаду ждать каналы по очереди. */
+    function aiRaceChannels37(list37, msgs37) {
+      return new Promise(function (resolve) {
+        let done37 = false, pending37 = 0;
+        try { pending37 = (list37 && list37.length) || 0; } catch (eL37) { pending37 = 0; }
+        if (!pending37) { resolve(null); return; }
+        for (let ri37 = 0; ri37 < pending37; ri37++) {
+          (function (p37) {
+            aiTryChannel37(p37, msgs37).then(function (r37) {
+              if (!done37) { done37 = true; resolve(r37); }
+            }).catch(function () {
+              pending37--;
+              if (!done37 && pending37 <= 0) resolve(null);
+            });
+          })(list37[ri37]);
+        }
+      });
+    }
+
     async function aiCloudAnswer37(text) {
       if (typeof fetch !== 'function') return '';
       try { await aiTeacherCtxRefresh37(); } catch (eT37) {}
@@ -1282,6 +1302,9 @@
       /* названия моделей и каналов — внутренняя кухня, в «ходе мыслей» не показываем */
       const say37 = function (m37) { try { aiAddStep37(m37); } catch (e37) {} };
       const alive37 = order37.filter(function (p) { return Date.now() >= aiFbOff37[p.id]; });
+      let totQ37 = 0;
+      try { for (let qi37 = 0; qi37 < msgs37.length; qi37++) totQ37 += String(msgs37[qi37] && msgs37[qi37].content || '').length; } catch (eQ37) {}
+      const smallQ37 = totQ37 < 4000;
       const win37 = function (r37) {
         aiFbFails37[r37.id] = 0;
         /* OVH: 2 запроса/мин — после успеха пауза ~25 сек; GLM (Z.AI): пауза ~15 сек по частоте */
@@ -1294,6 +1317,11 @@
         say37('🌐 Ищу ответ в открытом интернете...');
         const hedged37 = await aiHedge37(alive37[0], alive37[1], msgs37, say37);
         if (hedged37) return win37(hedged37);
+        if (smallQ37) {
+          const raced37 = await aiRaceChannels37(alive37.slice(2), msgs37);
+          if (raced37) return win37(raced37);
+          return '';
+        }
         for (let i = 2; i < alive37.length; i++) {
           const p37 = alive37[i];
           say37('🔄 Пробую ещё один источник...');
