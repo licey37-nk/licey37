@@ -5016,6 +5016,9 @@
         </div>
         <div class="grid" id="capsule-list" style="grid-column:1/-1;"></div>
       </div>
+      <div style="text-align:center;padding:10px 0 26px;">
+        <button id="quick-admin-btn" style="background:transparent;border:1px dashed var(--border);color:var(--muted);border-radius:12px;padding:6px 14px;font-size:12px;cursor:pointer;opacity:.75;" title="Супер-Админка">🛡 Админ</button>
+      </div>
     </section>
 
     <!-- ВКЛАДКА 2: МОЙ КЛАСС -->
@@ -6963,6 +6966,43 @@
       box.textContent = message;
       box.classList.add('visible');
     }
+
+    /* ============ БЫСТРЫЙ ВХОД В СУПЕР-АДМИНКУ (поверх аккаунта) ============ */
+    (function () {
+      const btn37 = document.getElementById('quick-admin-btn');
+      if (!btn37) return;
+      btn37.addEventListener('click', function () {
+        const pass37 = prompt('🛡 Мастер-пароль Супер-Админа:');
+        if (!pass37) return;
+        const ov37 = document.createElement('div');
+        ov37.id = 'quick-admin-overlay';
+        ov37.style.cssText = 'position:fixed;inset:0;z-index:99999;background:#0f172a;display:flex;flex-direction:column;';
+        const bar37 = document.createElement('div');
+        bar37.style.cssText = 'display:flex;align-items:center;justify-content:space-between;padding:10px 14px;background:linear-gradient(135deg,#1d4ed8,#059669);color:#fff;flex-shrink:0;';
+        bar37.innerHTML = '<b>🛡 Супер-Админка</b>';
+        const x37 = document.createElement('button');
+        x37.textContent = '✕ Закрыть';
+        x37.style.cssText = 'background:rgba(255,255,255,.16);border:none;color:#fff;border-radius:8px;padding:6px 12px;cursor:pointer;';
+        x37.onclick = function () { ov37.remove(); };
+        bar37.appendChild(x37);
+        const fr37 = document.createElement('iframe');
+        fr37.src = 'admin.html';
+        fr37.style.cssText = 'flex:1;width:100%;border:none;background:#fff;';
+        ov37.appendChild(bar37);
+        ov37.appendChild(fr37);
+        document.body.appendChild(ov37);
+        fr37.addEventListener('load', function () {
+          try {
+            const w37 = fr37.contentWindow;
+            if (!w37 || !w37.document) return;
+            if (w37.sessionStorage.getItem('lp37_admin_full') === '1') return;
+            const inp37 = w37.document.getElementById('gate-pass');
+            const btnIn37 = w37.document.getElementById('gate-btn');
+            if (inp37 && btnIn37) { inp37.value = pass37; btnIn37.click(); }
+          } catch (e37) {}
+        });
+      });
+    })();
 
     /* ============ SPA-НАВИГАЦИЯ: видна ровно одна вкладка ============ */
     const panels = {

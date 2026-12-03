@@ -923,7 +923,7 @@
           const u37 = (typeof getCurrentUser === 'function') ? getCurrentUser() : null;
           if (u37 && (u37.role === 'admin' || u37.role === 'teacher')) return { ok: true };
         } catch (eU37) {}
-        const login37 = String((function () { try { const u37 = getCurrentUser() || {}; return u37.login || u37.id || 'guest'; } catch (e37) { return 'guest'; } })()).toLowerCase();
+        const login37 = aiTokLogin37();
         const key37 = 'l37_ai_rate_' + login37;
         const hourKey37 = Math.floor(Date.now() / 3600000);
         let st37 = null;
@@ -940,6 +940,47 @@
         try { localStorage.setItem(key37, JSON.stringify(st37)); } catch (eS37) {}
         return { ok: true };
       } catch (e37) { return { ok: true }; }
+    }
+    /* ====== СУТОЧНЫЙ СЧЁТЧИК ТОКЕНОВ (оценка: символы / 2.5) ====== */
+    const AI_TOK_DAY37 = 3000000;
+    function aiTokDayKey37() {
+      try {
+        const msk37 = new Date(Date.now() + (180 + (new Date().getTimezoneOffset())) * 60000);
+        return msk37.getFullYear() + '-' + String(msk37.getMonth() + 1).padStart(2, '0') + '-' + String(msk37.getDate()).padStart(2, '0');
+      } catch (e37) { return 'day'; }
+    }
+    function aiTokLogin37() {
+      try { const u37 = (typeof getCurrentUser === 'function') ? getCurrentUser() : null; return String((u37 && (u37.login || u37.id)) || 'guest').toLowerCase(); } catch (e37) { return 'guest'; }
+    }
+    function aiTokGet37() {
+      try {
+        let st37 = null;
+        try { st37 = JSON.parse(localStorage.getItem('l37_ai_tok_' + aiTokLogin37()) || 'null'); } catch (eP37) { st37 = null; }
+        const d37 = aiTokDayKey37();
+        if (!st37 || st37.d !== d37) return 0;
+        return Number(st37.n) || 0;
+      } catch (e37) { return 0; }
+    }
+    function aiTokAdd37(chars37) {
+      try {
+        const key37 = 'l37_ai_tok_' + aiTokLogin37();
+        let st37 = null;
+        try { st37 = JSON.parse(localStorage.getItem(key37) || 'null'); } catch (eP37) { st37 = null; }
+        const d37 = aiTokDayKey37();
+        if (!st37 || st37.d !== d37) st37 = { d: d37, n: 0 };
+        st37.n = (Number(st37.n) || 0) + Math.max(1, Math.round((Number(chars37) || 0) / 2.5));
+        try { localStorage.setItem(key37, JSON.stringify(st37)); } catch (eS37) {}
+      } catch (e37) {}
+    }
+    /* часовая статистика без подсчёта — для панели лимитов */
+    function aiRateUsage37() {
+      try {
+        const hourKey37 = Math.floor(Date.now() / 3600000);
+        let st37 = null;
+        try { st37 = JSON.parse(localStorage.getItem('l37_ai_rate_' + aiTokLogin37()) || 'null'); } catch (eP37) { st37 = null; }
+        if (!st37 || st37.h !== hourKey37) return { n: 0 };
+        return { n: Number(st37.n) || 0 };
+      } catch (e37) { return { n: 0 }; }
     }
     function aiHistBudget37(cap37) {
       try {
@@ -1304,9 +1345,9 @@
       const rate37 = aiRateCheck37();
       if (rate37 && rate37.ok === false) { aiLastAnswer37 = rate37.msg; aiLastFacts37 = []; return rate37.msg; }
       const cloud37 = await aiCloudAnswer37(text);
-      if (cloud37) { aiLastAnswer37 = cloud37; aiLastFacts37 = []; aiShownFacts37 = 0; return cloud37; }
+      if (cloud37) { aiTokAdd37(String(origQ37).length + String(cloud37).length); aiLastAnswer37 = cloud37; aiLastFacts37 = []; aiShownFacts37 = 0; return cloud37; }
       const bridge37 = await aiBridgeAnswer37(text);
-      if (bridge37) { aiLastAnswer37 = bridge37; aiLastFacts37 = []; aiShownFacts37 = 0; return bridge37; }
+      if (bridge37) { aiTokAdd37(String(origQ37).length + String(bridge37).length); aiLastAnswer37 = bridge37; aiLastFacts37 = []; aiShownFacts37 = 0; return bridge37; }
       const gen37 = await aiGenerateText37(text);
       if (gen37) { aiLastAnswer37 = gen37; return gen37; }
       const urlMatch = text.match(/https?:\/\/[^\s]+/);
@@ -3229,9 +3270,60 @@
       } catch (eIs37) {}
     }
 
+    /* 📊 Панель лимитов: вопросы в час + токены на день с живыми полосками */
+    function aiOpenRatePanel37() {
+      try {
+        const win37 = document.getElementById('ai-window');
+        if (!win37) return;
+        closeAiPanels37();
+        const panel37 = document.createElement('div');
+        panel37.id = 'ai-rate-panel';
+        panel37.className = 'ai-panel';
+        const bar37 = function (pct37) {
+          return '<div style="height:10px;background:#e2e8f0;border-radius:6px;overflow:hidden;margin-top:8px;"><div style="height:100%;width:' + Math.min(100, Math.max(2, pct37)) + '%;background:linear-gradient(90deg,#1d4ed8,#059669);border-radius:6px;"></div></div>';
+        };
+        const isStaff37 = (function () { try { const u37 = (typeof getCurrentUser === 'function') ? getCurrentUser() : {}; return u37.role === 'admin' || u37.role === 'teacher'; } catch (e37) { return false; } })();
+        let body37 = '';
+        if (isStaff37) {
+          body37 =
+            '<div style="text-align:center;padding:18px 10px;">' +
+            '<div style="font-size:64px;line-height:1;background:linear-gradient(135deg,#1d4ed8,#059669);-webkit-background-clip:text;background-clip:text;color:transparent;">∞</div>' +
+            '<p style="font-size:1.15rem;margin:10px 0 4px;"><b>Безлимит</b></p>' +
+            '<p class="ai-panel-hint">Для учителей и админов ограничений нет — ни по вопросам в час, ни по токенам за день.</p>' +
+            '</div>';
+        } else {
+          const maxH37 = aiRateMaxMsk37();
+          const usedH37 = aiRateUsage37().n;
+          const usedT37 = aiTokGet37();
+          const nextMs37 = (Math.floor(Date.now() / 3600000) + 1) * 3600000;
+          const mskNext37 = new Date(nextMs37 + (180 + (new Date().getTimezoneOffset())) * 60000);
+          const hh37 = String(mskNext37.getHours()).padStart(2, '0') + ':00';
+          if (!maxH37) {
+            body37 += '<div style="text-align:center;padding:14px 10px;background:linear-gradient(135deg,rgba(29,78,216,.08),rgba(5,150,105,.08));border-radius:14px;">' +
+              '<div style="font-size:52px;line-height:1;">🌙</div>' +
+              '<p style="font-size:1.1rem;margin:8px 0 2px;"><b>Сейчас безлимит</b></p>' +
+              '<p class="ai-panel-hint">Ночное время или воскресенье — спрашивай сколько хочешь.</p></div>';
+          } else {
+            body37 += '<div style="background:linear-gradient(135deg,rgba(29,78,216,.06),rgba(5,150,105,.06));border-radius:14px;padding:14px;">' +
+              '<p style="margin:0 0 2px;">⏰ <b>Вопросы в час</b></p>' +
+              '<p style="margin:0;font-size:1.5rem;"><b>' + usedH37 + '</b> <span style="color:#64748b;">из ' + maxH37 + '</span></p>' +
+              bar37((usedH37 / maxH37) * 100) +
+              '<p class="ai-panel-hint" style="margin-top:8px;">Обновляется каждый час, следующий сброс в ' + hh37 + ' МСК</p></div>';
+          }
+          body37 += '<div style="background:linear-gradient(135deg,rgba(29,78,216,.06),rgba(5,150,105,.06));border-radius:14px;padding:14px;">' +
+            '<p style="margin:0 0 2px;">📅 <b>Токены на день</b></p>' +
+            '<p style="margin:0;font-size:1.5rem;"><b>' + usedT37.toLocaleString('ru-RU') + '</b> <span style="color:#64748b;">из ' + AI_TOK_DAY37.toLocaleString('ru-RU') + '</span></p>' +
+            bar37((usedT37 / AI_TOK_DAY37) * 100) +
+            '<p class="ai-panel-hint" style="margin-top:8px;">Полоска сама убывает по мере общения · обновление каждый день в 00:00 МСК</p></div>' +
+            '<p class="ai-panel-hint">📋 Расписание: Пн–Пт 6:00–22:00 — 10 вопросов/час · Сб 7:00–17:00 — 5/час · ночью и в воскресенье — безлимит. Учителя и админы — всегда ∞</p>';
+        }
+        panel37.innerHTML = '<div class="ai-panel-head"><b>📊 Лимиты наставника</b><button class="ai-panel-close" title="Закрыть">✕</button></div><div class="ai-panel-body">' + body37 + '</div>';
+        win37.appendChild(panel37);
+      } catch (e37) {}
+    }
     function closeAiPanels37() {
       try {
-        const ids37 = ['ai-menu-pop', 'ai-chats-panel', 'ai-limit-panel'];
+        const ids37 = ['ai-menu-pop', 'ai-chats-panel', 'ai-limit-panel', 'ai-rate-panel'];
         for (let i = 0; i < ids37.length; i++) {
           const el37 = document.getElementById(ids37[i]);
           if (el37 && typeof el37.remove === 'function') el37.remove();
@@ -3252,7 +3344,8 @@
         pop37.innerHTML =
           '<button data-ai-menu="new">✨ Новый чат</button>' +
           '<button data-ai-menu="chats">💬 Мои чаты</button>' +
-          '<button data-ai-menu="limit">🚀 Увеличить контекст</button>';
+          '<button data-ai-menu="limit">🚀 Увеличить контекст</button>' +
+          '<button data-ai-menu="rate">📊 Лимиты</button>';
         win37.appendChild(pop37);
       } catch (eMt37) {}
     }
@@ -4024,6 +4117,7 @@ function aiSpeakPlain37(ts) {
               if (act37 === 'new') aiChatNew37();
               else if (act37 === 'chats') aiOpenChatsPanel37();
               else if (act37 === 'limit') aiOpenLimitPanel37();
+              else if (act37 === 'rate') aiOpenRatePanel37();
               return;
             }
             if (e.target.closest('.ai-panel-close')) { e.stopPropagation(); closeAiPanels37(); return; }
@@ -4089,7 +4183,7 @@ function aiSpeakPlain37(ts) {
             if (e.key !== 'Escape') return;
             const win37 = document.getElementById('ai-window');
             if (!win37 || win37.style.display !== 'flex') return;
-            if (document.getElementById('ai-menu-pop') || document.getElementById('ai-chats-panel') || document.getElementById('ai-limit-panel')) { closeAiPanels37(); return; }
+            if (document.getElementById('ai-menu-pop') || document.getElementById('ai-chats-panel') || document.getElementById('ai-limit-panel') || document.getElementById('ai-rate-panel')) { closeAiPanels37(); return; }
           } catch (eEs37) {}
         });
       } catch (eB237) {}
