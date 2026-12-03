@@ -903,16 +903,16 @@
       return aiCtxTokens37();
     }
     /* ====== ЧАСОВЫЕ ЛИМИТЫ НАСТАВНИКА (время МСК):
-       Пн–Пт: 6:00–22:00 — 10 вопросов/час, ночью — безлимит;
-       Сб: 7:00–17:00 — 5 вопросов/час, остальное — безлимит;
+       Пн–Пт: 6:00–22:00 — 30 вопросов/час, ночью — безлимит;
+       Сб: 7:00–17:00 — 30 вопросов/час, остальное — безлимит;
        Вс: безлимит. Админы и учителя не ограничены. ====== */
     function aiRateMaxMsk37() {
       try {
         const msk37 = new Date(Date.now() + (180 + (new Date().getTimezoneOffset())) * 60000);
         const d37 = msk37.getDay(), h37 = msk37.getHours();
         if (d37 === 0) return 0;
-        if (d37 === 6) return (h37 >= 7 && h37 < 17) ? 5 : 0;
-        return (h37 >= 6 && h37 < 22) ? 10 : 0;
+        if (d37 === 6) return (h37 >= 7 && h37 < 17) ? 30 : 0;
+        return (h37 >= 6 && h37 < 22) ? 30 : 0;
       } catch (e37) { return 0; }
     }
     function aiRateCheck37() {
@@ -3376,8 +3376,8 @@
             '</div>' +
             '<div class="l37r-card">' +
             '<p style="margin:0 0 6px;font-weight:700;">📋 Расписание</p>' +
-            '<span class="l37r-pill">Пн–Пт 6:00–22:00 · 10/ч</span>' +
-            '<span class="l37r-pill">Сб 7:00–17:00 · 5/ч</span>' +
+            '<span class="l37r-pill">Пн–Пт 6:00–22:00 · 30/ч</span>' +
+            '<span class="l37r-pill">Сб 7:00–17:00 · 30/ч</span>' +
             '<span class="l37r-pill g">🌙 ночью безлимит</span>' +
             '<span class="l37r-pill g">Вс — безлимит</span>' +
             '</div>';
