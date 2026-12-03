@@ -3227,6 +3227,7 @@ function aiDownscaleImage37(dataUrl, cb) {
     let aiMicAnalyser37 = null, aiMicAudioCtx37 = null, aiMicSrc37 = null, aiMicData37 = null;
     let aiMicMobile37 = /Android|iPhone|iPad|Mobi/i.test(navigator.userAgent || '');
     let aiMicSrOnly37 = false, aiMicSrErr37 = '', aiMicSrFinishing37 = false, aiMicSrDone37 = true;
+    let aiMicLastBlob37 = null, aiWhisperPipe37 = null, aiWhisperLoading37 = null;
     let aiPendingAudio37 = null;
     function aiMicDurText37(sec37) {
       const m37 = Math.floor(sec37 / 60), s37 = sec37 % 60;
@@ -3258,6 +3259,10 @@ function aiDownscaleImage37(dataUrl, cb) {
         aiMicRec37 = null;
         rec37.onstop = function () {
           try {
+            try {
+              const blobTmp37 = new Blob(aiMicChunks37.slice(), { type: (aiMicChunks37[0] && aiMicChunks37[0].type) || 'audio/webm' });
+              aiMicLastBlob37 = blobTmp37.size > 800 ? blobTmp37 : null;
+            } catch (eB37) { aiMicLastBlob37 = null; }
             try { if (typeof toast === 'function' && attach) toast('🎤 Распознаю речь…', 'info'); } catch (e37) {}
             setTimeout(function () {
               try {
@@ -3270,7 +3275,7 @@ function aiDownscaleImage37(dataUrl, cb) {
                   try { if (typeof toast === 'function') toast('🎤 → 📝 Голос распознан, отправляю…', 'success'); } catch (e37) {}
                   setTimeout(function () { try { aiSend(); } catch (e37) {} }, 250);
                 } else {
-                  try { if (typeof toast === 'function') toast('🎤 ' + aiMicSrErrText37(), 'info'); } catch (e37) {}
+                  aiMicWhisperSend37();
                 }
               } catch (e37) { aiMicCleanup37(); }
             }, 1500);
@@ -3285,7 +3290,6 @@ function aiDownscaleImage37(dataUrl, cb) {
         aiMicSrInter37 = '';
         aiMicSrErr37 = '';
         aiMicLock37 = false;
-        if (aiMicMobile37) { aiMicSrVoice37(); return; }
         if (!navigator.mediaDevices || !window.MediaRecorder) { aiMicDictate37(); return; }
         navigator.mediaDevices.getUserMedia({ audio: true }).then(function (stream37) {
           try {
@@ -3328,6 +3332,7 @@ function aiDownscaleImage37(dataUrl, cb) {
                     let sum37 = 0;
                     for (let i = 0; i < aiMicData37.length; i++) { const v37 = (aiMicData37[i] - 128) / 128; sum37 += v37 * v37; }
                     const vol37 = Math.min(1, Math.sqrt(sum37 / aiMicData37.length) * 6);
+                    if (vol37 > 0.06) aiMicLastSpeech37 = Date.now();
                     const wave37 = document.getElementById('ai-wave37');
                     if (wave37) {
                       const bars37 = wave37.children;
@@ -3357,6 +3362,78 @@ function aiDownscaleImage37(dataUrl, cb) {
           }
         }).catch(function () { try { aiMicDictate37(); } catch (e37) {} });
       } catch (eMi37) {}
+    }
+    function aiEnsureWhisper37() {
+      try {
+        if (aiWhisperPipe37) return Promise.resolve(aiWhisperPipe37);
+        if (aiWhisperLoading37) return aiWhisperLoading37;
+        aiWhisperLoading37 = (async function () {
+          try {
+            try { if (typeof toast === 'function') toast('⏬ Загружаю нейросеть распознавания (~45 МБ, только один раз)…', 'info'); } catch (e37) {}
+            const mod37 = await import('https://cdn.jsdelivr.net/npm/@xenova/transformers@2.17.2');
+            try { mod37.env.allowLocalModels = false; } catch (e37) {}
+            aiWhisperPipe37 = await mod37.pipeline('automatic-speech-recognition', 'Xenova/whisper-tiny', { quantized: true });
+            return aiWhisperPipe37;
+          } catch (e37) { return null; }
+        }());
+        return aiWhisperLoading37;
+      } catch (e37) { return Promise.resolve(null); }
+    }
+    function aiBlobToF3237(blob37) {
+      return new Promise(function (resolve) {
+        try {
+          const fr37 = new FileReader();
+          fr37.onload = function () {
+            try {
+              const AC37 = window.AudioContext || window.webkitAudioContext;
+              const ac37 = new AC37();
+              ac37.decodeAudioData(fr37.result, function (buf37) {
+                try {
+                  const dstLen37 = Math.max(1, Math.round((buf37.duration || 1) * 16000));
+                  const off37 = new OfflineAudioContext(1, dstLen37, 16000);
+                  const srcN37 = off37.createBufferSource();
+                  srcN37.buffer = buf37;
+                  srcN37.connect(off37.destination);
+                  srcN37.start();
+                  off37.startRendering().then(function (rend37) {
+                    try { ac37.close(); } catch (e37) {}
+                    resolve(rend37.getChannelData(0));
+                  }).catch(function () { try { ac37.close(); } catch (e37) {} resolve(null); });
+                } catch (e37) { try { ac37.close(); } catch (e38) {} resolve(null); }
+              }, function () { try { ac37.close(); } catch (e37) {} resolve(null); });
+            } catch (e37) { resolve(null); }
+          };
+          fr37.onerror = function () { resolve(null); };
+          fr37.readAsArrayBuffer(blob37);
+        } catch (e37) { resolve(null); }
+      });
+    }
+    async function aiMicWhisperSend37() {
+      try {
+        const blob37 = aiMicLastBlob37;
+        aiMicLastBlob37 = null;
+        if (!blob37 || !blob37.size) { try { if (typeof toast === 'function') toast('🎤 ' + aiMicSrErrText37(), 'info'); } catch (e37) {} return; }
+        try { if (typeof toast === 'function') toast('🎤 Распознаю речь нейросетью (без Google) — это до минуты…', 'info'); } catch (e37) {}
+        const pipe37 = await aiEnsureWhisper37();
+        if (!pipe37) { try { if (typeof toast === 'function') toast('🎤 Не удалось загрузить нейросеть распознавания — проверь интернет и попробуй снова.', 'info'); } catch (e37) {} return; }
+        const audio37 = await aiBlobToF3237(blob37);
+        if (!audio37 || !audio37.length) { try { if (typeof toast === 'function') toast('🎤 Запись не прочиталась — попробуй ещё раз.', 'info'); } catch (e37) {} return; }
+        const out37 = await Promise.race([
+          pipe37(audio37, { language: 'russian', task: 'transcribe' }),
+          new Promise(function (_, rej37) { setTimeout(function () { rej37(new Error('timeout')); }, 120000); })
+        ]);
+        const t37 = String(out37 && out37.text || '').replace(/\s+/g, ' ').trim();
+        if (t37) {
+          const inp37 = document.getElementById('ai-input');
+          if (inp37) { inp37.value = t37; try { autoGrowAiInput37(); } catch (e37) {} }
+          try { if (typeof toast === 'function') toast('🎤 → 📝 Голос распознан, отправляю…', 'success'); } catch (e37) {}
+          setTimeout(function () { try { aiSend(); } catch (e37) {} }, 250);
+        } else {
+          try { if (typeof toast === 'function') toast('🎤 Нейросеть не разобрала речь — попробуй сказать ещё раз, чётче.', 'info'); } catch (e37) {}
+        }
+      } catch (e37) {
+        try { if (typeof toast === 'function') toast('🎤 Распознавание не удалось — попробуй ещё раз.', 'info'); } catch (e38) {}
+      }
     }
     function aiMicSrErrText37() {
       const e37 = String(aiMicSrErr37 || '');
