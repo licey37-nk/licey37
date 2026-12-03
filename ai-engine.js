@@ -889,18 +889,34 @@
       } catch (e37) { return false; }
     }
     /* Контекст для текущего пользователя: у учеников — общий (45 000), у учителей — 80 000,
-       персональная надбавка до 120 000 (локально, мгновенно) */
+       персональная надбавка из Магазина Квантов (ключ l37_ai_ctx_<login>) до 120 000 */
     function aiMyCtx37() {
       try {
-        if (aiIsTeacher37()) {
-          const u37 = getCurrentUser() || {};
-          const key37 = 'l37_ai_ctx_' + String(u37.login || 'teacher').toLowerCase();
+        const u37 = (typeof getCurrentUser === 'function') ? getCurrentUser() : null;
+        const base37 = aiIsTeacher37() ? 80000 : aiCtxTokens37();
+        if (u37 && u37.login) {
+          const key37 = 'l37_ai_ctx_' + String(u37.login).toLowerCase();
           const n37 = parseInt(localStorage.getItem(key37), 10);
-          if (isFinite(n37) && n37 >= 1000 && n37 <= 120000) return Math.max(80000, n37);
-          return 80000;
+          if (isFinite(n37) && n37 >= 1000 && n37 <= 120000) return Math.max(base37, n37);
         }
+        return base37;
       } catch (e37) {}
       return aiCtxTokens37();
+    }
+    /* Цена покупки контекста: 1 Квант за каждые 3 000 токенов сверх текущего, потолок покупки — 100 000 */
+    function aiCtxPrice37(target37) {
+      const cur37 = aiMyCtx37();
+      const MAX37 = 100000;
+      const v37 = Math.max(1000, Math.min(MAX37, Math.floor(Number(target37) || 0)));
+      if (v37 <= cur37) return null;
+      return { v: v37, need: Math.ceil((v37 - cur37) / 3000) };
+    }
+    function aiCtxApply37(v37) {
+      try {
+        const u37 = (typeof getCurrentUser === 'function') ? getCurrentUser() : {};
+        const key37 = 'l37_ai_ctx_' + String(u37.login || 'guest').toLowerCase();
+        localStorage.setItem(key37, String(Math.max(1000, Math.min(120000, Math.floor(Number(v37) || 0)))));
+      } catch (e37) {}
     }
     /* ====== ЧАСОВЫЕ ЛИМИТЫ НАСТАВНИКА (время МСК):
        Пн–Пт: 6:00–22:00 — 30 вопросов/час, ночью — безлимит;
@@ -3447,7 +3463,7 @@
         if (!win37) return;
         closeAiPanels37();
         const cur37 = aiMyCtx37();
-        const isT37 = aiIsTeacher37();
+        const MAX37 = 100000;
         const panel37 = document.createElement('div');
         panel37.id = 'ai-limit-panel';
         panel37.className = 'ai-panel';
@@ -3455,61 +3471,77 @@
           '<div class="ai-panel-head"><b>🚀 Увеличить контекст</b><button class="ai-panel-close" title="Закрыть">✕</button></div>' +
           '<div class="ai-panel-body">' +
           '<p>Текущий контекст ИИ: <b>' + cur37.toLocaleString('ru-RU') + ' токенов</b></p>' +
-          '<p class="ai-panel-hint">' + (isT37 ? 'Для учителей контекст применяется мгновенно, без заявки админу. Можно поднять до 120 000:' : 'Выбери желаемый контекст или введи своё число — заявка улетит админу:') + '</p>' +
-          '<div class="ai-limit-chips">' +
-          '<button data-ai-limit-chip="16000">16 000</button>' +
-          '<button data-ai-limit-chip="32000">32 000</button>' +
-          '<button data-ai-limit-chip="45000">45 000</button>' +
-          '<button data-ai-limit-chip="120000">120 000</button>' +
-          '<button data-ai-limit-chip="custom">Своё число…</button>' +
-          '</div>' +
-          '<input type="number" id="ai-limit-desired" min="1000" max="120000" step="1000" placeholder="Желаемый контекст, токенов">' +
-          '<textarea id="ai-limit-reason" rows="3" maxlength="500" placeholder="Для чего нужно больше контекста?"></textarea>' +
-          '<button id="ai-limit-send" class="ai-limit-send">📨 Отправить заявку админу</button>' +
+          '<p class="ai-panel-hint">Тяни ползунок или введи число. Цена: <b>1 ⚡ Квант за каждые 3 000 токенов</b>. Максимум — 100 000.</p>' +
+          '<input type="range" id="ai-limit-range" min="' + Math.min(cur37, MAX37) + '" max="' + MAX37 + '" step="1000" value="' + Math.min(cur37 + 3000, MAX37) + '" style="width:100%;">' +
+          '<input type="number" id="ai-limit-desired" min="1000" max="' + MAX37 + '" step="1000" placeholder="Желаемый контекст, токенов">' +
+          '<div id="ai-limit-cost" class="ai-panel-hint" style="margin:6px 0;"></div>' +
+          '<button id="ai-limit-send" class="ai-limit-send">🚀 Купить контекст</button>' +
           '</div>';
         win37.appendChild(panel37);
+        const rng37 = document.getElementById('ai-limit-range');
+        const num37 = document.getElementById('ai-limit-desired');
+        const cost37 = document.getElementById('ai-limit-cost');
+        const upd37 = function () {
+          try {
+            let v37 = Math.floor(Number(rng37 && rng37.value) || 0);
+            if (num37 && num37.value !== '') v37 = Math.floor(Number(num37.value) || 0);
+            const q37 = aiCtxPrice37(v37);
+            if (cost37) cost37.innerHTML = q37
+              ? 'Контекст: <b>' + q37.v.toLocaleString('ru-RU') + '</b> → цена <b>⚡ ' + q37.need + ' ' + (q37.need === 1 ? 'Квант' : 'Квантов') + '</b>'
+              : 'Выбери контекст больше текущего.';
+            const btn37 = document.getElementById('ai-limit-send');
+            if (btn37) btn37.textContent = q37 ? ('🚀 Купить за ⚡ ' + q37.need) : '🚀 Купить контекст';
+          } catch (e37) {}
+        };
+        if (rng37) rng37.addEventListener('input', function () { if (num37) num37.value = ''; upd37(); });
+        if (num37) num37.addEventListener('input', upd37);
+        upd37();
       } catch (eOl37) {}
     }
 
     function aiLimitReqSend37() {
       try {
+        const rng37 = document.getElementById('ai-limit-range');
         const desEl37 = document.getElementById('ai-limit-desired');
-        const reaEl37 = document.getElementById('ai-limit-reason');
-        const desired37 = Math.floor(Number(desEl37 && desEl37.value) || 0);
-        const reason37 = String(reaEl37 && reaEl37.value || '').trim();
-        if (!desired37 || desired37 <= aiMyCtx37()) {
-          if (typeof toast === 'function') toast('🚀 Укажи число больше текущего контекста.', 'info');
-          return;
-        }
-        if (aiIsTeacher37()) {
-          const v37 = Math.max(1000, Math.min(120000, desired37));
-          try {
-            const key37 = 'l37_ai_ctx_' + String((getCurrentUser() || {}).login || 'teacher').toLowerCase();
-            localStorage.setItem(key37, String(v37));
-          } catch (eSv37) {}
-          closeAiPanels37();
-          aiSysMsg37('🎉 Контекст увеличен до ' + v37.toLocaleString('ru-RU') + ' токенов — учительский режим, применяется мгновенно! Приятной работы!');
-          return;
-        }
-        if (reason37.length < 5) {
-          if (typeof toast === 'function') toast('✍️ Расскажи, для чего нужно увеличение — так админ быстрее одобрит заявку.', 'info');
+        let desired37 = Math.floor(Number(desEl37 && desEl37.value) || 0);
+        if (!desired37 && rng37) desired37 = Math.floor(Number(rng37.value) || 0);
+        const q37 = aiCtxPrice37(desired37);
+        if (!q37) {
+          if (typeof toast === 'function') toast('🚀 Укажи число больше текущего контекста (ползунок или поле ввода).', 'info');
           return;
         }
         const u37 = getCurrentUser() || {};
-        const req37 = { id: 'lr' + Date.now(), login: u37.login || 'guest', name: u37.name || 'Ученик', grade: u37.grade || '', letter: u37.letter || '', cur: aiMyCtx37(), desired: Math.min(desired37, 120000), reason: reason37, ts: Date.now(), status: 'pending' };
-        const done37 = function (list37) {
-          try {
-            const arr37 = Array.isArray(list37) ? list37 : [];
-            arr37.push(req37);
-            if (typeof dbSave === 'function') dbSave('ai_limit_requests37', arr37);
-            else localStorage.setItem('lp37_ai_limit_requests37', JSON.stringify(arr37));
-          } catch (eS37) {}
+        if (String(u37.role) === 'admin') {
+          aiCtxApply37(q37.v);
           closeAiPanels37();
-          aiSysMsg37('📨 Заявка отправлена админу!\nТекущий контекст: ' + req37.cur.toLocaleString('ru-RU') + ' → желаемый: ' + req37.desired.toLocaleString('ru-RU') + ' токенов.\nКак только админ рассмотрит заявку, уведомление появится прямо здесь. 🙌');
-        };
-        if (typeof pullKey === 'function') {
-          pullKey('ai_limit_requests37').then(done37).catch(function () { done37([]); });
-        } else done37([]);
+          aiSysMsg37('🎉 Контекст увеличен до ' + q37.v.toLocaleString('ru-RU') + ' токенов — админ-режим, бесплатно! Приятной работы!');
+          return;
+        }
+        if (typeof getUsers !== 'function' || typeof saveUsers !== 'function' || typeof qLedgerPush37 !== 'function') {
+          if (typeof toast === 'function') toast('🛒 Магазин Квантов сейчас недоступен — попробуй чуть позже.', 'error');
+          return;
+        }
+        const users37 = getUsers();
+        const uu37 = users37.find(function (x) { return String(x.id) === String(u37.id); });
+        if (!uu37) {
+          if (typeof toast === 'function') toast('🛒 Аккаунт не найден — перезайди в профиль.', 'error');
+          return;
+        }
+        if ((uu37.points || 0) < q37.need) {
+          if (typeof toast === 'function') toast('⚡ Не хватает Квантов: нужно ' + q37.need + ', у тебя ' + (uu37.points || 0) + '. Кванты дают задания, викторины и классные дела!', 'error');
+          return;
+        }
+        qLedgerPush37(uu37, -q37.need, 'shop', '🧠 Контекст ИИ: ' + aiMyCtx37().toLocaleString('ru-RU') + ' → ' + q37.v.toLocaleString('ru-RU') + ' токенов');
+        uu37.points = (uu37.points || 0) - q37.need;
+        uu37.history = uu37.history || [];
+        uu37.history.push({ ts: Date.now(), delta: -q37.need, reason: '🧠 Контекст ИИ: ' + aiMyCtx37().toLocaleString('ru-RU') + ' → ' + q37.v.toLocaleString('ru-RU') + ' токенов' });
+        saveUsers(users37);
+        const boughtV37 = q37.v, boughtNeed37 = q37.need;
+        aiCtxApply37(boughtV37);
+        closeAiPanels37();
+        aiSysMsg37('🎉 Контекст увеличен до ' + boughtV37.toLocaleString('ru-RU') + ' токенов за ⚡ ' + boughtNeed37 + ' ' + (boughtNeed37 === 1 ? 'Квант' : 'Квантов') + '! Наставник теперь помнит гораздо больше — приятной учёбы!');
+        try { if (typeof launchConfetti === 'function') launchConfetti(); } catch (eC37) {}
+        return;
       } catch (eLr37) {}
     }
     function aiLimitWatch37() {
