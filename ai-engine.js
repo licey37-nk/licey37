@@ -3270,7 +3270,7 @@
       } catch (eIs37) {}
     }
 
-    /* 📊 Панель лимитов: вопросы в час + токены на день с живыми полосками */
+    /* 📊 Панель лимитов v2: круговой индикатор часа, блик на полоске дня, анимации */
     function aiOpenRatePanel37() {
       try {
         const win37 = document.getElementById('ai-window');
@@ -3279,17 +3279,33 @@
         const panel37 = document.createElement('div');
         panel37.id = 'ai-rate-panel';
         panel37.className = 'ai-panel';
-        const bar37 = function (pct37) {
-          return '<div style="height:10px;background:#e2e8f0;border-radius:6px;overflow:hidden;margin-top:8px;"><div style="height:100%;width:' + Math.min(100, Math.max(2, pct37)) + '%;background:linear-gradient(90deg,#1d4ed8,#059669);border-radius:6px;"></div></div>';
-        };
+        const css37 =
+          '.l37r-card{background:linear-gradient(140deg,rgba(29,78,216,.07),rgba(5,150,105,.09));border:1px solid rgba(29,78,216,.14);border-radius:18px;padding:16px;box-shadow:0 2px 10px rgba(15,23,42,.05);animation:l37r-in .38s ease both}' +
+          '.l37r-card+.l37r-card{animation-delay:.07s}' +
+          '@keyframes l37r-in{from{opacity:0;transform:translateY(10px) scale(.98)}to{opacity:1;transform:none}}' +
+          '.l37r-ring{width:96px;height:96px;border-radius:50%;display:flex;align-items:center;justify-content:center;margin:6px auto 10px;box-shadow:0 6px 18px rgba(29,78,216,.22)}' +
+          '.l37r-ring>div{width:74px;height:74px;border-radius:50%;background:var(--bg,#fff);display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:inset 0 0 0 1px rgba(15,23,42,.04)}' +
+          '.l37r-ring b{font-size:1.35rem;line-height:1}' +
+          '.l37r-ring span{font-size:.68rem;color:#64748b}' +
+          '.l37r-bar{height:12px;background:#e2e8f0;border-radius:8px;overflow:hidden;margin-top:10px;position:relative}' +
+          '.l37r-bar>i{display:block;height:100%;border-radius:8px;background:linear-gradient(90deg,#1d4ed8,#059669);position:relative;overflow:hidden;transition:width .6s ease}' +
+          '.l37r-bar>i:after{content:\'\';position:absolute;inset:0;background:linear-gradient(100deg,transparent 25%,rgba(255,255,255,.5) 50%,transparent 75%);animation:l37r-shine 2.4s infinite}' +
+          '@keyframes l37r-shine{from{transform:translateX(-100%)}to{transform:translateX(100%)}}' +
+          '.l37r-pill{display:inline-block;padding:3px 10px;border-radius:999px;font-size:.72rem;background:rgba(29,78,216,.08);color:#1d4ed8;margin:3px 3px 0 0;font-weight:600}' +
+          '.l37r-pill.g{background:rgba(5,150,105,.1);color:#047857}' +
+          '.l37r-big{font-size:1.6rem;margin:0;line-height:1.1}' +
+          '.l37r-dim{color:#64748b;font-weight:400}' +
+          '.l37r-inf{font-size:76px;line-height:1.05;background:linear-gradient(135deg,#1d4ed8,#059669);-webkit-background-clip:text;background-clip:text;color:transparent;animation:l37r-pulse 2.6s ease-in-out infinite}' +
+          '@keyframes l37r-pulse{0%,100%{transform:scale(1);filter:drop-shadow(0 0 0 rgba(5,150,105,0))}50%{transform:scale(1.06);filter:drop-shadow(0 4px 14px rgba(5,150,105,.35))}}';
         const isStaff37 = (function () { try { const u37 = (typeof getCurrentUser === 'function') ? getCurrentUser() : {}; return u37.role === 'admin' || u37.role === 'teacher'; } catch (e37) { return false; } })();
         let body37 = '';
         if (isStaff37) {
           body37 =
-            '<div style="text-align:center;padding:18px 10px;">' +
-            '<div style="font-size:64px;line-height:1;background:linear-gradient(135deg,#1d4ed8,#059669);-webkit-background-clip:text;background-clip:text;color:transparent;">∞</div>' +
-            '<p style="font-size:1.15rem;margin:10px 0 4px;"><b>Безлимит</b></p>' +
+            '<div class="l37r-card" style="text-align:center;padding:26px 16px;">' +
+            '<div class="l37r-inf">∞</div>' +
+            '<p style="font-size:1.2rem;margin:12px 0 4px;"><b>Безлимит</b></p>' +
             '<p class="ai-panel-hint">Для учителей и админов ограничений нет — ни по вопросам в час, ни по токенам за день.</p>' +
+            '<div style="margin-top:12px;"><span class="l37r-pill g">👑 привилегия стаффа</span></div>' +
             '</div>';
         } else {
           const maxH37 = aiRateMaxMsk37();
@@ -3299,25 +3315,39 @@
           const mskNext37 = new Date(nextMs37 + (180 + (new Date().getTimezoneOffset())) * 60000);
           const hh37 = String(mskNext37.getHours()).padStart(2, '0') + ':00';
           if (!maxH37) {
-            body37 += '<div style="text-align:center;padding:14px 10px;background:linear-gradient(135deg,rgba(29,78,216,.08),rgba(5,150,105,.08));border-radius:14px;">' +
-              '<div style="font-size:52px;line-height:1;">🌙</div>' +
-              '<p style="font-size:1.1rem;margin:8px 0 2px;"><b>Сейчас безлимит</b></p>' +
-              '<p class="ai-panel-hint">Ночное время или воскресенье — спрашивай сколько хочешь.</p></div>';
+            body37 +=
+              '<div class="l37r-card" style="text-align:center;padding:22px 16px;">' +
+              '<div class="l37r-inf">🌙</div>' +
+              '<p style="font-size:1.2rem;margin:12px 0 4px;"><b>Сейчас безлимит</b></p>' +
+              '<p class="ai-panel-hint">Ночное время или воскресенье — спрашивай сколько хочешь.</p>' +
+              '</div>';
           } else {
-            body37 += '<div style="background:linear-gradient(135deg,rgba(29,78,216,.06),rgba(5,150,105,.06));border-radius:14px;padding:14px;">' +
-              '<p style="margin:0 0 2px;">⏰ <b>Вопросы в час</b></p>' +
-              '<p style="margin:0;font-size:1.5rem;"><b>' + usedH37 + '</b> <span style="color:#64748b;">из ' + maxH37 + '</span></p>' +
-              bar37((usedH37 / maxH37) * 100) +
-              '<p class="ai-panel-hint" style="margin-top:8px;">Обновляется каждый час, следующий сброс в ' + hh37 + ' МСК</p></div>';
+            const pct37 = Math.min(100, Math.round((usedH37 / maxH37) * 100));
+            const left37 = Math.max(0, maxH37 - usedH37);
+            body37 +=
+              '<div class="l37r-card" style="text-align:center;">' +
+              '<p style="margin:0 0 2px;font-weight:700;">⏰ Вопросы в час</p>' +
+              '<div class="l37r-ring" style="background:conic-gradient(#059669 0 ' + pct37 + '%,#e2e8f0 ' + pct37 + '% 100%);">' +
+              '<div><b>' + usedH37 + '</b><span>из ' + maxH37 + '</span></div></div>' +
+              '<p style="margin:0;font-size:.85rem;color:#475569;">' + (left37 > 0 ? ('Осталось <b>' + left37 + '</b> ' + (left37 === 1 ? 'вопрос' : (left37 < 5 ? 'вопроса' : 'вопросов')) + ' до конца часа') : 'Лимит часа исчерпан — сброс в ' + hh37 + ' МСК') + '</p>' +
+              '</div>';
           }
-          body37 += '<div style="background:linear-gradient(135deg,rgba(29,78,216,.06),rgba(5,150,105,.06));border-radius:14px;padding:14px;">' +
-            '<p style="margin:0 0 2px;">📅 <b>Токены на день</b></p>' +
-            '<p style="margin:0;font-size:1.5rem;"><b>' + usedT37.toLocaleString('ru-RU') + '</b> <span style="color:#64748b;">из ' + AI_TOK_DAY37.toLocaleString('ru-RU') + '</span></p>' +
-            bar37((usedT37 / AI_TOK_DAY37) * 100) +
-            '<p class="ai-panel-hint" style="margin-top:8px;">Полоска сама убывает по мере общения · обновление каждый день в 00:00 МСК</p></div>' +
-            '<p class="ai-panel-hint">📋 Расписание: Пн–Пт 6:00–22:00 — 10 вопросов/час · Сб 7:00–17:00 — 5/час · ночью и в воскресенье — безлимит. Учителя и админы — всегда ∞</p>';
+          body37 +=
+            '<div class="l37r-card">' +
+            '<p style="margin:0 0 2px;font-weight:700;">📅 Токены на день</p>' +
+            '<p class="l37r-big"><b>' + usedT37.toLocaleString('ru-RU') + '</b> <span class="l37r-dim">/ ' + AI_TOK_DAY37.toLocaleString('ru-RU') + '</span></p>' +
+            '<div class="l37r-bar"><i style="width:' + Math.min(100, Math.max(1.5, (usedT37 / AI_TOK_DAY37) * 100)) + '%"></i></div>' +
+            '<p class="ai-panel-hint" style="margin:10px 0 0;">Полоска сама убывает по мере общения · обновление каждый день в 00:00 МСК</p>' +
+            '</div>' +
+            '<div class="l37r-card">' +
+            '<p style="margin:0 0 6px;font-weight:700;">📋 Расписание</p>' +
+            '<span class="l37r-pill">Пн–Пт 6:00–22:00 · 10/ч</span>' +
+            '<span class="l37r-pill">Сб 7:00–17:00 · 5/ч</span>' +
+            '<span class="l37r-pill g">🌙 ночью безлимит</span>' +
+            '<span class="l37r-pill g">Вс — безлимит</span>' +
+            '</div>';
         }
-        panel37.innerHTML = '<div class="ai-panel-head"><b>📊 Лимиты наставника</b><button class="ai-panel-close" title="Закрыть">✕</button></div><div class="ai-panel-body">' + body37 + '</div>';
+        panel37.innerHTML = '<style>' + css37 + '</style><div class="ai-panel-head"><b>📊 Лимиты наставника</b><button class="ai-panel-close" title="Закрыть">✕</button></div><div class="ai-panel-body">' + body37 + '</div>';
         win37.appendChild(panel37);
       } catch (e37) {}
     }
