@@ -3222,7 +3222,7 @@ function aiDownscaleImage37(dataUrl, cb) {
     let aiMicRec37 = null, aiMicStream37 = null, aiMicChunks37 = [];
     let aiMicSr37 = null, aiMicSrText37 = '', aiMicSrInter37 = '';
     let aiMicStartTs37 = 0, aiMicTap37 = false, aiMicSupClick37 = false, aiMicTimer37 = null;
-    let aiMicLock37 = false, aiMicDownY37 = 0;
+    let aiMicLock37 = false, aiMicDownY37 = 0, aiMicLastSpeech37 = 0;
     let aiPendingAudio37 = null;
     function aiMicDurText37(sec37) {
       const m37 = Math.floor(sec37 / 60), s37 = sec37 % 60;
@@ -3295,13 +3295,15 @@ function aiDownscaleImage37(dataUrl, cb) {
             rec37.start(250);
             aiMicRec37 = rec37;
             aiMicStartTs37 = Date.now();
+            aiMicLastSpeech37 = Date.now();
             aiMicBtnState37(true);
             aiAttachRender37();
             aiMicTimer37 = setInterval(function () {
               try {
                 const el37 = document.getElementById('ai-rec-timer');
                 if (el37) el37.textContent = aiMicDurText37(Math.floor((Date.now() - aiMicStartTs37) / 1000));
-                if (aiMicRec37 && Date.now() - aiMicStartTs37 > 60000) { aiMicSupClick37 = true; aiMicStop37(true); }
+                if (aiMicRec37 && Date.now() - aiMicLastSpeech37 > 7000) { aiMicSupClick37 = true; aiMicStop37(true); }
+                else if (aiMicRec37 && Date.now() - aiMicStartTs37 > 180000) { aiMicSupClick37 = true; aiMicStop37(true); }
               } catch (e37) {}
             }, 500);
             try {
@@ -3309,7 +3311,7 @@ function aiDownscaleImage37(dataUrl, cb) {
               if (SR37) {
                 const sr37 = new SR37();
                 sr37.lang = 'ru-RU'; sr37.interimResults = false; sr37.continuous = true;
-                sr37.onresult = function (ev37) { try { for (let i = 0; i < ev37.results.length; i++) { const rr37 = ev37.results[i]; if (rr37.isFinal) { aiMicSrText37 += ' ' + rr37[0].transcript; aiMicSrInter37 = ''; } else { aiMicSrInter37 = rr37[0].transcript; } } } catch (eR37) {} };
+                sr37.onresult = function (ev37) { try { aiMicLastSpeech37 = Date.now(); for (let i = 0; i < ev37.results.length; i++) { const rr37 = ev37.results[i]; if (rr37.isFinal) { aiMicSrText37 += ' ' + rr37[0].transcript; aiMicSrInter37 = ''; } else { aiMicSrInter37 = rr37[0].transcript; } } } catch (eR37) {} };
                 sr37.onend = function () { try { if (aiMicRec37) { try { sr37.start(); } catch (e37) {} } } catch (e37) {} };
                 try { sr37.start(); aiMicSr37 = sr37; } catch (eS37) {}
               }
