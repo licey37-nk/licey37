@@ -903,7 +903,7 @@
         + 'в чувствительных темах (здоровье, деньги) сохраняй нейтралитет и мягко советуй обратиться к специалисту. '
         + '\n\nПРАВИЛА ЛИЦЕЯ №37: отвечай ТОЛЬКО по-русски, без английских слов и фраз (кроме терминов и формул). '
         + 'Не выдавай готовые решения контрольных — объясняй ход решения пошагово. '
-        + 'Если вопрос про лицей, портал или Нижнекамск — опирайся на мини-базу знаний ниже.' + mem37 + '\n\nМини-база знаний Лицея №37:\n' + kb;
+        + 'Если вопрос про лицей, портал или Нижнекамск — опирайся на мини-базу знаний ниже.' + mem37 + '\n\nМини-база знаний Лицея №37:\n' + kb + aiWebPrompt37();
     }
     async function aiBridgeAnswer37(text) {
       if (!aiBridgeReady37()) return '';
@@ -2293,6 +2293,135 @@
       } catch (eQ37) {}
       return text;
     }
+    /* ============================================================
+       🌐 L37 AI WEB READER v1 — наставник умеет читать интернет и свой код.
+       • Вставь ссылку в сообщение — наставник скачает страницу (наш сайт —
+         напрямую, чужие сайты через бесплатный сервис-читалку r.jina.ai,
+         потому что браузеру запрещён прямой доступ к чужим сайтам — CORS)
+         и ответит по её содержимому.
+       • Фразы «как сделан сайт», «покажи код», упоминание файла
+         (index.html, ai-engine.js…) — наставник заглянет в код портала:
+         файл большой, поэтому умный поиск находит куски по словам вопроса.
+       Контекст подмешивается в промпт через aiWebPrompt37() (точка в
+       aiBridgeSystemPrompt37), сбор — в aiGatherWebCtx37 перед ответом.
+       Ни один существующий движок не изменён и не удалён.
+       ============================================================ */
+    let aiWebCtx37 = '';
+    let aiWebCtxNote37 = '';
+
+    function aiExtractUrl37(t) {
+      try {
+        const m = String(t || '').match(/https?:\/\/[^\s<>"')\]]+/i);
+        return m ? m[0].replace(/[.,;:!]+$/, '') : '';
+      } catch (eUr37) { return ''; }
+    }
+
+    function aiSiteFilePick37(t) {
+      try {
+        const s = String(t || '').toLowerCase();
+        const files37 = ['index.html', 'ai-engine.js', 'sw.js', 'tasks.html', 'admin.html', 'sandbox.html', 'manifest.json', 'package.json', 'push-config.json'];
+        for (let i = 0; i < files37.length; i++) { if (s.indexOf(files37[i]) !== -1) return files37[i]; }
+        if (/(код|исходник|исходн|как сделан|как устроен|как работает|что внутри|из чего состоит)/i.test(s)) {
+          if (/(чат|наставник|нейро|голос|микрофон|аудио|распозн)/i.test(s)) return 'ai-engine.js';
+          if (/(звонок|звонки|расписан|урок|главн|сайт)/i.test(s)) return 'index.html';
+          if (/(уведомлен|пуш)/i.test(s)) return 'sw.js';
+          if (/(задач|задани|домашк|таск)/i.test(s)) return 'tasks.html';
+          if (/(админ|администр)/i.test(s)) return 'admin.html';
+          return 'index.html';
+        }
+        return '';
+      } catch (eFi37) { return ''; }
+    }
+
+    async function aiFetchUrlText37(url) {
+      try {
+        const isSelf37 = url.indexOf(location.origin) === 0 || /licey37-nk\.github\.io/i.test(url);
+        const attempts37 = isSelf37 ? [url] : ['https://r.jina.ai/' + url, url];
+        for (let i = 0; i < attempts37.length; i++) {
+          try {
+            const ctrl = (typeof AbortController === 'function') ? new AbortController() : null;
+            const tmr = ctrl ? setTimeout(function () { try { ctrl.abort(); } catch (eAb37) {} }, 20000) : null;
+            const r = await fetch(attempts37[i], { signal: ctrl ? ctrl.signal : undefined });
+            if (tmr) clearTimeout(tmr);
+            if (!r.ok) continue;
+            const txt = await r.text();
+            if (txt && txt.length > 200) return txt;
+          } catch (eF37) {}
+        }
+      } catch (eFu37) {}
+      return '';
+    }
+
+    function aiCleanPageText37(t) {
+      try {
+        let s = String(t || '');
+        s = s.replace(/<script[\s\S]*?<\/script>/gi, ' ').replace(/<style[\s\S]*?<\/style>/gi, ' ');
+        s = s.replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>');
+        return s.replace(/\s+/g, ' ').trim();
+      } catch (eCl37) { return String(t || ''); }
+    }
+
+    function aiPickFragments37(src, question, fragSize, maxFrags) {
+      try {
+        const words37 = String(question || '').toLowerCase().match(/[a-zа-яё0-9_]{4,}/gi) || [];
+        const stop37 = ['какой','какая','какие','этот','это','тут','там','почему','скажи','покажи','расскажи','объясни','пожалуйста','спасибо','есть','тоже','чтобы','когда','где','можешь','нужно','надо','сделай','сделан','который','только','очень','больше'];
+        const qs37 = words37.filter(function (w) { return stop37.indexOf(w) === -1; }).slice(0, 12);
+        const lower37 = String(src || '').toLowerCase();
+        const picked37 = [];
+        const used37 = [];
+        for (let w = 0; w < qs37.length && picked37.length < maxFrags; w++) {
+          let idx = 0;
+          while (picked37.length < maxFrags) {
+            idx = lower37.indexOf(qs37[w], idx);
+            if (idx === -1) break;
+            let ok = true;
+            for (let u = 0; u < used37.length; u++) { if (Math.abs(used37[u] - idx) < fragSize) { ok = false; break; } }
+            if (ok) {
+              const start37 = Math.max(0, idx - Math.floor(fragSize / 2));
+              picked37.push('…' + String(src).slice(start37, start37 + fragSize) + '…');
+              used37.push(idx);
+            }
+            idx += qs37[w].length;
+          }
+        }
+        if (!picked37.length) return ['…' + String(src || '').slice(0, fragSize * 2) + '…'];
+        return picked37;
+      } catch (ePf37) { return ['…' + String(src || '').slice(0, fragSize) + '…']; }
+    }
+
+    async function aiGatherWebCtx37(q) {
+      aiWebCtx37 = '';
+      aiWebCtxNote37 = '';
+      try {
+        const url37 = aiExtractUrl37(q);
+        const file37 = url37 ? '' : aiSiteFilePick37(q);
+        if (url37) {
+          try { aiAddStep37('🌐 Читаю страницу по ссылке...'); } catch (eSt37) {}
+          let src37 = await aiFetchUrlText37(url37);
+          if (!src37) return;
+          if (/<html|<body|<!doctype/i.test(src37.slice(0, 2000))) src37 = aiCleanPageText37(src37);
+          const frags37 = aiPickFragments37(src37, q, 2600, 3);
+          aiWebCtx37 = ('Ссылка ученика: ' + url37 + '\n' + frags37.join('\n---\n')).slice(0, 9000);
+          aiWebCtxNote37 = 'страница ' + url37;
+        } else if (file37) {
+          try { aiAddStep37('📂 Смотрю код сайта...'); } catch (eSt237) {}
+          const fileUrl37 = new URL(file37, location.href).toString();
+          const src37 = await aiFetchUrlText37(fileUrl37);
+          if (!src37) return;
+          const frags37 = aiPickFragments37(src37, q, 2400, 3);
+          aiWebCtx37 = ('Код файла ' + file37 + ' портала (нашёл места по вопросу):\n' + frags37.join('\n---\n')).slice(0, 9000);
+          aiWebCtxNote37 = 'код ' + file37;
+        }
+      } catch (eGw37) { aiWebCtx37 = ''; aiWebCtxNote37 = ''; }
+    }
+
+    function aiWebPrompt37() {
+      try {
+        if (!aiWebCtx37) return '';
+        return '\n\nWEB-КОНТЕКСТ (' + aiWebCtxNote37 + ') — свежепрочитанный материал. Если он относится к вопросу — отвечай, опираясь на него, и не выдумывай того, чего в нём нет:\n' + aiWebCtx37;
+      } catch (eWp37) { return ''; }
+    }
+
     async function aiSendPolish37() {
       const inp = document.getElementById('ai-input');
       if (!inp) return;
@@ -2341,6 +2470,7 @@
                 ' Объясни, что здесь, и помоги как наставник.]';
             } catch (eO37) { qText37 = rawText37; }
           }
+          try { await aiGatherWebCtx37(qText37 || text); } catch (eW37) { aiWebCtx37 = ''; aiWebCtxNote37 = ''; }
           answer = await aiAnswer(qText37 || text);
         }
         catch (eAn37) { answer = aiStopGen37 ? '⏹ Остановлено. Спроси ещё — я на связи!' : 'Ой, что-то пошло не так 🙈 Попробуй спросить ещё раз — я на связи!'; }
