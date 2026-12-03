@@ -42,6 +42,8 @@ async function ensureStore() {
   return url;
 }
 
+const store = await ensureStore();
+
 let vPub = process.env.VAPID_PUBLIC_KEY;
 if (!vPub && fs.existsSync('vapid-public.key')) {
   vPub = fs.readFileSync('vapid-public.key', 'utf8').trim();
@@ -52,8 +54,6 @@ if (!vPub || !vPriv) {
   log('   Публичный ключ читается из vapid-public.key. Пуши не отправлены.');
   process.exit(0);
 }
-
-const store = await ensureStore();
 const subs = await fetch(store, { headers: { 'Accept': 'application/json' } })
   .then((r) => r.json())
   .then((d) => (Array.isArray(d && d.subs) ? d.subs : []))
