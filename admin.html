@@ -202,7 +202,7 @@ header .logo { background: linear-gradient(90deg, #93b4ff, #c4b5fd); -webkit-bac
     <button data-t="json">🧬 JSON-инспектор</button>
     <button data-t="pass">🪪 Паспорта L37</button>
     <button data-t="compl">🚨 Жалобы</button>
-    <button data-t="ailim">🚀 Лимиты ИИ</button>
+    <button data-t="ailim">🧠 Контекст ИИ</button>
     <button data-t="market">🛒 Лицей-Маркет</button>
     <button data-t="vedit">🎨 Редактор блоков</button>
     <button data-t="clean">🧹 Очистка</button>
@@ -275,8 +275,8 @@ console.log('Переводов Квантов:', QUANT_TXS.length);</textarea>
     </section>
 
     <section class="tab" id="sec-ailim">
-      <div class="tool-head"><h2>🚀 Заявки на увеличение лимита ИИ-Наставника</h2><button class="hbtn" id="ailim-refresh">⟳ Обновить</button></div>
-      <p class="hint">Ученики отправляют заявки из окна чата («🚀 Увеличить лимит» → «📨 Отправить заявку админу»). Одобри заявку — и лимит памяти чата ученика обновится автоматически, а в его чате появится праздничное уведомление 🎉.</p>
+      <div class="tool-head"><h2>🧠 Заявки на увеличение контекста ИИ-Наставника</h2><button class="hbtn" id="ailim-refresh">⟳ Обновить</button></div>
+      <p class="hint">Ученики отправляют заявки из окна чата («🚀 Увеличить контекст» → «📨 Отправить заявку админу»). Одобри заявку — и контекст ИИ (память диалога, в токенах) обновится у всех автоматически, а в чате ученика появится праздничное уведомление 🎉. Диапазон: от 1 000 до 128 000 токенов.</p>
       <div id="ailim-list"></div>
     </section>
 
@@ -949,11 +949,11 @@ console.log('Переводов Квантов:', QUANT_TXS.length);</textarea>
   function limReqCard(r) {
     return '<div class="cardk compl-card">' +
       '<b>' + esc(r.name || '\u0423\u0447\u0435\u043d\u0438\u043a') + '</b>' + (r.grade ? ' \u00b7 ' + esc(classOf(r)) : '') +
-      '<div style="margin-top:4px;">\u041b\u0438\u043c\u0438\u0442 \u043f\u0430\u043c\u044f\u0442\u0438: <b>' + Number(r.cur || 50000).toLocaleString('ru-RU') + '</b> \u2192 <b>' + Number(r.desired || 0).toLocaleString('ru-RU') + ' \u0441\u0438\u043c\u0432\u043e\u043b\u043e\u0432</b></div>' +
+      '<div style="margin-top:4px;">\u041a\u043e\u043d\u0442\u0435\u043a\u0441\u0442 \u0418\u0418: <b>' + Number(r.cur || 12000).toLocaleString('ru-RU') + '</b> \u2192 <b>' + Number(r.desired || 0).toLocaleString('ru-RU') + ' \u0442\u043e\u043a\u0435\u043d\u043e\u0432</b></div>' +
       '<div style="color:var(--mut); margin-top:4px;">\u0414\u043b\u044f \u0447\u0435\u0433\u043e: ' + esc(r.reason || '\u2014') + ' \u00b7 ' + esc(fmtTs(r.ts)) + '</div>' +
       '<div class="row" style="margin-top:10px;">' +
-      '<button class="btn-p" style="width:auto; padding:8px 14px;" data-l-approve="' + esc(r.id) + '">\u2705 \u041e\u0434\u043e\u0431\u0440\u0438\u0442\u044c \u0437\u0430\u043f\u0440\u043e\u0448\u0435\u043d\u043d\u044b\u0439 \u043b\u0438\u043c\u0438\u0442</button>' +
-      '<button class="btn-s" style="width:auto; padding:8px 14px;" data-l-custom="' + esc(r.id) + '">\u270f\ufe0f \u0423\u043a\u0430\u0437\u0430\u0442\u044c \u0441\u0432\u043e\u0439 \u043b\u0438\u043c\u0438\u0442 \u0438 \u043e\u0434\u043e\u0431\u0440\u0438\u0442\u044c</button>' +
+      '<button class="btn-p" style="width:auto; padding:8px 14px;" data-l-approve="' + esc(r.id) + '">\u2705 \u041e\u0434\u043e\u0431\u0440\u0438\u0442\u044c \u0437\u0430\u043f\u0440\u043e\u0448\u0435\u043d\u043d\u044b\u0439 \u043a\u043e\u043d\u0442\u0435\u043a\u0441\u0442</button>' +
+      '<button class="btn-s" style="width:auto; padding:8px 14px;" data-l-custom="' + esc(r.id) + '">\u270f\ufe0f \u0417\u0430\u0434\u0430\u0442\u044c \u0441\u0432\u043e\u0439 \u043a\u043e\u043d\u0442\u0435\u043a\u0441\u0442 \u0438 \u043e\u0434\u043e\u0431\u0440\u0438\u0442\u044c</button>' +
       '<button class="btn-d" style="width:auto; padding:8px 14px;" data-l-deny="' + esc(r.id) + '">\u274c \u041e\u0442\u043a\u0430\u0437\u0430\u0442\u044c</button>' +
       '</div></div>';
   }
@@ -964,7 +964,7 @@ console.log('Переводов Квантов:', QUANT_TXS.length);</textarea>
     var open = list.filter(function (r) { return r && r.status === 'pending'; });
     var done = list.filter(function (r) { return r && r.status !== 'pending'; });
     var navBtn = document.querySelector('button[data-t="ailim"]');
-    if (navBtn) navBtn.textContent = open.length ? '\U0001F680 \u041b\u0438\u043c\u0438\u0442\u044b \u0418\u0418 (' + open.length + ')' : '\U0001F680 \u041b\u0438\u043c\u0438\u0442\u044b \u0418\u0418';
+    if (navBtn) navBtn.textContent = open.length ? '\U0001F9E0 \u041a\u043e\u043d\u0442\u0435\u043a\u0441\u0442 \u0418\u0418 (' + open.length + ')' : '\U0001F9E0 \u041a\u043e\u043d\u0442\u0435\u043a\u0441\u0442 \u0418\u0418';
     box.innerHTML =
       (open.length ? open.map(limReqCard).join('') : '<p class="hint">\U0001F389 \u041d\u043e\u0432\u044b\u0445 \u0437\u0430\u044f\u0432\u043e\u043a \u043d\u0435\u0442 \u2014 \u0432\u0441\u0435 \u0440\u0430\u0441\u0441\u043c\u043e\u0442\u0440\u0435\u043d\u044b.</p>') +
       (done.length ? '<h3 style="margin:14px 0 8px; font-size:14px;">\u041e\u0431\u0440\u0430\u0431\u043e\u0442\u0430\u043d\u043d\u044b\u0435 (' + done.length + ')</h3>' + done.slice(-20).reverse().map(function (r) {
@@ -986,8 +986,8 @@ console.log('Переводов Квантов:', QUANT_TXS.length);</textarea>
   function limApprove(id, customLimit) {
     var r = limFind(id);
     if (!r) return;
-    var newLimit = Math.max(50000, Math.floor(Number(customLimit || r.desired) || 0));
-    if (customLimit && !confirm('\u0423\u0441\u0442\u0430\u043d\u043e\u0432\u0438\u0442\u044c \u043b\u0438\u043c\u0438\u0442 ' + newLimit.toLocaleString('ru-RU') + ' \u0441\u0438\u043c\u0432\u043e\u043b\u043e\u0432 \u0434\u043b\u044f ' + (r.name || '\u0443\u0447\u0435\u043d\u0438\u043a\u0430') + '?')) return;
+    var newLimit = Math.max(1000, Math.min(128000, Math.floor(Number(customLimit || r.desired) || 0)));
+    if (customLimit && !confirm('\u0423\u0441\u0442\u0430\u043d\u043e\u0432\u0438\u0442\u044c \u043a\u043e\u043d\u0442\u0435\u043a\u0441\u0442 ' + newLimit.toLocaleString('ru-RU') + ' \u0442\u043e\u043a\u0435\u043d\u043e\u0432 \u0434\u043b\u044f ' + (r.name || '\u0443\u0447\u0435\u043d\u0438\u043a\u0430') + '?')) return;
     r.status = 'approved';
     r.approvedLimit = newLimit;
     Promise.all([
@@ -1012,7 +1012,7 @@ console.log('Переводов Квантов:', QUANT_TXS.length);</textarea>
       var limId = cu.getAttribute('data-l-custom');
       var limReq = limFind(limId);
       if (!limReq) return;
-      var val = prompt('\u0421\u0432\u043e\u0439 \u043b\u0438\u043c\u0438\u0442 \u0434\u043b\u044f ' + (limReq.name || '\u0443\u0447\u0435\u043d\u0438\u043a\u0430') + ' (\u0441\u0438\u043c\u0432\u043e\u043b\u043e\u0432):', String(limReq.desired || 100000));
+      var val = prompt('\u0421\u0432\u043e\u0439 \u043a\u043e\u043d\u0442\u0435\u043a\u0441\u0442 \u0434\u043b\u044f ' + (limReq.name || '\u0443\u0447\u0435\u043d\u0438\u043a\u0430') + ' (\u0442\u043e\u043a\u0435\u043d\u043e\u0432, \u043e\u0442 1000 \u0434\u043e 128000):', String(limReq.desired || 32000));
       if (!val) return;
       return limApprove(limId, parseInt(val, 10));
     }

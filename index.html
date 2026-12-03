@@ -16435,12 +16435,12 @@ try {
       let cur = 12000;
       try { if (typeof aiCtxTokens37 === 'function') cur = aiCtxTokens37(); } catch (eCa37) { /* тихо */ }
       body.innerHTML =
-        '<p class="info-desc" style="margin-bottom:12px;">Сколько памяти диалога отправлять ИИ-Наставнику с каждым вопросом (в токенах). Чем больше — тем длиннее разговор он помнит. По умолчанию 12 000, максимум 32 000 (модели держат до 128 000, так что запас большой).</p>' +
-        '<input type="number" id="adm-ai-ctx" class="input-field" min="2000" max="32000" step="500" value="' + cur + '" style="margin-bottom:10px;">' +
+        '<p class="info-desc" style="margin-bottom:12px;">Сколько памяти диалога отправлять ИИ-Наставнику с каждым вопросом (в токенах). Чем больше — тем длиннее разговор он помнит. По умолчанию 12 000, максимум 128 000 (ученики могут попросить больше через «🚀 Увеличить контекст» в чате).</p>' +
+        '<input type="number" id="adm-ai-ctx" class="input-field" min="1000" max="128000" step="500" value="' + cur + '" style="margin-bottom:10px;">' +
         '<button class="btn btn-primary btn-block" id="adm-ai-ctx-save">🧠 Сохранить контекст</button>';
       document.getElementById('adm-ai-ctx-save').addEventListener('click', function () {
         const n = parseInt(document.getElementById('adm-ai-ctx').value, 10);
-        if (!isFinite(n) || n < 2000 || n > 32000) { toast('⚠️ Введи число от 2 000 до 32 000.', 'warn'); return; }
+        if (!isFinite(n) || n < 1000 || n > 128000) { toast('⚠️ Введи число от 1 000 до 128 000.', 'warn'); return; }
         dbSave('ai_ctx_tokens', n);
         adminLogAction('update', 'Контекст ИИ-Наставника: ' + n + ' токенов', null);
         toast('🧠 Контекст ИИ: ' + n + ' токенов!', 'success');

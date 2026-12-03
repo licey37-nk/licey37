@@ -877,7 +877,7 @@
       try {
         if (typeof dbLoad === 'function') {
           const n = parseInt(dbLoad('ai_ctx_tokens', 12000), 10);
-          if (isFinite(n) && n >= 2000 && n <= 32000) return n;
+          if (isFinite(n) && n >= 1000 && n <= 128000) return n;
         }
       } catch (e37) {}
       return 12000;
@@ -3047,7 +3047,7 @@
         pop37.innerHTML =
           '<button data-ai-menu="new">✨ Новый чат</button>' +
           '<button data-ai-menu="chats">💬 Мои чаты</button>' +
-          '<button data-ai-menu="limit">🚀 Увеличить лимит</button>';
+          '<button data-ai-menu="limit">🚀 Увеличить контекст</button>';
         win37.appendChild(pop37);
       } catch (eMt37) {}
     }
@@ -3078,23 +3078,23 @@
         const win37 = document.getElementById('ai-window');
         if (!win37) return;
         closeAiPanels37();
-        const cur37 = aiLimitGet37();
+        const cur37 = aiCtxTokens37();
         const panel37 = document.createElement('div');
         panel37.id = 'ai-limit-panel';
         panel37.className = 'ai-panel';
         panel37.innerHTML =
-          '<div class="ai-panel-head"><b>🚀 Увеличить лимит</b><button class="ai-panel-close" title="Закрыть">✕</button></div>' +
+          '<div class="ai-panel-head"><b>🚀 Увеличить контекст</b><button class="ai-panel-close" title="Закрыть">✕</button></div>' +
           '<div class="ai-panel-body">' +
-          '<p>Текущий лимит памяти чата: <b>' + cur37.toLocaleString('ru-RU') + ' символов</b></p>' +
-          '<p class="ai-panel-hint">Выбери желаемый лимит или введи своё число:</p>' +
+          '<p>Текущий контекст ИИ: <b>' + cur37.toLocaleString('ru-RU') + ' токенов</b></p>' +
+          '<p class="ai-panel-hint">Выбери желаемый контекст или введи своё число — заявка улетит админу:</p>' +
           '<div class="ai-limit-chips">' +
-          '<button data-ai-limit-chip="100000">100 000</button>' +
-          '<button data-ai-limit-chip="150000">150 000</button>' +
-          '<button data-ai-limit-chip="250000">250 000</button>' +
+          '<button data-ai-limit-chip="16000">16 000</button>' +
+          '<button data-ai-limit-chip="32000">32 000</button>' +
+          '<button data-ai-limit-chip="128000">128 000</button>' +
           '<button data-ai-limit-chip="custom">Своё число…</button>' +
           '</div>' +
-          '<input type="number" id="ai-limit-desired" min="50000" step="10000" placeholder="Желаемый лимит, символов">' +
-          '<textarea id="ai-limit-reason" rows="3" maxlength="500" placeholder="Для чего нужно увеличение лимита?"></textarea>' +
+          '<input type="number" id="ai-limit-desired" min="1000" max="128000" step="1000" placeholder="Желаемый контекст, токенов">' +
+          '<textarea id="ai-limit-reason" rows="3" maxlength="500" placeholder="Для чего нужно больше контекста?"></textarea>' +
           '<button id="ai-limit-send" class="ai-limit-send">📨 Отправить заявку админу</button>' +
           '</div>';
         win37.appendChild(panel37);
@@ -3107,8 +3107,8 @@
         const reaEl37 = document.getElementById('ai-limit-reason');
         const desired37 = Math.floor(Number(desEl37 && desEl37.value) || 0);
         const reason37 = String(reaEl37 && reaEl37.value || '').trim();
-        if (!desired37 || desired37 <= aiLimitGet37()) {
-          if (typeof toast === 'function') toast('🚀 Укажи число больше текущего лимита.', 'info');
+        if (!desired37 || desired37 <= aiCtxTokens37()) {
+          if (typeof toast === 'function') toast('🚀 Укажи число больше текущего контекста.', 'info');
           return;
         }
         if (reason37.length < 5) {
@@ -3116,7 +3116,7 @@
           return;
         }
         const u37 = getCurrentUser() || {};
-        const req37 = { id: 'lr' + Date.now(), login: u37.login || 'guest', name: u37.name || 'Ученик', grade: u37.grade || '', letter: u37.letter || '', cur: aiLimitGet37(), desired: Math.min(desired37, 2000000), reason: reason37, ts: Date.now(), status: 'pending' };
+        const req37 = { id: 'lr' + Date.now(), login: u37.login || 'guest', name: u37.name || 'Ученик', grade: u37.grade || '', letter: u37.letter || '', cur: aiCtxTokens37(), desired: Math.min(desired37, 128000), reason: reason37, ts: Date.now(), status: 'pending' };
         const done37 = function (list37) {
           try {
             const arr37 = Array.isArray(list37) ? list37 : [];
@@ -3125,7 +3125,7 @@
             else localStorage.setItem('lp37_ai_limit_requests37', JSON.stringify(arr37));
           } catch (eS37) {}
           closeAiPanels37();
-          aiSysMsg37('📨 Заявка отправлена админу!\nТекущий лимит: ' + req37.cur.toLocaleString('ru-RU') + ' → желаемый: ' + req37.desired.toLocaleString('ru-RU') + ' символов.\nКак только админ рассмотрит заявку, уведомление появится прямо здесь. 🙌');
+          aiSysMsg37('📨 Заявка отправлена админу!\nТекущий контекст: ' + req37.cur.toLocaleString('ru-RU') + ' → желаемый: ' + req37.desired.toLocaleString('ru-RU') + ' токенов.\nКак только админ рассмотрит заявку, уведомление появится прямо здесь. 🙌');
         };
         if (typeof pullKey === 'function') {
           pullKey('ai_limit_requests37').then(done37).catch(function () { done37([]); });
@@ -3150,10 +3150,12 @@
               if (!n37 || !n37.id || mySeen37.indexOf(n37.id) !== -1) continue;
               mySeen37.push(n37.id);
               if (n37.type === 'approved' && Number(n37.limit) > 0) {
-                aiLimitSet37(n37.limit);
-                aiSysMsg37('🎉 Ваш лимит памяти успешно увеличен до ' + Number(n37.limit).toLocaleString('ru-RU') + ' символов! Приятной работы и учёбы!');
+                const newCtx37 = Math.max(1000, Math.min(128000, Math.floor(Number(n37.limit) || 12000)));
+                if (typeof dbSave === 'function') dbSave('ai_ctx_tokens', newCtx37);
+                else { try { localStorage.setItem('lp37_ai_ctx_tokens', JSON.stringify(newCtx37)); } catch (e537) {} }
+                aiSysMsg37('🎉 Контекст памяти увеличен до ' + newCtx37.toLocaleString('ru-RU') + ' токенов! Теперь наставник помнит гораздо больше — приятной учёбы!');
               } else if (n37.type === 'denied') {
-                aiSysMsg37('Админ рассмотрел заявку на увеличение лимита и пока оставил текущий лимит памяти без изменений. Спасибо за понимание — заявку можно подать снова позже! 🙌');
+                aiSysMsg37('Админ рассмотрел заявку на увеличение контекста и пока оставил текущий без изменений. Спасибо за понимание — заявку можно подать снова позже! 🙌');
               }
             }
             seen37[login37] = mySeen37.slice(-200);
