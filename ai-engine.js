@@ -877,7 +877,7 @@
       try {
         if (typeof dbLoad === 'function') {
           const n = parseInt(dbLoad('ai_ctx_tokens', 12000), 10);
-          if (isFinite(n) && n >= 1000 && n <= 128000) return n;
+          if (isFinite(n) && n >= 1000 && n <= 120000) return n;
         }
       } catch (e37) {}
       return 12000;
@@ -888,14 +888,14 @@
         return !!(u37 && u37.role === 'teacher');
       } catch (e37) { return false; }
     }
-    /* Контекст для текущего пользователя: у учителей — минимум 32 000, персональная надбавка до 128 000 (локально, мгновенно) */
+    /* Контекст для текущего пользователя: у учителей — минимум 32 000, персональная надбавка до 120 000 (локально, мгновенно) */
     function aiMyCtx37() {
       try {
         if (aiIsTeacher37()) {
           const u37 = getCurrentUser() || {};
           const key37 = 'l37_ai_ctx_' + String(u37.login || 'teacher').toLowerCase();
           const n37 = parseInt(localStorage.getItem(key37), 10);
-          if (isFinite(n37) && n37 >= 1000 && n37 <= 128000) return Math.max(32000, n37);
+          if (isFinite(n37) && n37 >= 1000 && n37 <= 120000) return Math.max(32000, n37);
           return 32000;
         }
       } catch (e37) {}
@@ -961,6 +961,26 @@
         await Promise.race([aiRefreshTeacherData37(), new Promise(function (r37) { setTimeout(r37, 1500); })]);
       } catch (e37) {}
     }
+    /* ====== СПРАВОЧНИК УЧЕНИКОВ: наставник знает имена, классы, коды L37 и даёт ссылки/QR на профили ====== */
+    function aiUsersDir37() {
+      try {
+        if (typeof dbLoad !== 'function') return '';
+        const us37 = dbLoad('users', []);
+        if (!Array.isArray(us37) || !us37.length) return '';
+        let base37 = 'https://licey37-nk.github.io/licey37/';
+        try {
+          if (typeof location !== 'undefined' && location.origin && String(location.origin).indexOf('http') === 0) base37 = location.origin + location.pathname;
+        } catch (e37) {}
+        base37 = String(base37).replace(/\/?$/, '/');
+        const list37 = us37.filter(function (u) { return u && u.role !== 'teacher'; }).slice(0, 400).map(function (u) {
+          const c37 = [u.grade, u.letter].filter(function (x) { return x !== undefined && x !== null && x !== ''; }).join('');
+          return (u.name || '?') + (c37 ? ' (' + c37 + ')' : '') + (u.payCode ? ' — ' + u.payCode : '') + (u.id ? ' — id:' + u.id : '');
+        });
+        if (!list37.length) return '';
+        return 'ЦИФРОВЫЕ ПАСПОРТА УЧЕНИКОВ (имя — класс — код L37 — id):\n' + list37.join('\n')
+          + '\n\nПРАВИЛА ПРОФИЛЕЙ: ссылка на профиль ученика = ' + base37 + '?user=<id>. QR цифрового паспорта кодирует эту же ссылку, а сам QR с кодом L37-XXXX виден в профиле («Цифровой паспорт»). Если просят ссылку, QR или профиль ученика (даже по нику или «Вася из 7Б») — найди его в списке по имени/классу/коду и дай ссылку ' + base37 + '?user=<id> и его код L37. Код L37 нужен для перевода Квантов и быстрого поиска. Ничего не выдумывай: если ученик не найден — честно скажи.';
+      } catch (e37) { return ''; }
+    }
     function aiBridgeSystemPrompt37(text) {
       let kb = '';
       try {
@@ -977,6 +997,11 @@
       } catch (eH37) { hist37 = ''; }
       let tdata37 = '';
       try {
+        const qLow37 = String(text || '').toLowerCase();
+        if (/(профил|qr|кьюар|куар|паспорт|ссылк|ник|найди|найти|кто так|кто это|id|идентиф|перевест|квант)/i.test(qLow37)) {
+          const dir37 = aiUsersDir37();
+          if (dir37) tdata37 += '\n\n' + dir37;
+        }
         if (aiIsTeacher37()) {
           tdata37 = '\n\nРЕЖИМ УЧИТЕЛЯ: твой собеседник — учитель лицея, а не ученик. Помогай с методикой: контрольные, варианты, критерии оценивания, планы уроков, тексты для родителей, анализ успеваемости. Ниже могут быть ДАННЫЕ ПОРТАЛА — отвечай по ним точно, считай по датам, не выдумывай. Это служебные данные для учителя — ученикам их не показывай и не пересказывай.';
           if (AI_TDATA37.text) tdata37 += '\n\nДАННЫЕ ПОРТАЛА (ученики, задания, выполнения):\n' + AI_TDATA37.text;
@@ -3157,14 +3182,14 @@
           '<div class="ai-panel-head"><b>🚀 Увеличить контекст</b><button class="ai-panel-close" title="Закрыть">✕</button></div>' +
           '<div class="ai-panel-body">' +
           '<p>Текущий контекст ИИ: <b>' + cur37.toLocaleString('ru-RU') + ' токенов</b></p>' +
-          '<p class="ai-panel-hint">' + (isT37 ? 'Для учителей контекст применяется мгновенно, без заявки админу. Можно поднять до 128 000:' : 'Выбери желаемый контекст или введи своё число — заявка улетит админу:') + '</p>' +
+          '<p class="ai-panel-hint">' + (isT37 ? 'Для учителей контекст применяется мгновенно, без заявки админу. Можно поднять до 120 000:' : 'Выбери желаемый контекст или введи своё число — заявка улетит админу:') + '</p>' +
           '<div class="ai-limit-chips">' +
           '<button data-ai-limit-chip="16000">16 000</button>' +
           '<button data-ai-limit-chip="32000">32 000</button>' +
-          '<button data-ai-limit-chip="128000">128 000</button>' +
+          '<button data-ai-limit-chip="120000">120 000</button>' +
           '<button data-ai-limit-chip="custom">Своё число…</button>' +
           '</div>' +
-          '<input type="number" id="ai-limit-desired" min="1000" max="128000" step="1000" placeholder="Желаемый контекст, токенов">' +
+          '<input type="number" id="ai-limit-desired" min="1000" max="120000" step="1000" placeholder="Желаемый контекст, токенов">' +
           '<textarea id="ai-limit-reason" rows="3" maxlength="500" placeholder="Для чего нужно больше контекста?"></textarea>' +
           '<button id="ai-limit-send" class="ai-limit-send">📨 Отправить заявку админу</button>' +
           '</div>';
@@ -3183,7 +3208,7 @@
           return;
         }
         if (aiIsTeacher37()) {
-          const v37 = Math.max(1000, Math.min(128000, desired37));
+          const v37 = Math.max(1000, Math.min(120000, desired37));
           try {
             const key37 = 'l37_ai_ctx_' + String((getCurrentUser() || {}).login || 'teacher').toLowerCase();
             localStorage.setItem(key37, String(v37));
@@ -3197,7 +3222,7 @@
           return;
         }
         const u37 = getCurrentUser() || {};
-        const req37 = { id: 'lr' + Date.now(), login: u37.login || 'guest', name: u37.name || 'Ученик', grade: u37.grade || '', letter: u37.letter || '', cur: aiMyCtx37(), desired: Math.min(desired37, 128000), reason: reason37, ts: Date.now(), status: 'pending' };
+        const req37 = { id: 'lr' + Date.now(), login: u37.login || 'guest', name: u37.name || 'Ученик', grade: u37.grade || '', letter: u37.letter || '', cur: aiMyCtx37(), desired: Math.min(desired37, 120000), reason: reason37, ts: Date.now(), status: 'pending' };
         const done37 = function (list37) {
           try {
             const arr37 = Array.isArray(list37) ? list37 : [];
@@ -3231,7 +3256,7 @@
               if (!n37 || !n37.id || mySeen37.indexOf(n37.id) !== -1) continue;
               mySeen37.push(n37.id);
               if (n37.type === 'approved' && Number(n37.limit) > 0) {
-                const newCtx37 = Math.max(1000, Math.min(128000, Math.floor(Number(n37.limit) || 12000)));
+                const newCtx37 = Math.max(1000, Math.min(120000, Math.floor(Number(n37.limit) || 12000)));
                 if (typeof dbSave === 'function') dbSave('ai_ctx_tokens', newCtx37);
                 else { try { localStorage.setItem('lp37_ai_ctx_tokens', JSON.stringify(newCtx37)); } catch (e537) {} }
                 aiSysMsg37('🎉 Контекст памяти увеличен до ' + newCtx37.toLocaleString('ru-RU') + ' токенов! Теперь наставник помнит гораздо больше — приятной учёбы!');
