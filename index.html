@@ -16432,10 +16432,10 @@ try {
     function renderAdminAiCtx() {
       const body = document.getElementById('admin-tools-body');
       if (!body) return;
-      let cur = 12000;
+      let cur = 45000;
       try { if (typeof aiCtxTokens37 === 'function') cur = aiCtxTokens37(); } catch (eCa37) { /* тихо */ }
       body.innerHTML =
-        '<p class="info-desc" style="margin-bottom:12px;">Сколько памяти диалога отправлять ИИ-Наставнику с каждым вопросом (в токенах). Чем больше — тем длиннее разговор он помнит. По умолчанию 12 000, максимум 120 000 (запас ~8 000 токенов остаётся на служебную часть запроса; ученики могут попросить больше через «🚀 Увеличить контекст» в чате).</p>' +
+        '<p class="info-desc" style="margin-bottom:12px;">Сколько памяти диалога отправлять ИИ-Наставнику с каждым вопросом (в токенах). Чем больше — тем длиннее разговор он помнит. По умолчанию 45 000, максимум 120 000 (запас ~8 000 токенов остаётся на служебную часть запроса; ученики могут попросить больше через «🚀 Увеличить контекст» в чате).</p>' +
         '<input type="number" id="adm-ai-ctx" class="input-field" min="1000" max="120000" step="500" value="' + cur + '" style="margin-bottom:10px;">' +
         '<button class="btn btn-primary btn-block" id="adm-ai-ctx-save">🧠 Сохранить контекст</button>';
       document.getElementById('adm-ai-ctx-save').addEventListener('click', function () {

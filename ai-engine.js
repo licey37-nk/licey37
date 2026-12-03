@@ -876,11 +876,11 @@
     function aiCtxTokens37() {
       try {
         if (typeof dbLoad === 'function') {
-          const n = parseInt(dbLoad('ai_ctx_tokens', 12000), 10);
+          const n = parseInt(dbLoad('ai_ctx_tokens', 45000), 10);
           if (isFinite(n) && n >= 1000 && n <= 120000) return n;
         }
       } catch (e37) {}
-      return 12000;
+      return 45000;
     }
     function aiIsTeacher37() {
       try {
@@ -1124,11 +1124,11 @@
     async function aiTryChannel37(p37, msgs37) {
       const ctrl37 = (typeof AbortController === 'function') ? new AbortController() : null;
       if (!aiActiveAbort37) aiActiveAbort37 = ctrl37;
-      const tmr37 = ctrl37 ? setTimeout(function () { try { ctrl37.abort(); } catch (eA37) {} }, p37.glm ? 15000 : 12000) : null;
+      const tmr37 = ctrl37 ? setTimeout(function () { try { ctrl37.abort(); } catch (eA37) {} }, p37.glm ? 120000 : 90000) : null;
       try {
         const body37 = p37.glm
-          ? { channel: 'glm', messages: msgs37, max_tokens: 1500 }
-          : { model: p37.model, messages: msgs37, max_tokens: 1500, temperature: 0.7 };
+          ? { channel: 'glm', messages: msgs37, max_tokens: 15000 }
+          : { model: p37.model, messages: msgs37, max_tokens: 15000, temperature: 0.7 };
         const resp37 = await fetch(p37.url, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -3250,6 +3250,7 @@
           '<div class="ai-limit-chips">' +
           '<button data-ai-limit-chip="16000">16 000</button>' +
           '<button data-ai-limit-chip="32000">32 000</button>' +
+          '<button data-ai-limit-chip="45000">45 000</button>' +
           '<button data-ai-limit-chip="120000">120 000</button>' +
           '<button data-ai-limit-chip="custom">Своё число…</button>' +
           '</div>' +
@@ -3320,7 +3321,7 @@
               if (!n37 || !n37.id || mySeen37.indexOf(n37.id) !== -1) continue;
               mySeen37.push(n37.id);
               if (n37.type === 'approved' && Number(n37.limit) > 0) {
-                const newCtx37 = Math.max(1000, Math.min(120000, Math.floor(Number(n37.limit) || 12000)));
+                const newCtx37 = Math.max(1000, Math.min(120000, Math.floor(Number(n37.limit) || 45000)));
                 if (typeof dbSave === 'function') dbSave('ai_ctx_tokens', newCtx37);
                 else { try { localStorage.setItem('lp37_ai_ctx_tokens', JSON.stringify(newCtx37)); } catch (e537) {} }
                 aiSysMsg37('🎉 Контекст памяти увеличен до ' + newCtx37.toLocaleString('ru-RU') + ' токенов! Теперь наставник помнит гораздо больше — приятной учёбы!');
