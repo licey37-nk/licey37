@@ -2396,6 +2396,7 @@
         setTimeout(function () { try { const i = document.getElementById('ai-input'); if (i) i.focus(); } catch (e37) {} }, 100);
       } else {
         try { if (aiMicRec37) aiMicStop37(false); } catch (eM37) {}
+        try { if (aiMicSrOnly37) aiMicSrCancel37(); } catch (eM237) {}
         persistAiState37();
         win.style.display = 'none';
         fab.style.display = 'flex';
@@ -3109,7 +3110,7 @@
         if (!aiPendingPhotos37.length && !aiPendingAudio37 && !aiMicRec37) { row.style.display = 'none'; row.innerHTML = ''; return; }
         row.style.display = 'flex';
         let html37 = '';
-        if (aiMicRec37) html37 += '<div class="ai-att-chip ai-att-rec"><span class="ai-rec-dot"></span><span id="ai-rec-timer">0:00</span><span class="ai-wave37" id="ai-wave37">' + '<i></i>'.repeat(14) + '</span><span class="ai-att-rlbl">' + (aiMicLock37 ? 'запись продолжается…' : 'идёт запись…') + '</span>' + (aiMicLock37 ? '<button type="button" data-ai-rec-done="1">Готово ✓</button>' : '') + '</div>';
+        if (aiMicRec37 || aiMicSrOnly37) html37 += '<div class="ai-att-chip ai-att-rec"><span class="ai-rec-dot"></span><span id="ai-rec-timer">0:00</span><span class="ai-wave37" id="ai-wave37">' + '<i></i>'.repeat(14) + '</span><span class="ai-att-rlbl">' + (aiMicLock37 ? 'запись продолжается…' : 'идёт запись…') + '</span>' + (aiMicLock37 ? '<button type="button" data-ai-rec-done="1">Готово ✓</button>' : '') + '</div>';
         html37 += aiPendingPhotos37.map(function (p37, i37) {
           return '<div class="ai-att-chip"><img src="' + p37 + '" alt="фото">' +
             '<button type="button" data-ai-att-del="' + i37 + '" title="Убрать фото">✕</button></div>';
@@ -3224,6 +3225,8 @@ function aiDownscaleImage37(dataUrl, cb) {
     let aiMicStartTs37 = 0, aiMicTap37 = false, aiMicSupClick37 = false, aiMicTimer37 = null;
     let aiMicLock37 = false, aiMicDownY37 = 0, aiMicLastSpeech37 = 0;
     let aiMicAnalyser37 = null, aiMicAudioCtx37 = null, aiMicSrc37 = null, aiMicData37 = null;
+    let aiMicMobile37 = /Android|iPhone|iPad|Mobi/i.test(navigator.userAgent || '');
+    let aiMicSrOnly37 = false, aiMicSrErr37 = '', aiMicSrFinishing37 = false, aiMicSrDone37 = true;
     let aiPendingAudio37 = null;
     function aiMicDurText37(sec37) {
       const m37 = Math.floor(sec37 / 60), s37 = sec37 % 60;
@@ -3267,7 +3270,7 @@ function aiDownscaleImage37(dataUrl, cb) {
                   try { if (typeof toast === 'function') toast('🎤 → 📝 Голос распознан, отправляю…', 'success'); } catch (e37) {}
                   setTimeout(function () { try { aiSend(); } catch (e37) {} }, 250);
                 } else {
-                  try { if (typeof toast === 'function') toast('🎤 Не расслышал речь — попробуй ещё раз, ближе к микрофону.', 'info'); } catch (e37) {}
+                  try { if (typeof toast === 'function') toast('🎤 ' + aiMicSrErrText37(), 'info'); } catch (e37) {}
                 }
               } catch (e37) { aiMicCleanup37(); }
             }, 1500);
@@ -3280,7 +3283,9 @@ function aiDownscaleImage37(dataUrl, cb) {
       try {
         aiMicSrText37 = '';
         aiMicSrInter37 = '';
+        aiMicSrErr37 = '';
         aiMicLock37 = false;
+        if (aiMicMobile37) { aiMicSrVoice37(); return; }
         if (!navigator.mediaDevices || !window.MediaRecorder) { aiMicDictate37(); return; }
         navigator.mediaDevices.getUserMedia({ audio: true }).then(function (stream37) {
           try {
@@ -3341,6 +3346,7 @@ function aiDownscaleImage37(dataUrl, cb) {
                 const sr37 = new SR37();
                 sr37.lang = 'ru-RU'; sr37.interimResults = false; sr37.continuous = true;
                 sr37.onresult = function (ev37) { try { aiMicLastSpeech37 = Date.now(); for (let i = 0; i < ev37.results.length; i++) { const rr37 = ev37.results[i]; if (rr37.isFinal) { aiMicSrText37 += ' ' + rr37[0].transcript; aiMicSrInter37 = ''; } else { aiMicSrInter37 = rr37[0].transcript; } } } catch (eR37) {} };
+                sr37.onerror = function (ev37) { try { aiMicSrErr37 = String((ev37 && ev37.error) || ''); } catch (e37) {} };
                 sr37.onend = function () { try { if (aiMicRec37) { try { sr37.start(); } catch (e37) {} } } catch (e37) {} };
                 try { sr37.start(); aiMicSr37 = sr37; } catch (eS37) {}
               }
@@ -3352,10 +3358,115 @@ function aiDownscaleImage37(dataUrl, cb) {
         }).catch(function () { try { aiMicDictate37(); } catch (e37) {} });
       } catch (eMi37) {}
     }
+    function aiMicSrErrText37() {
+      const e37 = String(aiMicSrErr37 || '');
+      if (e37 === 'network') return 'Нет связи с сервисом распознавания — проверь интернет и попробуй снова.';
+      if (e37 === 'not-allowed' || e37 === 'service-not-allowed') return 'Браузеру запрещён микрофон — разреши доступ к микрофону для сайта в настройках.';
+      if (e37 === 'audio-capture') return 'Микрофон не найден или занят другим приложением — закрой диктофон/звонки и попробуй снова.';
+      if (e37 === 'no-speech') return 'Речь не услышана — говори чуть ближе к микрофону.';
+      return 'Не расслышал речь — попробуй ещё раз, ближе к микрофону.';
+    }
+    function aiMicSrVoice37() {
+      try {
+        const SR37 = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (!SR37) { if (typeof toast === 'function') toast('🎤 Распознавание речи не поддерживается этим браузером — попробуй Chrome.', 'info'); return; }
+        aiMicSrOnly37 = true;
+        aiMicSrFinishing37 = false;
+        aiMicSrDone37 = false;
+        const sr37 = new SR37();
+        sr37.lang = 'ru-RU';
+        sr37.interimResults = true;
+        sr37.continuous = false;
+        sr37.maxAlternatives = 1;
+        sr37.onresult = function (ev37) {
+          try {
+            aiMicLastSpeech37 = Date.now();
+            for (let i = 0; i < ev37.results.length; i++) {
+              const rr37 = ev37.results[i];
+              if (rr37.isFinal) { aiMicSrText37 += ' ' + rr37[0].transcript; aiMicSrInter37 = ''; }
+              else { aiMicSrInter37 = rr37[0].transcript; }
+            }
+          } catch (eR37) {}
+        };
+        sr37.onerror = function (ev37) { try { aiMicSrErr37 = String((ev37 && ev37.error) || ''); } catch (e37) {} };
+        sr37.onend = function () {
+          try {
+            if (!aiMicSrOnly37 || aiMicSrFinishing37) return;
+            setTimeout(function () { try { aiMicSrFinish37(); } catch (e37) {} }, 800);
+          } catch (e37) {}
+        };
+        aiMicSr37 = sr37;
+        aiMicStartTs37 = Date.now();
+        aiMicLastSpeech37 = Date.now();
+        aiMicBtnState37(true);
+        aiAttachRender37();
+        aiMicTimer37 = setInterval(function () {
+          try {
+            const el37 = document.getElementById('ai-rec-timer');
+            if (el37) el37.textContent = aiMicDurText37(Math.floor((Date.now() - aiMicStartTs37) / 1000));
+            const wave37 = document.getElementById('ai-wave37');
+            if (wave37) {
+              const active37 = Date.now() - aiMicLastSpeech37 < 1500;
+              const bars37 = wave37.children;
+              for (let i = 0; i < bars37.length; i++) {
+                const k37 = active37 ? (0.35 + 0.65 * Math.abs(Math.sin((Date.now() / 140) + i * 1.1))) : 0;
+                bars37[i].style.height = Math.max(3, Math.round(3 + (active37 ? 16 : 0) * k37)) + 'px';
+              }
+            }
+            if (Date.now() - aiMicLastSpeech37 > 7000) { aiMicSrStop37(); }
+            else if (Date.now() - aiMicStartTs37 > 180000) { aiMicSrStop37(); }
+          } catch (e37) {}
+        }, 120);
+        try { sr37.start(); } catch (eSt37) { aiMicSrCancel37(); }
+        try { if (typeof toast === 'function') toast('🎤 Слушаю… скажи вопрос — сам распознаю и отправлю.', 'info'); } catch (e37) {}
+      } catch (eMi37) {}
+    }
+    function aiMicSrStop37() {
+      try {
+        if (aiMicSrFinishing37) return;
+        aiMicSrFinishing37 = true;
+        try { if (aiMicTimer37) { clearInterval(aiMicTimer37); aiMicTimer37 = null; } } catch (e37) {}
+        try { if (aiMicSr37) { try { aiMicSr37.stop(); } catch (eS37) {} } } catch (e37) {}
+        setTimeout(function () { try { aiMicSrFinish37(); } catch (e37) {} }, 800);
+      } catch (e37) {}
+    }
+    function aiMicSrCancel37() {
+      try {
+        aiMicSrOnly37 = false;
+        aiMicSrFinishing37 = true;
+        try { if (aiMicTimer37) { clearInterval(aiMicTimer37); aiMicTimer37 = null; } } catch (e37) {}
+        try { if (aiMicSr37) { try { aiMicSr37.abort(); } catch (eS37) {} aiMicSr37 = null; } } catch (e37) {}
+        aiMicBtnState37(false);
+        aiAttachRender37();
+      } catch (e37) {}
+    }
+    function aiMicSrFinish37() {
+      try {
+        if (aiMicSrDone37) return;
+        aiMicSrDone37 = true;
+        if (aiMicSrFinishing37 && !aiMicSrOnly37) return;
+        aiMicSrOnly37 = false;
+        aiMicSrFinishing37 = false;
+        try { if (aiMicTimer37) { clearInterval(aiMicTimer37); aiMicTimer37 = null; } } catch (e37) {}
+        try { if (aiMicSr37) { try { aiMicSr37.abort(); } catch (eS37) {} aiMicSr37 = null; } } catch (e37) {}
+        aiMicBtnState37(false);
+        aiAttachRender37();
+        const t37 = String(aiMicSrText37 || '').trim() || String(aiMicSrInter37 || '').trim();
+        if (t37) {
+          const inp37 = document.getElementById('ai-input');
+          if (inp37) { inp37.value = t37; try { autoGrowAiInput37(); } catch (e37) {} }
+          try { if (typeof toast === 'function') toast('🎤 → 📝 Голос распознан, отправляю…', 'success'); } catch (e37) {}
+          setTimeout(function () { try { aiSend(); } catch (e37) {} }, 250);
+        } else {
+          try { if (typeof toast === 'function') toast('🎤 ' + aiMicSrErrText37(), 'info'); } catch (e37) {}
+        }
+      } catch (e37) {}
+    }
     function aiMicToggle37() {
       try {
         if (aiMicSupClick37) { aiMicSupClick37 = false; return; }
         if (aiMicTap37) { aiMicTap37 = false; return; }
+        if (aiMicSrOnly37) { aiMicSrStop37(); return; }
         if (aiMicRec37) { aiMicStop37(true); return; }
         aiMicTap37 = true;
         aiMicStart37();
