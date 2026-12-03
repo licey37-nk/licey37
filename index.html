@@ -4824,6 +4824,173 @@
       #top-ticker[data-ticker-marquee="true"] #top-ticker-text { animation: none !important; padding-left: 0 !important; }
       .tab-panel.active .grid > .card, .tab-panel.active, .btn-white::after { animation: none !important; }
     }
+
+    /* ============ SITE POLISH v3 — жёсткая полировка всех разделов ============ */
+
+    /* Живой ambient-фон: два медленно дрейфующих световых пятна */
+    body::before,
+    body::after {
+      content: '';
+      position: fixed;
+      z-index: -1;
+      border-radius: 50%;
+      pointer-events: none;
+      filter: blur(85px);
+      will-change: transform;
+    }
+
+    body::before {
+      width: 540px;
+      height: 540px;
+      top: -170px;
+      left: -150px;
+      background: radial-gradient(circle, var(--primary) 0%, transparent 70%);
+      opacity: 0.13;
+      animation: l37drift1 28s ease-in-out infinite alternate;
+    }
+
+    body::after {
+      width: 500px;
+      height: 500px;
+      bottom: -190px;
+      right: -140px;
+      background: radial-gradient(circle, var(--accent) 0%, transparent 70%);
+      opacity: 0.11;
+      animation: l37drift2 34s ease-in-out infinite alternate;
+    }
+
+    @keyframes l37drift1 {
+      from { transform: translate(0, 0) scale(1); }
+      to { transform: translate(130px, 90px) scale(1.18); }
+    }
+
+    @keyframes l37drift2 {
+      from { transform: translate(0, 0) scale(1); }
+      to { transform: translate(-110px, -80px) scale(1.12); }
+    }
+
+    /* Плавный дорогой переход между вкладками */
+    .tab-panel.active {
+      animation: l37tabin 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @keyframes l37tabin {
+      from { opacity: 0; transform: translateY(14px) scale(0.995); }
+      to { opacity: 1; transform: none; }
+    }
+
+    /* Карточки: мягкое свечение и световой блик при наведении */
+    .card { position: relative; }
+
+    .card::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.3s ease;
+      background: radial-gradient(600px 220px at 18% 0%, var(--primary-soft), transparent 62%);
+    }
+
+    .card:hover::after { opacity: 1; }
+
+    .card:hover { border-color: var(--primary-soft); }
+
+    /* Появление карточек при входе в раздел / при скролле (класс ставит JS) */
+    .tab-panel .card.l37-visible {
+      animation: l37rise 0.55s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+    }
+
+    @keyframes l37rise {
+      from { opacity: 0; transform: translateY(20px) scale(0.985); }
+    }
+
+    /* Активная вкладка навигации: пружинка */
+    nav button.active {
+      animation: l37navpop 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @keyframes l37navpop {
+      from { transform: scale(0.9); }
+      to { transform: scale(1); }
+    }
+
+    /* Кнопки: отклик и мягкое давление */
+    .btn {
+      transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s, filter 0.25s, background-color 0.2s, border-color 0.2s, color 0.2s;
+    }
+
+    .btn:hover { transform: translateY(-1.5px); }
+
+    .btn:active { transform: translateY(0) scale(0.965); }
+
+    .btn-primary:hover {
+      box-shadow: 0 10px 26px var(--primary-soft), 0 4px 12px var(--primary-soft);
+      filter: brightness(1.06) saturate(1.08);
+    }
+
+    /* Иконки заголовков разделов: игривый кивок при наведении */
+    .section-icon { transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1); }
+
+    .section-title:hover .section-icon {
+      animation: l37wiggle 0.6s ease;
+      transform: scale(1.08);
+    }
+
+    @keyframes l37wiggle {
+      0%, 100% { transform: rotate(0) scale(1.08); }
+      25% { transform: rotate(-9deg) scale(1.1); }
+      60% { transform: rotate(8deg) scale(1.1); }
+    }
+
+    /* Бейдж на баннере главной: лёгкий парящий полёт */
+    .hero-badge {
+      animation: l37float 4.5s ease-in-out infinite;
+    }
+
+    @keyframes l37float {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-6px); }
+    }
+
+    /* Поля ввода: четвёртое свечение фокуса */
+    input:focus,
+    textarea:focus,
+    select:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px var(--primary-soft), 0 0 0 1px var(--primary);
+    }
+
+    /* Дорогой градиентный скроллбар */
+    ::-webkit-scrollbar-thumb {
+      background: linear-gradient(180deg, var(--primary), var(--accent));
+      border: 2px solid var(--bg);
+      border-radius: 8px;
+    }
+
+    ::-webkit-scrollbar-thumb:hover {
+      background: linear-gradient(180deg, var(--accent), var(--primary));
+    }
+
+    /* Уважение к Reduced Motion */
+    @media (prefers-reduced-motion: reduce) {
+      body::before,
+      body::after,
+      nav button.active,
+      .hero-badge,
+      .tab-panel.active,
+      .tab-panel .card.l37-visible {
+        animation: none !important;
+      }
+
+      body::before,
+      body::after {
+        display: none;
+      }
+    }
+
   </style>
 </head>
 <body class="theme-light">
@@ -22461,6 +22628,78 @@ try {
     try { l37MaintBtnSync37(); } catch (eMs37) { /* тихо */ }
     try { setInterval(function () { try { l37MaintBtnSync37(); } catch (eMs237) { /* тихо */ } }, 2000); } catch (eMs337) { /* тихо */ }
     try { setInterval(function () { try { l37MaintCheck37(); } catch (eMc37) { /* тихо */ } }, 60000); } catch (eMc237) { /* тихо */ }
+  </script>
+  <script>
+  /* ============ SITE POLISH v3: микро-взаимодействия (ripple, reveal, lazy) ============ */
+  (function () {
+    try {
+      var de37 = document.documentElement;
+      de37.classList.add('l37-js');
+
+      var st37 = document.createElement('style');
+      st37.textContent = '.l37-ripple{position:absolute;border-radius:50%;background:rgba(255,255,255,.45);transform:scale(0);animation:l37rip .55s ease-out forwards;pointer-events:none;mix-blend-mode:overlay}@keyframes l37rip{to{transform:scale(3.4);opacity:0}}';
+      document.head.appendChild(st37);
+
+      function rip37(btn) {
+        if (!btn || btn.dataset.l37rip) return;
+        btn.dataset.l37rip = '1';
+        try {
+          if (getComputedStyle(btn).position === 'static') btn.style.position = 'relative';
+          btn.addEventListener('pointerdown', function (e) {
+            var r = btn.getBoundingClientRect();
+            var d = Math.max(r.width, r.height);
+            var s = document.createElement('span');
+            s.className = 'l37-ripple';
+            s.style.width = s.style.height = d + 'px';
+            s.style.left = (e.clientX - r.left - d / 2) + 'px';
+            s.style.top = (e.clientY - r.top - d / 2) + 'px';
+            btn.appendChild(s);
+            setTimeout(function () { s.remove(); }, 620);
+          });
+        } catch (eR) {}
+      }
+
+      Array.prototype.forEach.call(document.querySelectorAll('.btn'), rip37);
+
+      var io37 = null;
+      if ('IntersectionObserver' in window) {
+        io37 = new IntersectionObserver(function (es) {
+          es.forEach(function (en) {
+            if (!en.isIntersecting) return;
+            var el = en.target;
+            try {
+              var sibs = Array.prototype.slice.call(el.parentElement.children).filter(function (c) { return c.classList && c.classList.contains('card'); });
+              el.style.animationDelay = Math.min(Math.max(sibs.indexOf(el), 0) * 70, 420) + 'ms';
+            } catch (eD) {}
+            el.classList.add('l37-visible');
+            io37.unobserve(el);
+          });
+        }, { threshold: 0.06 });
+      }
+
+      function watch37() {
+        var list = document.querySelectorAll('.tab-panel .card:not(.l37-visible)');
+        Array.prototype.forEach.call(list, function (c) {
+          if (io37) io37.observe(c); else c.classList.add('l37-visible');
+        });
+        Array.prototype.forEach.call(document.querySelectorAll('img:not([loading])'), function (im) {
+          im.loading = 'lazy';
+        });
+      }
+
+      watch37();
+
+      var pend37 = false;
+      new MutationObserver(function () {
+        if (pend37) return;
+        pend37 = true;
+        requestAnimationFrame(function () {
+          pend37 = false;
+          watch37();
+        });
+      }).observe(document.body, { childList: true, subtree: true });
+    } catch (eP) {}
+  })();
   </script>
   <script src="ai-engine.js?v=51"></script>
 </body>
