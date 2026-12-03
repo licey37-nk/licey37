@@ -3118,7 +3118,7 @@
         if (!aiPendingPhotos37.length && !aiPendingAudio37 && !aiMicRec37) { row.style.display = 'none'; row.innerHTML = ''; return; }
         row.style.display = 'flex';
         let html37 = '';
-        if (aiMicRec37) html37 += '<div class="ai-att-chip ai-att-rec"><span class="ai-rec-dot"></span><span id="ai-rec-timer">0:00</span><span class="ai-att-rlbl">идёт запись…</span></div>';
+        if (aiMicRec37) html37 += '<div class="ai-att-chip ai-att-rec"><span class="ai-rec-dot"></span><span id="ai-rec-timer">0:00</span><span class="ai-att-rlbl">' + (aiMicLock37 ? 'запись продолжается…' : 'идёт запись…') + '</span>' + (aiMicLock37 ? '<button type="button" data-ai-rec-done="1">Готово ✓</button>' : '') + '</div>';
         html37 += aiPendingPhotos37.map(function (p37, i37) {
           return '<div class="ai-att-chip"><img src="' + p37 + '" alt="фото">' +
             '<button type="button" data-ai-att-del="' + i37 + '" title="Убрать фото">✕</button></div>';
@@ -3135,6 +3135,13 @@
             } catch (eD37) {}
           });
         }
+        const done37 = row.querySelector('[data-ai-rec-done]');
+        if (done37) done37.addEventListener('click', function (e37) {
+          try {
+            e37.stopPropagation();
+            aiMicStop37(true);
+          } catch (eD37) {}
+        });
         const adel37 = row.querySelector('[data-ai-aud-del]');
         if (adel37) adel37.addEventListener('click', function (e37) {
           try {
@@ -3224,6 +3231,7 @@ function aiDownscaleImage37(dataUrl, cb) {
     let aiMicRec37 = null, aiMicStream37 = null, aiMicChunks37 = [];
     let aiMicSr37 = null, aiMicSrText37 = '';
     let aiMicStartTs37 = 0, aiMicTap37 = false, aiMicSupClick37 = false, aiMicTimer37 = null;
+    let aiMicLock37 = false, aiMicDownY37 = 0;
     let aiPendingAudio37 = null;
     function aiMicDurText37(sec37) {
       const m37 = Math.floor(sec37 / 60), s37 = sec37 % 60;
@@ -3240,6 +3248,7 @@ function aiDownscaleImage37(dataUrl, cb) {
       try { if (aiMicSr37) { try { aiMicSr37.stop(); } catch (eS37) {} aiMicSr37 = null; } } catch (e37) {}
       try { if (aiMicStream37) { aiMicStream37.getTracks().forEach(function (t37) { try { t37.stop(); } catch (eT37) {} }); aiMicStream37 = null; } } catch (e37) {}
       aiMicChunks37 = [];
+      aiMicLock37 = false;
       aiMicBtnState37(false);
       aiAttachRender37();
     }
@@ -3275,6 +3284,7 @@ function aiDownscaleImage37(dataUrl, cb) {
     function aiMicStart37() {
       try {
         aiMicSrText37 = '';
+        aiMicLock37 = false;
         if (!navigator.mediaDevices || !window.MediaRecorder) { aiMicDictate37(); return; }
         navigator.mediaDevices.getUserMedia({ audio: true }).then(function (stream37) {
           try {
@@ -3445,14 +3455,25 @@ function aiSpeakPlain37(ts) {
         document.addEventListener('pointerdown', function (e) {
           try {
             if (!e.target || !e.target.closest || !e.target.closest('#ai-mic-btn')) return;
+            aiMicDownY37 = e.clientY || 0;
             if (!aiMicRec37 && !aiMicSr37) { aiMicTap37 = true; aiMicStart37(); }
           } catch (e37) {}
         });
         document.addEventListener('pointerup', function (e) {
           try {
             if (!e.target || !e.target.closest || !e.target.closest('#ai-mic-btn')) return;
-            if (aiMicRec37 && Date.now() - aiMicStartTs37 >= 700) { aiMicSupClick37 = true; aiMicStop37(true); }
+            if (!aiMicRec37 || aiMicLock37) return;
+            if (Date.now() - aiMicStartTs37 >= 700) { aiMicSupClick37 = true; aiMicStop37(true); }
           } catch (e37) {}
+        });
+        document.addEventListener('pointermove', function (e) {
+          try {
+            if (!aiMicRec37 || aiMicLock37) return;
+            if (aiMicDownY37 && (aiMicDownY37 - (e.clientY || 0)) > 48) { aiMicLock37 = true; aiAttachRender37(); }
+          } catch (e37) {}
+        });
+        document.addEventListener('pointercancel', function () {
+          try { if (aiMicRec37 && !aiMicLock37) aiMicStop37(false); } catch (e37) {}
         });
       } catch (e37) {}
       try {
