@@ -1104,68 +1104,130 @@
       if (glm.length && Date.now() >= aiFbOff37.glm) return glm.concat(rest);
       return rest;
     }
+    /* ====== ЛИПКАЯ МОДЕЛЬ: чат «приклеивается» к модели, которая ответила первой.
+       Если она перегружена/легла — через 2,5 сек параллельно стартует следующая,
+       побеждает та, что ответила первой. Новая модель сразу видит всю историю
+       диалога (она и так входит в каждый запрос) и продолжает тем же тоном.
+       «✨ Новый чат» сбрасывает привязку. ====== */
+    let AI_STICKY37 = { key: '', model: '' };
+    function aiStickyGet37() {
+      try { if (AI_STICKY37.key === String(aiSessionId37 || 'default')) return AI_STICKY37.model; } catch (e37) {}
+      return '';
+    }
+    function aiStickySet37(id37) {
+      try { AI_STICKY37 = { key: String(aiSessionId37 || 'default'), model: String(id37 || '') }; } catch (e37) {}
+    }
+    function aiStickyReset37() { try { AI_STICKY37 = { key: '', model: '' }; } catch (e37) {} }
+    /* одна попытка в одном канале: возвращает { id, text } или бросает ошибку */
+    async function aiTryChannel37(p37, msgs37) {
+      const ctrl37 = (typeof AbortController === 'function') ? new AbortController() : null;
+      if (!aiActiveAbort37) aiActiveAbort37 = ctrl37;
+      const tmr37 = ctrl37 ? setTimeout(function () { try { ctrl37.abort(); } catch (eA37) {} }, p37.glm ? 15000 : 12000) : null;
+      try {
+        const body37 = p37.glm
+          ? { channel: 'glm', messages: msgs37, max_tokens: 1500 }
+          : { model: p37.model, messages: msgs37, max_tokens: 1500, temperature: 0.7 };
+        const resp37 = await fetch(p37.url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body37),
+          signal: ctrl37 ? ctrl37.signal : undefined
+        });
+        if (!resp37.ok) throw new Error('HTTP ' + resp37.status);
+        const data37 = await resp37.json();
+        let c37 = (p37.glm && data37 && data37.reply) ? data37.reply
+          : data37 && data37.choices && data37.choices[0] && data37.choices[0].message && data37.choices[0].message.content;
+        try {
+          const m37 = (data37 && data37.choices && data37.choices[0] && data37.choices[0].message) || {};
+          let r37 = m37.reasoning_content || m37.reasoning || '';
+          if (!r37 && typeof c37 === 'string' && c37.indexOf('</think}') === -1 && c37.indexOf('</think') !== -1) {
+            const pr37 = c37.split('</think');
+            r37 = String(pr37[0] || '').replace(/<think[^>]*>/g, '');
+            c37 = pr37.slice(1).join('</think').replace(/^[^>]*>/, '');
+          }
+          if (r37) {
+            const flat37 = String(r37).replace(/\s+/g, ' ').trim();
+            const lines37 = flat37.match(/[^.!?]+[.!?]+\s?|[^.!?]+$/g) || [flat37];
+            for (let k = 0; k < Math.min(6, lines37.length); k++) {
+              const ln37 = lines37[k].trim();
+              if (ln37) aiAddStep37('🧠 ' + (ln37.length > 140 ? ln37.slice(0, 140) + '…' : ln37));
+            }
+          }
+        } catch (eRr37) {}
+        if (!c37 || !String(c37).trim()) throw new Error('empty reply');
+        return { id: p37.id, text: String(c37).trim() };
+      } finally {
+        if (tmr37) clearTimeout(tmr37);
+        if (aiActiveAbort37 === ctrl37) aiActiveAbort37 = null;
+      }
+    }
+    /* ХЕДЖ: первая модель стартует сразу; если за 2,5 сек не ответила — параллельно стартует вторая.
+       Возвращается первый успешный ответ; если обе не смогли — null (дальше пойдёт обычный перебор). */
+    function aiHedge37(p1, p2, msgs37, say37) {
+      return new Promise(function (resolve) {
+        let done37 = false, failed37 = 0;
+        const fin37 = function () { failed37++; if (!done37 && failed37 >= 2) { done37 = true; resolve(null); } };
+        const start37 = function (p37, delay37) {
+          setTimeout(function () {
+            if (done37) return;
+            aiTryChannel37(p37, msgs37).then(function (r37) {
+              if (!done37) { done37 = true; resolve(r37); }
+            }).catch(function () {
+              if (!done37) { if (say37) say37('🔄 Этот источник не отвечает — смотрю дальше...'); fin37(); }
+            });
+          }, delay37);
+        };
+        start37(p1, 0);
+        start37(p2, 2500);
+      });
+    }
     async function aiCloudAnswer37(text) {
       if (typeof fetch !== 'function') return '';
       try { await aiTeacherCtxRefresh37(); } catch (eT37) {}
       const msgs37 = aiFbMessages37(text);
-      const order37 = aiFbOrder37();
+      let order37 = aiFbOrder37();
+      const stick37 = aiStickyGet37();
+      if (stick37) {
+        let si37 = -1;
+        for (let sc37 = 0; sc37 < order37.length; sc37++) { if (order37[sc37].id === stick37) { si37 = sc37; break; } }
+        if (si37 > 0 && Date.now() >= aiFbOff37[stick37]) order37 = [order37[si37]].concat(order37.slice(0, si37), order37.slice(si37 + 1));
+      }
       /* названия моделей и каналов — внутренняя кухня, в «ходе мыслей» не показываем */
-      let fbSaid37 = false;
-      for (let i = 0; i < order37.length; i++) {
-        const p37 = order37[i];
-        if (Date.now() < aiFbOff37[p37.id]) continue;
-        try { aiAddStep37(fbSaid37 ? '🔄 Пробую ещё один источник...' : '🌐 Ищу ответ в открытом интернете...'); fbSaid37 = true; } catch (eTs37) {}
-        try {
-          const ctrl37 = (typeof AbortController === 'function') ? new AbortController() : null;
-          aiActiveAbort37 = ctrl37;
-          const tmr37 = ctrl37 ? setTimeout(function () { try { ctrl37.abort(); } catch (eA37) {} }, p37.glm ? 15000 : 12000) : null;
-          const body37 = p37.glm
-            ? { channel: 'glm', messages: msgs37, max_tokens: 1500 }
-            : { model: p37.model, messages: msgs37, max_tokens: 1500, temperature: 0.7 };
-          const resp37 = await fetch(p37.url, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(body37),
-            signal: ctrl37 ? ctrl37.signal : undefined
-          });
-          if (tmr37) clearTimeout(tmr37);
-          if (!resp37.ok) throw new Error('HTTP ' + resp37.status);
-          const data37 = await resp37.json();
-          aiActiveAbort37 = null;
-          /* GLM через мост отвечает { reply: "..." }, остальные — OpenAI-формат */
-          let c37 = (p37.glm && data37 && data37.reply) ? data37.reply
-            : data37 && data37.choices && data37.choices[0] && data37.choices[0].message && data37.choices[0].message.content;
-          /* показываем настоящий ход мыслей модели, если он пришёл */
+      const say37 = function (m37) { try { aiAddStep37(m37); } catch (e37) {} };
+      const alive37 = order37.filter(function (p) { return Date.now() >= aiFbOff37[p.id]; });
+      const win37 = function (r37) {
+        aiFbFails37[r37.id] = 0;
+        /* OVH: 2 запроса/мин — после успеха пауза ~25 сек; GLM (Z.AI): пауза ~15 сек по частоте */
+        if (r37.id === 'ovh') aiFbOff37.ovh = Date.now() + 25000;
+        if (r37.id === 'glm') aiFbOff37.glm = Date.now() + 15000;
+        aiStickySet37(r37.id);
+        return r37.text;
+      };
+      if (alive37.length >= 2) {
+        say37('🌐 Ищу ответ в открытом интернете...');
+        const hedged37 = await aiHedge37(alive37[0], alive37[1], msgs37, say37);
+        if (hedged37) return win37(hedged37);
+        for (let i = 2; i < alive37.length; i++) {
+          const p37 = alive37[i];
+          say37('🔄 Пробую ещё один источник...');
           try {
-            const m37 = (data37 && data37.choices && data37.choices[0] && data37.choices[0].message) || {};
-            let r37 = m37.reasoning_content || m37.reasoning || '';
-            if (!r37 && typeof c37 === 'string' && c37.indexOf('</think}') === -1 && c37.indexOf('</think') !== -1) {
-              const pr37 = c37.split('</think');
-              r37 = String(pr37[0] || '').replace(/<think[^>]*>/g, '');
-              c37 = pr37.slice(1).join('</think').replace(/^[^>]*>/, '');
-            }
-            if (r37) {
-              const flat37 = String(r37).replace(/\s+/g, ' ').trim();
-              const lines37 = flat37.match(/[^.!?]+[.!?]+\s?|[^.!?]+$/g) || [flat37];
-              for (let k = 0; k < Math.min(6, lines37.length); k++) {
-                const ln37 = lines37[k].trim();
-                if (ln37) aiAddStep37('🧠 ' + (ln37.length > 140 ? ln37.slice(0, 140) + '…' : ln37));
-              }
-            }
-          } catch (eRr37) {}
-          if (!c37 || !String(c37).trim()) throw new Error('empty reply');
-          aiFbFails37[p37.id] = 0;
-          /* OVH: 2 запроса/мин — после успеха держим паузу ~25 сек,
-             чтобы следующий вопрос не попал в 429, а ушёл сразу на LLM7/Kilo */
-          if (p37.id === 'ovh') aiFbOff37.ovh = Date.now() + 25000;
-          /* GLM (Z.AI): держим паузу ~15 сек, чтобы следующий вопрос не попал в 429 по частоте */
-          if (p37.id === 'glm') aiFbOff37.glm = Date.now() + 15000;
-          return String(c37).trim();
+            const r37 = await aiTryChannel37(p37, msgs37);
+            return win37(r37);
+          } catch (eF37) {
+            aiFbFails37[p37.id]++;
+            if (aiFbFails37[p37.id] >= 2) { aiFbOff37[p37.id] = Date.now() + 60000; aiFbFails37[p37.id] = 0; }
+          }
+        }
+        return '';
+      }
+      for (let i = 0; i < alive37.length; i++) {
+        const p37 = alive37[i];
+        say37('🌐 Ищу ответ в открытом интернете...');
+        try {
+          const r37 = await aiTryChannel37(p37, msgs37);
+          return win37(r37);
         } catch (eF37) {
-          aiActiveAbort37 = null;
-          try { aiAddStep37('🔄 Этот источник не отвечает — смотрю дальше...'); } catch (eTs37) {}
           aiFbFails37[p37.id]++;
-          /* лимит кончился: канал «спит» 1 минуту, потом снова пробуется — серверы не засоряем */
           if (aiFbFails37[p37.id] >= 2) { aiFbOff37[p37.id] = Date.now() + 60000; aiFbFails37[p37.id] = 0; }
         }
       }
@@ -3042,6 +3104,7 @@
         aiSessionSave37();
         aiChat = [];
         aiSessionId37 = 's' + Date.now().toString(36);
+        aiStickyReset37();
         aiUserMsgCount = 0;
         closeAiPanels37();
         renderAiMsgs();
