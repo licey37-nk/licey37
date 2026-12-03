@@ -5120,6 +5120,82 @@
       }
     }
 
+
+    /* ============ SITE POLISH v6 — движок адаптации под устройство ============
+       JS-движок вешает на <html> классы: l37-dev-phone / l37-dev-tablet /
+       l37-dev-laptop / l37-dev-desktop / l37-dev-wide, l37-touch / l37-mouse,
+       l37-portrait / l37-landscape, l37-short — и размеры подстраиваются сами. */
+
+    /* 📱 Телефон: компактнее всё, больше места контенту */
+    html.l37-dev-phone {
+      --header-height: 60px;
+      --radius: 16px;
+    }
+
+    html.l37-dev-phone main { padding: 16px 12px 56px; }
+
+    html.l37-dev-phone .card { padding: 16px; }
+
+    html.l37-dev-phone .grid { gap: 12px; }
+
+    html.l37-dev-phone .hero-banner { padding: 38px 18px; }
+
+    html.l37-dev-phone .section-title { gap: 10px; margin-bottom: 14px; }
+
+    html.l37-dev-phone .section-icon {
+      width: 44px;
+      height: 44px;
+      font-size: 1.35rem;
+      border-radius: 13px;
+    }
+
+    html.l37-dev-phone .section-title h2 { font-size: 1.28rem; }
+
+    html.l37-dev-phone nav button {
+      padding: 8px 13px;
+      font-size: 0.85rem;
+    }
+
+    html.l37-dev-phone .brand-logo {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+    }
+
+    /* 📲 Планшет: золотая середина */
+    html.l37-dev-tablet main { padding: 22px 16px 56px; }
+
+    html.l37-dev-tablet .card { padding: 20px; }
+
+    html.l37-dev-tablet .grid { gap: 16px; }
+
+    html.l37-dev-tablet .hero-banner { padding: 50px 30px; }
+
+    /* 💻 Ноутбук: как задумано */
+    html.l37-dev-laptop .card { padding: 24px; }
+
+    /* 🖥 Большой десктоп: чуть больше воздуха */
+    html.l37-dev-desktop .card { padding: 26px; }
+
+    html.l37-dev-wide main { max-width: 1320px; }
+
+    /* 👆 Тач-устройства: крупные зоны нажатия, никакой случайной печати при зажатии */
+    html.l37-touch nav button,
+    html.l37-touch .btn {
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html.l37-touch nav button { min-height: 38px; }
+
+    /* 🔁 Телефон поперёк (низкий экран): ещё компактнее */
+    html.l37-short {
+      --header-height: 56px;
+    }
+
+    html.l37-short .hero-banner { padding: 24px 18px; }
+
+    html.l37-short .section-title { margin-bottom: 12px; }
+
   </style>
 </head>
 <body class="theme-light">
@@ -22982,6 +23058,49 @@ try {
 
       fitChat37();
     } catch (eV5) {}
+  })();
+  </script>
+  <script>
+  /* ============ SITE POLISH v6: движок определения устройства ============ */
+  (function () {
+    try {
+      var de37 = document.documentElement;
+      var tmr37 = null;
+
+      function apply37() {
+        var w = window.innerWidth || de37.clientWidth || 0;
+        var h = window.innerHeight || de37.clientHeight || 0;
+        var touch = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+        de37.classList.toggle('l37-dev-phone', w < 640);
+        de37.classList.toggle('l37-dev-tablet', w >= 640 && w < 1024);
+        de37.classList.toggle('l37-dev-laptop', w >= 1024 && w < 1440);
+        de37.classList.toggle('l37-dev-desktop', w >= 1440);
+        de37.classList.toggle('l37-dev-wide', w >= 1600);
+        de37.classList.toggle('l37-touch', touch);
+        de37.classList.toggle('l37-mouse', !touch);
+        de37.classList.toggle('l37-portrait', h > w);
+        de37.classList.toggle('l37-landscape', w >= h);
+        de37.classList.toggle('l37-short', h < 620 && w >= 480);
+        try {
+          window.L37Device37 = { w: w, h: h, touch: touch, dpr: window.devicePixelRatio || 1, type: w < 640 ? 'phone' : (w < 1024 ? 'tablet' : (w < 1440 ? 'laptop' : 'desktop')) };
+        } catch (eA) {}
+      }
+
+      function sched37() {
+        if (tmr37) return;
+        tmr37 = setTimeout(function () {
+          tmr37 = null;
+          apply37();
+        }, 120);
+      }
+
+      apply37();
+      window.addEventListener('resize', sched37, { passive: true });
+      window.addEventListener('orientationchange', sched37);
+      if (window.visualViewport) {
+        try { window.visualViewport.addEventListener('resize', sched37); } catch (eV) {}
+      }
+    } catch (eD37) {}
   })();
   </script>
   <script src="ai-engine.js?v=51"></script>
