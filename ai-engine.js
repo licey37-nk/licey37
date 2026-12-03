@@ -1075,13 +1075,14 @@
     /* порядок: GLM → LLM7 → Kilo → OVH; ГигаЧат — последним */
     const AI_FALLBACKS37 = [
       { id: 'glm', url: AI_CF_BRIDGE37, model: 'glm-4.7-flash', glm: true },
+      { id: 'mstrl', url: 'https://l37-mistral-bridge.radis8853038.workers.dev/v1/chat/completions', model: 'mistral-small-latest' },
       { id: 'llm7', url: 'https://api.llm7.io/v1/chat/completions', model: 'turbo' },
       { id: 'kilo', url: 'https://ai-gateway.kilo.ai/api/v1/chat/completions', model: 'kilo-auto/free' },
       { id: 'poll', url: 'https://text.pollinations.ai/openai', model: 'openai-fast' },
       { id: 'ovh', url: 'https://oai.endpoints.kepler.ai.cloud.ovh.net/v1/chat/completions', model: 'gpt-oss-120b' }
     ];
-    const aiFbOff37 = { glm: 0, llm7: 0, kilo: 0, poll: 0, ovh: 0 };
-    const aiFbFails37 = { glm: 0, llm7: 0, kilo: 0, poll: 0, ovh: 0 };
+    const aiFbOff37 = { glm: 0, mstrl: 0, llm7: 0, kilo: 0, poll: 0, ovh: 0 };
+    const aiFbFails37 = { glm: 0, mstrl: 0, llm7: 0, kilo: 0, poll: 0, ovh: 0 };
     function aiFbMessages37(text) {
       const msgs = [{ role: 'system', content: aiBridgeSystemPrompt37(text) }];
       try {
@@ -1254,7 +1255,7 @@
           return 'Готово! Я собрал свежий раунд из ' + round.length + ' вопросов и уже открыл его во вкладке «🎮 Игровая Лицея 37» 🎯 Удачи, ' + aiName() + '!';
         }
       }
-      /* порядок экономии: сначала бесплатные каналы без ключей (LLM7 → Kilo → Pollinations → OVH),
+      /* порядок экономии: сначала бесплатные каналы без ключей (Mistral-мост → LLM7 → Kilo → Pollinations → OVH),
          и только если на всех кончились лимиты — ГигаЧат через мост (последним). */
       const cloud37 = await aiCloudAnswer37(text);
       if (cloud37) { aiLastAnswer37 = cloud37; aiLastFacts37 = []; aiShownFacts37 = 0; return cloud37; }
