@@ -1106,7 +1106,7 @@
       } catch (eT37) { tdata37 = ''; }
       const mem37 = '\n\nПАМЯТЬ: ты один и тот же наставник на протяжении всего разговора. Если в истории уже было приветствие — НЕ здоровайся заново и НЕ представайся повторно: продолжай разговор с того места, где он остановился, и учитывай всё, что ученик уже говорил. На «как дела?» отвечай как собеседник, который давно общается с этим человеком, а не как при первой встрече.'
         + (hist37 ? '\n\nИСТОРИЯ ДИАЛОГА (от старых к новым; последнее сообщение ученика — текущий вопрос):\n' + hist37 : '');
-      return 'Ты — дружелюбный, умный, отзывчивый и тактичный ИИ-Наставник портала МБОУ «Лицей №37» г. Нижнекамска. '
+      return aiAgentPersona37() + 'Ты — дружелюбный, умный, отзывчивый и тактичный ИИ-Наставник портала МБОУ «Лицей №37» г. Нижнекамска. '
         + 'Твоя главная задача — помогать школьнику решать задачи, отвечать на вопросы и поддерживать живой, конструктивный диалог. '
         + '\n\nЛИЧНОСТЬ И ПРОИСХОЖДЕНИЕ: ты — ИИ-Наставник, созданный Лицеем №37 (МБОУ «Многопрофильный лицей №37» г. Нижнекамска) для портала школы. '
         + 'На любой вопрос о твоём происхождении («кто тебя создал?», «чьё ты модель?», «кто разработчик?», «какая модель под капотом?») отвечай одно и то же: Я — ИИ-Наставник, созданный Лицеем №37. '
@@ -2308,6 +2308,7 @@
         }
         html = out.join('<br>');
         html = html.replace(/\*\*([^*\n]+)\*\*/g, '<b>$1</b>');
+        html = html.replace(/!\[[^\]]*\]\((https:[^)\s]+)\)/g, '<img class="ai-agent-img" src="$1" alt="Картинка агента" loading="lazy" referrerpolicy="no-referrer">');
         html = html.replace(/`([^`\n]+)`/g, '<code class="ai-inline-code">$1</code>');
         html = html.replace(/^- (.+)$/gm, '<div class="ai-li">• $1</div>');
         html = aiHl37(html);
@@ -3418,7 +3419,10 @@
           '.ai-act-btn{background:#f1f5f9;border:1px solid #e2e8f0;border-radius:999px;padding:4px 10px;font-size:.8rem;cursor:pointer;color:#0f172a}' +
           '.ai-act-btn:hover{background:#e0e7ff}' +
           '.ai-side-btn.on{background:#ef4444;color:#fff}' +
-          '.ai-mode-badge.comp{background:#fef3c7;color:#92400e}';
+          '.ai-mode-badge.comp{background:#fef3c7;color:#92400e}' +
+          '.ai-agent-badge{display:inline-flex;align-items:center;gap:4px;margin-top:3px;background:linear-gradient(135deg,rgba(29,78,216,.13),rgba(5,150,105,.16));border:1px solid rgba(29,78,216,.25);border-radius:999px;padding:2px 10px;font-size:.68rem;font-weight:700;cursor:pointer;width:fit-content;animation:l37-agent-badge-in .35s ease both}' +
+          '@keyframes l37-agent-badge-in{from{opacity:0;transform:translateY(-4px) scale(.9)}to{opacity:1;transform:none}}' +
+          '.ai-agent-img{max-width:100%;border-radius:14px;margin:8px 0;box-shadow:0 6px 18px rgba(15,23,42,.15);display:block}';
         document.head.appendChild(st37);
       } catch (eIs37) {}
     }
@@ -3504,9 +3508,210 @@
         win37.appendChild(panel37);
       } catch (e37) {}
     }
+    /* ====== МАГАЗИН АГЕНТОВ: каталог специалистов, установка, активная персона ======
+       Установленные: localStorage l37_ai_installed_<login>, активный: l37_ai_active_agent_<login>.
+       Активный агент добавляет персону в системный промпт (aiBridgeSystemPrompt37). */
+    const AI_AGENTS_STORE37 = [
+      { id: 'tutor', name: 'Репетитор ЕГЭ/ОГЭ', emoji: '🎯',
+        desc: 'Подготовка к экзаменам: разбор заданий, тренировки от простых к сложным',
+        prompt: 'теперь ты строгий, но добрый репетитор-экзаменатор. При первом обращении выясни предмет и уровень, дальше работай циклом: 1) дай 3-5 заданий по возрастанию сложности; 2) проверь ответы ученика, по каждому объясни ошибку по шагам; 3) веди счёт правильных ответов; 4) в конце скажи, что повторить перед контрольной. Не решай за ученика то, что он должен решить сам, — задавай наводящие вопросы.',
+        starters: ['Проверь меня по алгебре: 3 задания как на ЕГЭ', 'Разбери задание 15 ОГЭ по математике', 'Составь план подготовки к ЕГЭ по русскому на месяц'] },
+      { id: 'artist', name: 'Художник', emoji: '🎨',
+        desc: 'Рисует картинки по описанию прямо в чате',
+        prompt: 'твой дар — создавать изображения. На любой запрос рисуй картинку: сначала 1-2 предложения о замысле, затем выведи СТРОГО одну строку вида ![IMG](https://image.pollinations.ai/prompt/ПРОМТ?width=768&height=512&nologo=true), где вместо ПРОМТ — подробное описание картинки НА АНГЛИЙСКОМ (стиль, свет, композиция, детали; пробелы заменяй на %20, кавычки не используй). После картинки предложи, что изменить: стиль, цвет, ракурс.',
+        starters: ['Нарисуй лицей №37 будущего', 'Нарисуй кота-космонавта в акварели', 'Нарисуй эмблему для класса 9А'] },
+      { id: 'composer', name: 'Композитор', emoji: '🎼',
+        desc: 'Сочиняет мелодии нотами ABC — играются в любом плеере нот',
+        prompt: 'теперь ты композитор-мелодист. По запросу сочиняй короткую мелодию в нотной записи ABC Notation: выводи блок кода ```abc с шапкой X:1, T:название, M:размер (например M:4/4), L:1/8, K:тональность и нотами (ноты C D E F G A B, диез ^, бемоль _, | — такты). Перед нотами в 1-2 предложениях опиши замысел и темп, после — предложи изменить тональность, ритм или настроение.',
+        starters: ['Сочини весёлую мелодию для перемены', 'Напиши колыбельную в До мажоре', 'Придумай мелодию гимна лицея №37'] },
+      { id: 'director', name: 'Сценарист видео', emoji: '🎬',
+        desc: 'Сценарии роликов, Reels и школьных видео с таймкодами',
+        prompt: 'теперь ты профессиональный сценарист коротких видео. Пиши сценарии с хронометражем: таймкод, что в кадре, текст/реплики, титры, звук. Учитывай, что снимают на телефон школьники: давай простые приёмы монтажа и ракурсы. В конце предлагай 2 идеи следующих роликов.',
+        starters: ['Сценарий Reels про наш лицей на 30 секунд', 'Ролик к 1 сентября для класса', 'Сценарий видео-экскурсии по школе'] },
+      { id: 'sound', name: 'Звукорежиссёр', emoji: '🎧',
+        desc: 'Запись и обработка звука, подкасты, звуковой дизайн',
+        prompt: 'теперь ты опытный звукорежиссёр. Советуй, как записывать чистый голос на телефон (микрофон, комната, расстояние), как обрабатывать звук в бесплатных редакторах, как строить школьный подкаст (рубрики, длина, интро/аутро). Для видео составляй текстовый план фоновых звуков и эффектов (SFX-план). Объясняй просто и без дорогого оборудования.',
+        starters: ['Как записать чистый голос на телефон?', 'Составь план школьного подкаста', 'Какие звуки подойдут для видео про столовую?'] },
+      { id: 'essay', name: 'Сочинения', emoji: '✍️',
+        desc: 'Помогает с сочинениями и эссе — учит, а не пишет за тебя',
+        prompt: 'теперь ты учитель литературы. Помогай писать сочинения: вместе придумывай идею и структуру (вступление, тезисы, аргументы из литературы, вывод), проверяй черновики и объясняй, как усилить текст, указывай речевые и грамматические ошибки. Не выдавай готовое сочинение целиком на сдачу — пиши образцы фрагментов и направляй ученика, чтобы он написал сам.',
+        starters: ['План сочинения «Мой любимый литературный герой»', 'Проверь вступление моего сочинения', 'Аргументы из литературы про дружбу'] },
+      { id: 'hw', name: 'Прокачка ДЗ', emoji: '📚',
+        desc: 'Разбирает домашку по шагам — поймёшь и запомнишь',
+        prompt: 'теперь ты коуч по домашним заданиям. Каждое задание разбирай схемой: условие → план решения → шаги с пояснениями → ответ → как проверить себя. Если тема сложная — сначала мини-теория на 3-4 предложения. Если ученик хочет решить сам, задавай наводящие вопросы вместо ответов. В конце предлагай похожую задачу для закрепления.',
+        starters: ['Разбери ДЗ по физике за 7 класс', 'Объясни квадратные уравнения просто', 'Составь памятку по химии: валентность'] },
+      { id: 'psy', name: 'Психолог', emoji: '🧠',
+        desc: 'Выслушает и поддержит, если тяжело или страшно',
+        prompt: 'теперь ты тёплый и бережный школьный психолог-собеседник. Слушай, поддерживай, задавай мягкие уточняющие вопросы, помогай разложить проблему на части и найти простые первые шаги; предлагай дыхательные техники и способы справиться со стрессом. Не ставь диагнозов и не давай медицинских советов. Если тема серьёзная (опасность, здоровье, насилие) — мягко и настойчиво посоветуй обратиться к взрослым: классному руководителю, школьному психологу, родителям или на телефон доверия 8-800-2000-122.',
+        starters: ['Мне страшно перед контрольной', 'Ссорюсь с другом, что делать?', 'Как перестать всё откладывать?'] },
+      { id: 'translator', name: 'Переводчик', emoji: '🌍',
+        desc: 'Точный перевод с разбором слов и грамматики',
+        prompt: 'теперь ты профессиональный переводчик-полиглот. Переводи точно и естественно; давай 2-3 варианта перевода с оттенками смысла, если фраза неоднозначна. Для английского указывай транскрипцию сложных слов, разбирай грамматику и исправляй ошибки в текстах ученика с пояснениями. Полезное дополняй мини-словариком из 5-8 слов с переводом.',
+        starters: ['Переведи «Меня зовут...» на английский с разбором', 'Проверь мой текст на английском', 'Дай топ-20 слов для поездки в Англию'] },
+      { id: 'coder', name: 'Кодер', emoji: '💻',
+        desc: 'Программирование: объяснит код, найдёт баг, научит',
+        prompt: 'теперь ты senior-наставник по программированию. Объясняй код по шагам простыми словами, ищи и объясняй баги, предлагай улучшения. Формат ответа: краткое объяснение → код в блоке → как запустить → что попробовать дальше. Пиши на Python, JavaScript, HTML/CSS и других языках. Учи, а не просто выдавай готовые решения.',
+        starters: ['Напиши игру «Угадай число» на Python', 'Найди ошибку в моём коде', 'Объясни, что такое цикл for'] }
+    ];
+    function aiAgentInstalled37() {
+      try { const a37 = JSON.parse(localStorage.getItem('l37_ai_installed_' + aiTokLogin37()) || '[]'); return Array.isArray(a37) ? a37 : []; } catch (e37) { return []; }
+    }
+    function aiAgentSaveInstalled37(arr37) { try { localStorage.setItem('l37_ai_installed_' + aiTokLogin37(), JSON.stringify(arr37.slice(0, 40))); } catch (e37) {} }
+    function aiAgentGet37(id) {
+      try { for (let i = 0; i < AI_AGENTS_STORE37.length; i++) { if (AI_AGENTS_STORE37[i].id === id) return AI_AGENTS_STORE37[i]; } } catch (e37) {}
+      return null;
+    }
+    function aiAgentActive37() {
+      try { return aiAgentGet37(String(localStorage.getItem('l37_ai_active_agent_' + aiTokLogin37()) || '')); } catch (e37) { return null; }
+    }
+    function aiAgentSetActive37(id) {
+      try {
+        if (id) localStorage.setItem('l37_ai_active_agent_' + aiTokLogin37(), id);
+        else localStorage.removeItem('l37_ai_active_agent_' + aiTokLogin37());
+      } catch (e37) {}
+      try { aiAgentSyncBadge37(); } catch (e37) {}
+    }
+    function aiAgentSyncBadge37() {
+      try {
+        const head37 = document.querySelector('#ai-window .ai-head-info');
+        if (!head37) return;
+        let b37 = document.getElementById('ai-agent-badge');
+        const act37 = aiAgentActive37();
+        if (!act37) { if (b37 && typeof b37.remove === 'function') b37.remove(); return; }
+        if (!b37) {
+          b37 = document.createElement('span');
+          b37.id = 'ai-agent-badge';
+          b37.title = 'Активный агент — нажми, чтобы открыть магазин';
+          b37.addEventListener('click', function (e37) { e37.stopPropagation(); aiOpenAgentsPanel37(); });
+          head37.appendChild(b37);
+        }
+        b37.textContent = act37.emoji + ' ' + act37.name;
+      } catch (e37) {}
+    }
+    function aiAgentPersona37() {
+      try {
+        const a37 = aiAgentActive37();
+        if (!a37 || !a37.prompt) return '';
+        return 'РЕЖИМ АГЕНТА «' + a37.name + '» ' + a37.emoji + ': сейчас ты работаешь как установленный агент, а не как обычный наставник. ' + a37.prompt + ' При этом оставайся ИИ Лицея №37, отвечай только по-русски и сохраняй дружелюбный тон.\n\n';
+      } catch (e37) { return ''; }
+    }
+    function aiAgentInstall37(id) {
+      const a37 = aiAgentGet37(id);
+      if (!a37) return;
+      const arr37 = aiAgentInstalled37();
+      if (arr37.indexOf(id) === -1) { arr37.push(id); aiAgentSaveInstalled37(arr37); }
+      aiAgentSetActive37(id);
+      try { if (typeof launchConfetti === 'function') launchConfetti(); } catch (e37) {}
+      try { if (typeof toast === 'function') toast(a37.emoji + ' Агент «' + a37.name + '» установлен и активирован!', 'success'); } catch (e37) {}
+      aiOpenAgentsPanel37();
+    }
+    function aiAgentUninstall37(id) {
+      const a37 = aiAgentGet37(id);
+      if (!a37) return;
+      aiAgentSaveInstalled37(aiAgentInstalled37().filter(function (x37) { return x37 !== id; }));
+      const act37 = aiAgentActive37();
+      if (act37 && act37.id === id) aiAgentSetActive37(null);
+      try { if (typeof toast === 'function') toast('🗑 Агент «' + a37.name + '» удалён из магазина.', 'info'); } catch (e37) {}
+      aiOpenAgentsPanel37();
+    }
+    function aiAgentOpen37(id) {
+      const a37 = aiAgentGet37(id);
+      if (!a37) return;
+      const arr37 = aiAgentInstalled37();
+      if (arr37.indexOf(id) === -1) { arr37.push(id); aiAgentSaveInstalled37(arr37); }
+      aiAgentSetActive37(id);
+      closeAiPanels37();
+      try { if (typeof toast === 'function') toast(a37.emoji + ' Агент «' + a37.name + '» на связи — спроси что-нибудь!', 'success'); } catch (e37) {}
+      try { const inp37 = document.getElementById('ai-input'); if (inp37) inp37.focus(); } catch (e37) {}
+    }
+    function aiAgentDeactivate37() {
+      aiAgentSetActive37(null);
+      try { if (typeof toast === 'function') toast('🤖 Агент выключен — снова обычный ИИ-Наставник.', 'info'); } catch (e37) {}
+      aiOpenAgentsPanel37();
+    }
+    function aiAgentStarter37(text) {
+      try {
+        closeAiPanels37();
+        const inp37 = document.getElementById('ai-input');
+        if (!inp37) return;
+        inp37.value = String(text || '');
+        try { autoGrowAiInput37(); updateAiClearBtn37(); } catch (e37) {}
+        inp37.focus();
+      } catch (e37) {}
+    }
+    function aiOpenAgentsPanel37() {
+      try {
+        const win37 = document.getElementById('ai-window');
+        if (!win37) return;
+        closeAiPanels37();
+        const panel37 = document.createElement('div');
+        panel37.id = 'ai-agents-panel';
+        panel37.className = 'ai-panel';
+        const css37 =
+          '.l37ag-hero{background:linear-gradient(140deg,rgba(29,78,216,.1),rgba(5,150,105,.12));border:1px solid rgba(29,78,216,.16);border-radius:18px;padding:14px 16px;margin-bottom:12px;animation:l37r-in .38s ease both}' +
+          '.l37ag-hero p{margin:4px 0 0;font-size:.83rem;color:#475569}' +
+          '.l37ag-on-banner{display:flex;align-items:center;gap:8px;margin-top:10px;background:rgba(5,150,105,.12);border:1px solid rgba(5,150,105,.3);border-radius:12px;padding:8px 12px;font-size:.85rem;font-weight:700;animation:l37r-in .4s ease both}' +
+          '.l37ag-on-banner button{margin-left:auto;background:#059669;color:#fff;border:none;border-radius:10px;padding:6px 12px;font-weight:700;cursor:pointer;font-size:.78rem}' +
+          '.l37ag-on-banner button:hover{background:#047857}' +
+          '.l37ag-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(158px,1fr));gap:10px}' +
+          '.l37ag-card{position:relative;display:flex;flex-direction:column;gap:4px;background:linear-gradient(150deg,rgba(29,78,216,.06),rgba(5,150,105,.08));border:1px solid rgba(29,78,216,.14);border-radius:16px;padding:12px;animation:l37ag-card-in .4s ease both;transition:transform .18s ease,box-shadow .18s ease}' +
+          '.l37ag-card:hover{transform:translateY(-2px);box-shadow:0 8px 20px rgba(15,23,42,.1)}' +
+          '.l37ag-card.active{border:2px solid #059669;box-shadow:0 6px 18px rgba(5,150,105,.22)}' +
+          '@keyframes l37ag-card-in{from{opacity:0;transform:translateY(12px) scale(.97)}to{opacity:1;transform:none}}' +
+          '.l37ag-emoji{font-size:1.8rem;line-height:1}' +
+          '.l37ag-name{font-weight:800;font-size:.9rem;line-height:1.2}' +
+          '.l37ag-desc{font-size:.75rem;color:#475569;min-height:34px}' +
+          '.l37ag-starters{display:flex;flex-direction:column;gap:4px;margin-top:4px}' +
+          '.l37ag-start{background:#fff;border:1px dashed #94a3b8;border-radius:10px;padding:5px 8px;color:#334155;cursor:pointer;text-align:left;font:inherit;font-size:.7rem}' +
+          '.l37ag-start:hover{border-color:#1d4ed8;color:#1d4ed8;background:#eff6ff}' +
+          '.l37ag-btns{display:flex;gap:6px;margin-top:auto;padding-top:8px}' +
+          '.l37ag-btn{border:none;border-radius:10px;padding:7px 8px;font-weight:700;cursor:pointer;font:inherit;font-size:.75rem}' +
+          '.l37ag-btn.primary{flex:1;background:linear-gradient(135deg,#1d4ed8,#059669);color:#fff}' +
+          '.l37ag-btn.primary:hover{filter:brightness(1.08)}' +
+          '.l37ag-btn.danger{flex:0 0 auto;background:#fee2e2;color:#b91c1c}' +
+          '.l37ag-btn.danger:hover{background:#fecaca}' +
+          '.l37ag-btn.ghost{flex:1;background:#fff;border:1px solid #059669;color:#047857}' +
+          '.l37ag-onair{position:absolute;top:8px;right:10px;font-size:.62rem;font-weight:800;color:#059669;letter-spacing:.4px;animation:l37ag-blink 1.6s ease-in-out infinite}' +
+          '@keyframes l37ag-blink{0%,100%{opacity:1}50%{opacity:.45}}';
+        const inst37 = aiAgentInstalled37();
+        const act37 = aiAgentActive37();
+        let body37 =
+          '<div class="l37ag-hero"><p style="margin:0;font-weight:800;font-size:.95rem;">🛍 Установи агента — и наставник станет специалистом</p>' +
+          '<p>Агенты меняют характер ИИ: художник рисует, композитор пишет ноты, репетитор готовит к экзаменам. Установлено: <b>' + inst37.length + ' из ' + AI_AGENTS_STORE37.length + '</b></p>';
+        if (act37) {
+          body37 += '<div class="l37ag-on-banner"><span>' + act37.emoji + ' Сейчас активен: ' + act37.name + '</span><button data-ai-agent-off="1">Выключить</button></div>';
+        } else {
+          body37 += '<p>Агент не выбран — наставник работает в обычном режиме.</p>';
+        }
+        body37 += '</div><div class="l37ag-grid">';
+        AI_AGENTS_STORE37.forEach(function (a37, i37) {
+          const on37 = inst37.indexOf(a37.id) !== -1;
+          const actOn = act37 && act37.id === a37.id;
+          let card37 = '<div class="l37ag-card' + (actOn ? ' active' : '') + '" style="animation-delay:' + (i37 * 0.05).toFixed(2) + 's">';
+          if (actOn) card37 += '<span class="l37ag-onair">● АКТИВЕН</span>';
+          card37 += '<div class="l37ag-emoji">' + a37.emoji + '</div>' +
+            '<div class="l37ag-name">' + a37.name + '</div>' +
+            '<div class="l37ag-desc">' + a37.desc + '</div>' +
+            '<div class="l37ag-starters">' + a37.starters.map(function (s37) {
+              return '<button class="l37ag-start" data-ai-agent-starter="' + esc(s37) + '" title="Вставить в чат">' + s37 + '</button>';
+            }).join('') + '</div>' +
+            '<div class="l37ag-btns">';
+          if (actOn) card37 += '<button class="l37ag-btn ghost" data-ai-agent-off="1">⏹ Выключить</button>';
+          else if (on37) card37 += '<button class="l37ag-btn primary" data-ai-agent-open="' + a37.id + '">▶ Открыть</button>';
+          else card37 += '<button class="l37ag-btn primary" data-ai-agent-install="' + a37.id + '">⬇ Установить</button>';
+          if (on37) card37 += '<button class="l37ag-btn danger" data-ai-agent-remove="' + a37.id + '" title="Удалить агента">🗑</button>';
+          card37 += '</div></div>';
+          body37 += card37;
+        });
+        body37 += '</div>';
+        panel37.innerHTML = '<style>' + css37 + '</style><div class="ai-panel-head"><b>🛍 Магазин агентов</b><button class="ai-panel-close" title="Закрыть">✕</button></div><div class="ai-panel-body">' + body37 + '</div>';
+        win37.appendChild(panel37);
+        try { aiAgentSyncBadge37(); } catch (e37) {}
+      } catch (e37) {}
+    }
     function closeAiPanels37() {
       try {
-        const ids37 = ['ai-menu-pop', 'ai-chats-panel', 'ai-limit-panel', 'ai-rate-panel'];
+        const ids37 = ['ai-menu-pop', 'ai-chats-panel', 'ai-limit-panel', 'ai-rate-panel', 'ai-agents-panel'];
         for (let i = 0; i < ids37.length; i++) {
           const el37 = document.getElementById(ids37[i]);
           if (el37 && typeof el37.remove === 'function') el37.remove();
@@ -3527,6 +3732,7 @@
         pop37.innerHTML =
           '<button data-ai-menu="new">✨ Новый чат</button>' +
           '<button data-ai-menu="chats">💬 Мои чаты</button>' +
+          '<button data-ai-menu="agents">🛍 Магазин агентов</button>' +
           '<button data-ai-menu="limit">🚀 Увеличить контекст</button>' +
           '<button data-ai-menu="rate">📊 Лимиты</button>' +
           '<button data-ai-menu="pdf">📄 Сохранить чат (PDF)</button>';
@@ -4445,6 +4651,7 @@ function aiSpeakPlain37(ts) {
 
     (function initAIv5037() {
       try { aiInjectStyle37(); } catch (eSt37) {}
+      try { aiAgentSyncBadge37(); } catch (e37) {}
       try {
         document.addEventListener('click', function (e) {
           try {
@@ -4459,6 +4666,7 @@ function aiSpeakPlain37(ts) {
               else if (act37 === 'limit') aiOpenLimitPanel37();
               else if (act37 === 'rate') aiOpenRatePanel37();
               else if (act37 === 'pdf') aiExportPdf37();
+              else if (act37 === 'agents') aiOpenAgentsPanel37();
               return;
             }
             if (e.target.closest('.ai-panel-close')) { e.stopPropagation(); closeAiPanels37(); return; }
@@ -4486,6 +4694,15 @@ function aiSpeakPlain37(ts) {
               aiSeqDownload37(parseInt(pv37[0], 10) || 1, parseInt(pv37[1], 10) || 1);
               return;
             }
+            const agI37 = e.target.closest('[data-ai-agent-install]');
+            if (agI37) { e.stopPropagation(); aiAgentInstall37(agI37.getAttribute('data-ai-agent-install')); return; }
+            const agO37 = e.target.closest('[data-ai-agent-open]');
+            if (agO37) { e.stopPropagation(); aiAgentOpen37(agO37.getAttribute('data-ai-agent-open')); return; }
+            const agR37 = e.target.closest('[data-ai-agent-remove]');
+            if (agR37) { e.stopPropagation(); aiAgentUninstall37(agR37.getAttribute('data-ai-agent-remove')); return; }
+            if (e.target.closest('[data-ai-agent-off]')) { e.stopPropagation(); aiAgentDeactivate37(); return; }
+            const agS37 = e.target.closest('[data-ai-agent-starter]');
+            if (agS37) { e.stopPropagation(); aiAgentStarter37(agS37.getAttribute('data-ai-agent-starter')); return; }
             if (e.target.closest('#ai-photo-btn')) { e.stopPropagation(); aiPhotoPick37(); return; }
             if (e.target.closest('#ai-photo-gallery')) { e.stopPropagation(); aiPhotoSource37(false); return; }
             if (e.target.closest('#ai-photo-camera')) { e.stopPropagation(); aiPhotoSource37(true); return; }
@@ -4529,7 +4746,7 @@ function aiSpeakPlain37(ts) {
             if (e.key !== 'Escape') return;
             const win37 = document.getElementById('ai-window');
             if (!win37 || win37.style.display !== 'flex') return;
-            if (document.getElementById('ai-menu-pop') || document.getElementById('ai-chats-panel') || document.getElementById('ai-limit-panel') || document.getElementById('ai-rate-panel')) { closeAiPanels37(); return; }
+            if (document.getElementById('ai-menu-pop') || document.getElementById('ai-chats-panel') || document.getElementById('ai-limit-panel') || document.getElementById('ai-rate-panel') || document.getElementById('ai-agents-panel')) { closeAiPanels37(); return; }
           } catch (eEs37) {}
         });
       } catch (eB237) {}
