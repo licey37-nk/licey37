@@ -898,6 +898,7 @@
         + '1) Суть — сразу прямой и понятный ответ на главный вопрос, ключевые мысли выделяй жирным шрифтом; '
         + '2) Детали и примеры — раскрой тему, объясни почему это так, приведи понятный жизненный пример или шаги решения, используй списки, если нужно перечислить; '
         + '3) Забота и продолжение — краткий итог, полезный совет и уточняющий вопрос, который поможет ученику продвинуться. '
+        + 'ТАБЛИЦЫ: если ответ удобно показать таблицей (домашнее задание по дням или предметам, расписание, сравнение вариантов, список с характеристиками) — оформи её Markdown-таблицей: первая строка вида | Заголовок 1 | Заголовок 2 |, затем строка-разделитель |---|---|, затем строки данных. В чате она отрисуется красивой таблицей с кнопками «Копировать» и «Скачать в Excel». '
         + 'Без «воды», повторов и пустых вступлений — сразу переходи к делу, сохраняя тёплый тон. '
         + '\n\nПОВЕДЕНИЕ: на приветствия отвечай тепло и поинтересуйся, чем помочь; на расплывчатый запрос не говори «я не понял» — '
         + 'предложи 2–3 наиболее вероятных варианта того, что имели в виду, с кратким ответом по каждому; '
@@ -1818,6 +1819,7 @@
 
     /* ============ ЧАСТЬ 1.7: ВИЗУАЛЬНЫЙ РЕНДЕР «КАК У GOOGLE» (v4) ============ */
     const aiCsvStore37 = [];
+    const aiTsvStore37 = [];
     const aiFileStore37 = [];
 
     function aiCsvDownload37(idx) {
@@ -1861,6 +1863,7 @@
         let text = String(raw == null ? '' : raw);
         text = text.replace(/⟦SEQFILE:[^⟧]*⟧/g, '');
         aiCsvStore37.length = 0;
+        aiTsvStore37.length = 0;
         aiFileStore37.length = 0;
         text = text.replace(/```file:([^\n]+)\n?([\s\S]*?)```/g, function (_, name, content) {
           aiFileStore37.push({ name: name.trim(), content: String(content).replace(/\n$/, '') });
@@ -1900,8 +1903,10 @@
             if (cells.length) {
               const csv = cells.map(function (r) { return r.map(function (c) { return '"' + c.replace(/"/g, '""') + '"'; }).join(';'); }).join('\r\n');
               aiCsvStore37.push(csv);
+              const tsv = cells.map(function (r) { return r.join('\t'); }).join('\n');
+              aiTsvStore37.push(tsv);
               const idx = aiCsvStore37.length - 1;
-              let t = '<div class="ai-table-wrap"><button class="ai-csv-btn" data-ai-csv="' + idx + '">📊 Скачать в Excel (.csv)</button><table class="ai-table">';
+              let t = '<div class="ai-table-wrap"><button class="ai-csv-btn" data-ai-tcsv="' + idx + '">📋 Копировать</button><button class="ai-csv-btn" data-ai-csv="' + idx + '">📊 Скачать в Excel (.csv)</button><table class="ai-table">';
               cells.forEach(function (r, ri) {
                 t += '<tr>' + r.map(function (c) { return (ri === 0 ? '<th>' : '<td>') + c + (ri === 0 ? '</th>' : '</td>'); }).join('') + '</tr>';
               });
@@ -2564,6 +2569,14 @@
           });
           msgs.addEventListener('click', function (e) {
             try {
+              const tcsvBtn = e.target.closest('[data-ai-tcsv]');
+              if (tcsvBtn) {
+                const tIdx = Number(tcsvBtn.getAttribute('data-ai-tcsv'));
+                try { copyTextToClipboard(aiTsvStore37[tIdx] || ''); } catch (eTc37) {}
+                tcsvBtn.textContent = '\u2713 Скопировано';
+                setTimeout(function () { try { tcsvBtn.textContent = '\U0001f4cb Копировать'; } catch (e37) {} }, 1600);
+                return;
+              }
               const csvBtn = e.target.closest('[data-ai-csv]');
               if (csvBtn) { aiCsvDownload37(csvBtn.getAttribute('data-ai-csv')); return; }
               const fileBtn = e.target.closest('[data-ai-file]');
