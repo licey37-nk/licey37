@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, interactive-widget=resizes-content">
   <meta name="description" content="Портал МБОУ «Лицей №37» г. Нижнекамска: класс, лицей-маркет, соцсеть, игры Первых и профиль ученика.">
   <title>МБОУ «Лицей №37» г. Нижнекамск</title>
   <link rel="manifest" href="manifest.json">
@@ -5089,6 +5089,35 @@
     @media (prefers-reduced-motion: reduce) {
       .tab-panel.active .section-title { animation: none !important; }
       img { transition: none !important; }
+    }
+
+
+    /* ============ SITE POLISH v5 — мобильное удобство: клавиатура и чат ============ */
+
+    /* На телефоне поля ввода 16px — iOS не зумит страницу при фокусе */
+    @media (max-width: 640px) {
+      input,
+      textarea,
+      select {
+        font-size: 16px;
+      }
+    }
+
+    /* Режим клавиатуры (класс ставит JS по visualViewport) */
+    html.l37-kb37 #ai-window {
+      animation: none !important;
+      transition: none !important;
+    }
+
+    html.l37-kb37 .l37-top-btn {
+      display: none !important;
+    }
+
+    /* Чат не тянется под системные жесты/панели — безопасные зоны */
+    @media (max-width: 640px) {
+      #ai-window {
+        bottom: calc(8px + env(safe-area-inset-bottom, 0px));
+      }
     }
 
   </style>
@@ -22870,6 +22899,89 @@ try {
         });
       }).observe(document.body, { childList: true, subtree: true });
     } catch (eV4) {}
+  })();
+  </script>
+  <script>
+  /* ============ SITE POLISH v5: клавиатура не съедает чат ИИ на телефоне ============ */
+  (function () {
+    try {
+      var vv37 = window.visualViewport;
+      var kbOn37 = false;
+
+      function visibleH37() {
+        return vv37 ? vv37.height : window.innerHeight;
+      }
+
+      function kbOpen37() {
+        if (!vv37) return false;
+        return (window.innerHeight - vv37.height) > 120;
+      }
+
+      function fitChat37() {
+        var win = document.getElementById('ai-window');
+        if (!win) return;
+        var open = win.style.display === 'flex';
+        var kb = open && kbOpen37();
+        document.documentElement.classList.toggle('l37-kb37', kb);
+        if (kb) {
+          var top = (vv37.offsetTop || 0) + 4;
+          var h = Math.max(visibleH37() - 8, 200);
+          win.style.top = top + 'px';
+          win.style.bottom = 'auto';
+          win.style.height = h + 'px';
+          win.style.maxHeight = h + 'px';
+          var msgs = win.querySelector('.ai-msgs');
+          if (msgs) msgs.scrollTop = msgs.scrollHeight;
+        } else if (kbOn37 && !kb) {
+          win.style.top = '';
+          win.style.bottom = '';
+          win.style.height = '';
+          win.style.maxHeight = '';
+        }
+        kbOn37 = kb;
+      }
+
+      if (vv37) {
+        vv37.addEventListener('resize', fitChat37);
+        vv37.addEventListener('scroll', fitChat37);
+      }
+      window.addEventListener('resize', fitChat37);
+      window.addEventListener('orientationchange', function () {
+        setTimeout(fitChat37, 250);
+      });
+
+      document.addEventListener('focusin', function (e) {
+        try {
+          var win = document.getElementById('ai-window');
+          if (!win || !e.target || !win.contains(e.target)) return;
+          if (e.target.matches('input, textarea, select')) setTimeout(fitChat37, 60);
+        } catch (eF) {}
+      });
+
+      document.addEventListener('focusout', function (e) {
+        try {
+          var win = document.getElementById('ai-window');
+          if (!win || !e.target || !win.contains(e.target)) return;
+          setTimeout(fitChat37, 220);
+        } catch (eB) {}
+      });
+
+      var mo37 = new MutationObserver(function () {
+        var win = document.getElementById('ai-window');
+        if (win && win.style.display !== 'flex' && kbOn37) {
+          kbOn37 = false;
+          document.documentElement.classList.remove('l37-kb37');
+          win.style.top = '';
+          win.style.bottom = '';
+          win.style.height = '';
+          win.style.maxHeight = '';
+        }
+      });
+      var moWin37 = document.getElementById('ai-window');
+      if (moWin37) mo37.observe(moWin37, { attributes: true, attributeFilter: ['style'] });
+
+      fitChat37();
+    } catch (eV5) {}
   })();
   </script>
   <script src="ai-engine.js?v=51"></script>
