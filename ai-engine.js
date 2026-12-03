@@ -882,9 +882,28 @@
       } catch (e37) {}
       return 12000;
     }
+    function aiIsTeacher37() {
+      try {
+        const u37 = (typeof getCurrentUser === 'function') ? getCurrentUser() : null;
+        return !!(u37 && u37.role === 'teacher');
+      } catch (e37) { return false; }
+    }
+    /* Контекст для текущего пользователя: у учителей — минимум 32 000, персональная надбавка до 128 000 (локально, мгновенно) */
+    function aiMyCtx37() {
+      try {
+        if (aiIsTeacher37()) {
+          const u37 = getCurrentUser() || {};
+          const key37 = 'l37_ai_ctx_' + String(u37.login || 'teacher').toLowerCase();
+          const n37 = parseInt(localStorage.getItem(key37), 10);
+          if (isFinite(n37) && n37 >= 1000 && n37 <= 128000) return Math.max(32000, n37);
+          return 32000;
+        }
+      } catch (e37) {}
+      return aiCtxTokens37();
+    }
     function aiHistBudget37(cap37) {
       try {
-        const chars37 = aiCtxTokens37() * 2.5;
+        const chars37 = aiMyCtx37() * 2.5;
         const list37 = aiChat.filter(function (m) { return m && m.t && m.who !== 'sys' && (typeof AI_THINK === 'undefined' || AI_THINK.indexOf(m.t) === -1); });
         const keep37 = [];
         let used37 = 0;
@@ -900,6 +919,48 @@
         return aiChat.filter(function (m) { return m && m.t && m.who !== 'sys'; }).slice(-8).map(function (m37) { return { who: m37.who, t: String(m37.t).slice(0, cap37 || 600) }; });
       }
     }
+    /* ====== ДАННЫЕ ПОРТАЛА ДЛЯ УЧИТЕЛЯ: наставник видит учеников, задания и выполнения ====== */
+    let AI_TDATA37 = { ts: 0, text: '' };
+    async function aiRefreshTeacherData37() {
+      try {
+        if (!aiIsTeacher37()) return;
+        const get37 = async function (k37) {
+          try { if (typeof pullKey === 'function') return await pullKey(k37); } catch (e37) {}
+          try { if (typeof dbLoad === 'function') return dbLoad(k37, null); } catch (e237) {}
+          return null;
+        };
+        const arr37 = function (v37) { return Array.isArray(v37) ? v37 : []; };
+        const us37 = arr37(await get37('users'));
+        const rooms37 = arr37(await get37('tasks37_rooms'));
+        const res37 = arr37(await get37('tasks37_results'));
+        const fmt37 = function (d37) { try { const x37 = new Date(d37); return isNaN(x37.getTime()) ? '' : x37.toLocaleDateString('ru-RU'); } catch (e37) { return ''; } };
+        const stu37 = us37.filter(function (u) { return u && u.role !== 'teacher'; }).slice(0, 400).map(function (u) {
+          const c37 = [u.grade, u.letter].filter(function (x) { return x !== undefined && x !== null && x !== ''; }).join('');
+          return (u.name || '?') + (c37 ? ' (' + c37 + ')' : '');
+        });
+        const roomName37 = {};
+        rooms37.forEach(function (r37) { if (r37 && r37.id) roomName37[r37.id] = r37.title || r37.code || 'Задание'; });
+        const roomsTxt37 = rooms37.slice(-150).map(function (r37) {
+          const cls37 = Array.isArray(r37.classes) ? r37.classes.join(', ') : '';
+          return (r37.code ? '[' + r37.code + '] ' : '') + (r37.title || 'Задание') + (cls37 ? ' — классы: ' + cls37 : '') + (r37.deadline ? ' (до ' + fmt37(r37.deadline) + ')' : '') + (r37.teacherName ? ', от ' + r37.teacherName : '');
+        });
+        const resTxt37 = res37.slice().sort(function (a37, b37) { return (b37.ts || 0) - (a37.ts || 0); }).slice(0, 500).map(function (r37) {
+          return (r37.name || '?') + (r37.className ? ' (' + r37.className + ')' : '') + ' — «' + (roomName37[r37.roomId] || r37.roomCode || 'задание') + '» — ' + (r37.percent !== undefined && r37.percent !== null ? r37.percent + '%' : (r37.status || '')) + (r37.ts ? ', ' + fmt37(r37.ts) : '');
+        });
+        let txt37 = '';
+        if (stu37.length) txt37 += 'УЧЕНИКИ: ' + stu37.join('; ') + '\n';
+        if (roomsTxt37.length) txt37 += '\nЗАДАНИЯ (название — классы — дедлайн — автор): ' + roomsTxt37.join('; ') + '\n';
+        if (resTxt37.length) txt37 += '\nВЫПОЛНЕНИЯ (ученик — задание — результат, дата; от свежих к старым): ' + resTxt37.join('; ') + '\n';
+        if (txt37.length > 60000) txt37 = txt37.slice(0, 60000);
+        AI_TDATA37 = { ts: Date.now(), text: txt37 };
+      } catch (e37) { /* тихо */ }
+    }
+    async function aiTeacherCtxRefresh37() {
+      try {
+        if (!aiIsTeacher37() || Date.now() - AI_TDATA37.ts < 60000) return;
+        await Promise.race([aiRefreshTeacherData37(), new Promise(function (r37) { setTimeout(r37, 1500); })]);
+      } catch (e37) {}
+    }
     function aiBridgeSystemPrompt37(text) {
       let kb = '';
       try {
@@ -914,6 +975,13 @@
           return (m37.who === 'user' ? 'Ученик: ' : 'Наставник: ') + m37.t;
         }).join('\n');
       } catch (eH37) { hist37 = ''; }
+      let tdata37 = '';
+      try {
+        if (aiIsTeacher37()) {
+          tdata37 = '\n\nРЕЖИМ УЧИТЕЛЯ: твой собеседник — учитель лицея, а не ученик. Помогай с методикой: контрольные, варианты, критерии оценивания, планы уроков, тексты для родителей, анализ успеваемости. Ниже могут быть ДАННЫЕ ПОРТАЛА — отвечай по ним точно, считай по датам, не выдумывай. Это служебные данные для учителя — ученикам их не показывай и не пересказывай.';
+          if (AI_TDATA37.text) tdata37 += '\n\nДАННЫЕ ПОРТАЛА (ученики, задания, выполнения):\n' + AI_TDATA37.text;
+        }
+      } catch (eT37) { tdata37 = ''; }
       const mem37 = '\n\nПАМЯТЬ: ты один и тот же наставник на протяжении всего разговора. Если в истории уже было приветствие — НЕ здоровайся заново и НЕ представайся повторно: продолжай разговор с того места, где он остановился, и учитывай всё, что ученик уже говорил. На «как дела?» отвечай как собеседник, который давно общается с этим человеком, а не как при первой встрече.'
         + (hist37 ? '\n\nИСТОРИЯ ДИАЛОГА (от старых к новым; последнее сообщение ученика — текущий вопрос):\n' + hist37 : '');
       return 'Ты — дружелюбный, умный, отзывчивый и тактичный ИИ-Наставник портала МБОУ «Лицей №37» г. Нижнекамска. '
@@ -936,10 +1004,11 @@
         + 'в чувствительных темах (здоровье, деньги) сохраняй нейтралитет и мягко советуй обратиться к специалисту. '
         + '\n\nПРАВИЛА ЛИЦЕЯ №37: отвечай ТОЛЬКО по-русски, без английских слов и фраз (кроме терминов и формул). '
         + 'Не выдавай готовые решения контрольных — объясняй ход решения пошагово. '
-        + 'Если вопрос про лицей, портал или Нижнекамск — опирайся на мини-базу знаний ниже.' + mem37 + '\n\nМини-база знаний Лицея №37:\n' + kb + aiWebPrompt37();
+        + 'Если вопрос про лицей, портал или Нижнекамск — опирайся на мини-базу знаний ниже.' + mem37 + tdata37 + '\n\nМини-база знаний Лицея №37:\n' + kb + aiWebPrompt37();
     }
     async function aiBridgeAnswer37(text) {
       if (!aiBridgeReady37()) return '';
+      try { await aiTeacherCtxRefresh37(); } catch (eT37) {}
       try { aiAddStep37('📖 Сверяюсь с базой знаний Лицея №37...'); } catch (eTs37) {}
       try {
         const ctrl = (typeof AbortController === 'function') ? new AbortController() : null;
@@ -1012,6 +1081,7 @@
     }
     async function aiCloudAnswer37(text) {
       if (typeof fetch !== 'function') return '';
+      try { await aiTeacherCtxRefresh37(); } catch (eT37) {}
       const msgs37 = aiFbMessages37(text);
       const order37 = aiFbOrder37();
       /* названия моделей и каналов — внутренняя кухня, в «ходе мыслей» не показываем */
@@ -3078,7 +3148,8 @@
         const win37 = document.getElementById('ai-window');
         if (!win37) return;
         closeAiPanels37();
-        const cur37 = aiCtxTokens37();
+        const cur37 = aiMyCtx37();
+        const isT37 = aiIsTeacher37();
         const panel37 = document.createElement('div');
         panel37.id = 'ai-limit-panel';
         panel37.className = 'ai-panel';
@@ -3086,7 +3157,7 @@
           '<div class="ai-panel-head"><b>🚀 Увеличить контекст</b><button class="ai-panel-close" title="Закрыть">✕</button></div>' +
           '<div class="ai-panel-body">' +
           '<p>Текущий контекст ИИ: <b>' + cur37.toLocaleString('ru-RU') + ' токенов</b></p>' +
-          '<p class="ai-panel-hint">Выбери желаемый контекст или введи своё число — заявка улетит админу:</p>' +
+          '<p class="ai-panel-hint">' + (isT37 ? 'Для учителей контекст применяется мгновенно, без заявки админу. Можно поднять до 128 000:' : 'Выбери желаемый контекст или введи своё число — заявка улетит админу:') + '</p>' +
           '<div class="ai-limit-chips">' +
           '<button data-ai-limit-chip="16000">16 000</button>' +
           '<button data-ai-limit-chip="32000">32 000</button>' +
@@ -3107,8 +3178,18 @@
         const reaEl37 = document.getElementById('ai-limit-reason');
         const desired37 = Math.floor(Number(desEl37 && desEl37.value) || 0);
         const reason37 = String(reaEl37 && reaEl37.value || '').trim();
-        if (!desired37 || desired37 <= aiCtxTokens37()) {
+        if (!desired37 || desired37 <= aiMyCtx37()) {
           if (typeof toast === 'function') toast('🚀 Укажи число больше текущего контекста.', 'info');
+          return;
+        }
+        if (aiIsTeacher37()) {
+          const v37 = Math.max(1000, Math.min(128000, desired37));
+          try {
+            const key37 = 'l37_ai_ctx_' + String((getCurrentUser() || {}).login || 'teacher').toLowerCase();
+            localStorage.setItem(key37, String(v37));
+          } catch (eSv37) {}
+          closeAiPanels37();
+          aiSysMsg37('🎉 Контекст увеличен до ' + v37.toLocaleString('ru-RU') + ' токенов — учительский режим, применяется мгновенно! Приятной работы!');
           return;
         }
         if (reason37.length < 5) {
@@ -3116,7 +3197,7 @@
           return;
         }
         const u37 = getCurrentUser() || {};
-        const req37 = { id: 'lr' + Date.now(), login: u37.login || 'guest', name: u37.name || 'Ученик', grade: u37.grade || '', letter: u37.letter || '', cur: aiCtxTokens37(), desired: Math.min(desired37, 128000), reason: reason37, ts: Date.now(), status: 'pending' };
+        const req37 = { id: 'lr' + Date.now(), login: u37.login || 'guest', name: u37.name || 'Ученик', grade: u37.grade || '', letter: u37.letter || '', cur: aiMyCtx37(), desired: Math.min(desired37, 128000), reason: reason37, ts: Date.now(), status: 'pending' };
         const done37 = function (list37) {
           try {
             const arr37 = Array.isArray(list37) ? list37 : [];
@@ -3913,7 +3994,9 @@ function aiSpeakPlain37(ts) {
       else document.addEventListener('DOMContentLoaded', bindDrop37);
       try {
         setInterval(function () { try { aiLimitWatch37(); } catch (e37) {} }, 15000);
+        setInterval(function () { try { aiRefreshTeacherData37(); } catch (e37) {} }, 60000);
         aiLimitWatch37();
+        aiRefreshTeacherData37();
         document.addEventListener('visibilitychange', function () { try { if (!document.hidden) aiLimitWatch37(); } catch (e37) {} });
       } catch (eB537) {}
     })();
