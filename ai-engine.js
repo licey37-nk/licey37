@@ -2298,10 +2298,8 @@
       if (!inp) return;
       const rawText37 = inp.value.trim();
       const photos37 = aiPendingPhotos37.slice();
-      const audio37 = aiPendingAudio37;
-      aiPendingAudio37 = null;
-      if ((!rawText37 && !photos37.length && !audio37) || aiBusy) return;
-      const text = rawText37 || (audio37 ? '🎤 Голосовое сообщение' : '📷 Фото отправлено');
+      if ((!rawText37 && !photos37.length) || aiBusy) return;
+      const text = rawText37 || '📷 Фото отправлено';
       inp.value = '';
       aiPendingPhotos37 = [];
       aiAttachRender37();
@@ -2315,7 +2313,7 @@
       aiUserScrolled37 = false;
       aiGreeted = true;
       aiThoughtQuery37 = text;
-      aiChat.push({ who: 'user', t: text, ts: Date.now(), photos: photos37, audio: audio37 ? audio37.data : '', audioDur: audio37 ? audio37.dur : '' });
+      aiChat.push({ who: 'user', t: text, ts: Date.now(), photos: photos37 });
       aiEnforceMemory37();
       try { aiRememberUser(text); } catch (eRm37) {}
       aiBusy = true;
@@ -2342,13 +2340,6 @@
                 (ocrParts37.length ? ' Распознанный текст с фото:\n' + ocrParts37.join('\n') : ' Текст распознать не удалось.') +
                 ' Объясни, что здесь, и помоги как наставник.]';
             } catch (eO37) { qText37 = rawText37; }
-          }
-          if (audio37) {
-            const tr37 = String(audio37.transcript || '').trim();
-            qText37 = (qText37 ? qText37 + '\n\n' : '') +
-              '[Пользователь отправил голосовое сообщение (' + audio37.dur + ').' +
-              (tr37 ? ' Расшифровка речи: «' + tr37 + '»' : ' Расшифровать речь не удалось — попроси ученика написать вопрос текстом.') +
-              ' Ответь по существу.]';
           }
           answer = await aiAnswer(qText37 || text);
         }
@@ -3229,7 +3220,7 @@ function aiDownscaleImage37(dataUrl, cb) {
 
         /* ===== голосовое сообщение как в WhatsApp: зажми 🎤 и говори, отпусти — аудио прикрепится над строкой ввода ===== */
     let aiMicRec37 = null, aiMicStream37 = null, aiMicChunks37 = [];
-    let aiMicSr37 = null, aiMicSrText37 = '';
+    let aiMicSr37 = null, aiMicSrText37 = '', aiMicSrInter37 = '';
     let aiMicStartTs37 = 0, aiMicTap37 = false, aiMicSupClick37 = false, aiMicTimer37 = null;
     let aiMicLock37 = false, aiMicDownY37 = 0;
     let aiPendingAudio37 = null;
@@ -3249,6 +3240,7 @@ function aiDownscaleImage37(dataUrl, cb) {
       try { if (aiMicStream37) { aiMicStream37.getTracks().forEach(function (t37) { try { t37.stop(); } catch (eT37) {} }); aiMicStream37 = null; } } catch (e37) {}
       aiMicChunks37 = [];
       aiMicLock37 = false;
+      aiMicSrInter37 = '';
       aiMicBtnState37(false);
       aiAttachRender37();
     }
@@ -3257,25 +3249,24 @@ function aiDownscaleImage37(dataUrl, cb) {
         const rec37 = aiMicRec37;
         if (!rec37) { aiMicCleanup37(); return; }
         aiMicRec37 = null;
-        const durSec37 = Math.max(1, Math.round((Date.now() - aiMicStartTs37) / 1000));
         rec37.onstop = function () {
           try {
-            const type37 = (aiMicChunks37[0] && aiMicChunks37[0].type) || 'audio/webm';
-            const blob37 = new Blob(aiMicChunks37, { type: type37 });
-            const srText37 = String(aiMicSrText37 || '').trim();
-            aiMicCleanup37();
-            if (attach && blob37.size > 800) {
-              const fr37 = new FileReader();
-              fr37.onload = function () {
-                aiPendingAudio37 = { data: String(fr37.result || ''), dur: aiMicDurText37(durSec37), transcript: srText37 };
-                aiAttachRender37();
-                try { if (typeof toast === 'function') toast('🎤 Голосовое прикреплено над строкой ввода — жми ➤, чтобы отправить.', 'success'); } catch (e37) {}
-              };
-              fr37.onerror = function () { aiMicCleanup37(); };
-              fr37.readAsDataURL(blob37);
-            } else if (attach) {
-              try { if (typeof toast === 'function') toast('🎤 Слишком короткая запись — зажми и говори подольше.', 'info'); } catch (e37) {}
-            }
+            try { if (typeof toast === 'function' && attach) toast('🎤 Распознаю речь…', 'info'); } catch (e37) {}
+            setTimeout(function () {
+              try {
+                const srText37 = String(aiMicSrText37 || '').trim() || String(aiMicSrInter37 || '').trim();
+                aiMicCleanup37();
+                if (!attach) return;
+                if (srText37) {
+                  const inp37 = document.getElementById('ai-input');
+                  if (inp37) { inp37.value = srText37; try { autoGrowAiInput37(); } catch (e37) {} }
+                  try { if (typeof toast === 'function') toast('🎤 → 📝 Голос распознан, отправляю…', 'success'); } catch (e37) {}
+                  setTimeout(function () { try { aiSend(); } catch (e37) {} }, 250);
+                } else {
+                  try { if (typeof toast === 'function') toast('🎤 Не расслышал речь — попробуй ещё раз, ближе к микрофону.', 'info'); } catch (e37) {}
+                }
+              } catch (e37) { aiMicCleanup37(); }
+            }, 1500);
           } catch (eS37) { aiMicCleanup37(); }
         };
         try { rec37.stop(); } catch (eSt37) { aiMicCleanup37(); }
@@ -3284,6 +3275,7 @@ function aiDownscaleImage37(dataUrl, cb) {
     function aiMicStart37() {
       try {
         aiMicSrText37 = '';
+        aiMicSrInter37 = '';
         aiMicLock37 = false;
         if (!navigator.mediaDevices || !window.MediaRecorder) { aiMicDictate37(); return; }
         navigator.mediaDevices.getUserMedia({ audio: true }).then(function (stream37) {
@@ -3317,7 +3309,8 @@ function aiDownscaleImage37(dataUrl, cb) {
               if (SR37) {
                 const sr37 = new SR37();
                 sr37.lang = 'ru-RU'; sr37.interimResults = false; sr37.continuous = true;
-                sr37.onresult = function (ev37) { try { for (let i = 0; i < ev37.results.length; i++) { if (ev37.results[i].isFinal) aiMicSrText37 += ' ' + ev37.results[i][0].transcript; } } catch (eR37) {} };
+                sr37.onresult = function (ev37) { try { for (let i = 0; i < ev37.results.length; i++) { const rr37 = ev37.results[i]; if (rr37.isFinal) { aiMicSrText37 += ' ' + rr37[0].transcript; aiMicSrInter37 = ''; } else { aiMicSrInter37 = rr37[0].transcript; } } } catch (eR37) {} };
+                sr37.onend = function () { try { if (aiMicRec37) { try { sr37.start(); } catch (e37) {} } } catch (e37) {} };
                 try { sr37.start(); aiMicSr37 = sr37; } catch (eS37) {}
               }
             } catch (eS237) {}
