@@ -4991,6 +4991,106 @@
       }
     }
 
+
+    /* ============ SITE POLISH v4 — навигация и микродетали ============ */
+
+    /* Тонкая полоса прогресса при переключении разделов */
+    .l37-progress {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 3px;
+      z-index: 10000;
+      background: var(--grad);
+      transform-origin: 0 50%;
+      transform: scaleX(0);
+      opacity: 0;
+      pointer-events: none;
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.3s ease 0.25s;
+    }
+
+    .l37-progress.run {
+      transform: scaleX(0.72);
+      opacity: 1;
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.1s ease;
+    }
+
+    .l37-progress.done {
+      transform: scaleX(1);
+      opacity: 0;
+      transition: transform 0.2s ease, opacity 0.35s ease 0.2s;
+    }
+
+    /* Кнопка «Наверх» (слева внизу — справа живёт ИИ-Наставник) */
+    .l37-top-btn {
+      position: fixed;
+      left: 18px;
+      bottom: 18px;
+      width: 46px;
+      height: 46px;
+      border-radius: 50%;
+      background: var(--grad);
+      color: #fff;
+      font-size: 1.3rem;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: var(--shadow), var(--glow);
+      opacity: 0;
+      transform: translateY(16px) scale(0.8);
+      pointer-events: none;
+      z-index: 900;
+      transition: opacity 0.3s ease, transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .l37-top-btn.show {
+      opacity: 1;
+      transform: none;
+      pointer-events: auto;
+    }
+
+    .l37-top-btn:active { transform: scale(0.88); }
+
+    /* Тень шапки при прокрутке */
+    header { transition: box-shadow 0.3s ease; }
+
+    header.l37-scrolled {
+      box-shadow: var(--shadow-sm), 0 8px 24px rgba(15, 23, 42, 0.08);
+    }
+
+    /* Плавное проявление загружающихся картинок */
+    img { transition: opacity 0.45s ease; }
+
+    img.l37-imgload { opacity: 0; }
+
+    img.l37-imgin { opacity: 1; }
+
+    /* Заголовки разделов: лёгкий вход сверху */
+    .tab-panel.active .section-title {
+      animation: l37title 0.5s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+    }
+
+    @keyframes l37title {
+      from { opacity: 0; transform: translateY(-10px); }
+    }
+
+    /* Нажатие на вкладку навигации */
+    nav button:active { transform: scale(0.95); }
+
+    /* Клавиатурная навигация: видимый фокус */
+    button:focus-visible,
+    a:focus-visible {
+      outline: 2px solid var(--primary);
+      outline-offset: 2px;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .tab-panel.active .section-title { animation: none !important; }
+      img { transition: none !important; }
+    }
+
   </style>
 </head>
 <body class="theme-light">
@@ -22699,6 +22799,77 @@ try {
         });
       }).observe(document.body, { childList: true, subtree: true });
     } catch (eP) {}
+  })();
+  </script>
+  <script>
+  /* ============ SITE POLISH v4: прогресс вкладок, кнопка «Наверх», картинки ============ */
+  (function () {
+    try {
+      var bar37 = document.createElement('div');
+      bar37.className = 'l37-progress';
+      document.body.appendChild(bar37);
+      var pt1 = null, pt2 = null;
+      document.addEventListener('click', function (e) {
+        var el = e.target && e.target.closest ? e.target.closest('[data-tab]') : null;
+        if (!el) return;
+        clearTimeout(pt1); clearTimeout(pt2);
+        bar37.classList.remove('done');
+        bar37.classList.add('run');
+        pt1 = setTimeout(function () {
+          bar37.classList.remove('run');
+          bar37.classList.add('done');
+        }, 420);
+        pt2 = setTimeout(function () { bar37.classList.remove('done'); }, 950);
+      }, true);
+
+      var up37 = document.createElement('button');
+      up37.className = 'l37-top-btn';
+      up37.type = 'button';
+      up37.title = 'Наверх';
+      up37.setAttribute('aria-label', 'Наверх');
+      up37.textContent = '↑';
+      up37.addEventListener('click', function () {
+        try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (eS) { window.scrollTo(0, 0); }
+      });
+      document.body.appendChild(up37);
+
+      var hdr37 = document.querySelector('header');
+      var tick37 = false;
+      window.addEventListener('scroll', function () {
+        if (tick37) return;
+        tick37 = true;
+        requestAnimationFrame(function () {
+          tick37 = false;
+          var y = window.scrollY || document.documentElement.scrollTop || 0;
+          up37.classList.toggle('show', y > 600);
+          if (hdr37) hdr37.classList.toggle('l37-scrolled', y > 8);
+        });
+      }, { passive: true });
+
+      function imgs37() {
+        Array.prototype.forEach.call(document.querySelectorAll('img:not([data-l37im])'), function (im) {
+          im.dataset.l37im = '1';
+          if (im.complete) return;
+          im.classList.add('l37-imgload');
+          var fin37 = function () {
+            im.classList.add('l37-imgin');
+            im.classList.remove('l37-imgload');
+          };
+          im.addEventListener('load', fin37, { once: true });
+          im.addEventListener('error', fin37, { once: true });
+        });
+      }
+      imgs37();
+      var pend37 = false;
+      new MutationObserver(function () {
+        if (pend37) return;
+        pend37 = true;
+        requestAnimationFrame(function () {
+          pend37 = false;
+          imgs37();
+        });
+      }).observe(document.body, { childList: true, subtree: true });
+    } catch (eV4) {}
   })();
   </script>
   <script src="ai-engine.js?v=51"></script>
