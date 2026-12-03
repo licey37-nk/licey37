@@ -2069,6 +2069,7 @@
       try {
         if (!m || m.who !== 'bot' || !m.t) return '';
         let html = '<div class="ai-acts">';
+        html += '<button class="ai-act-btn" data-ai-copy="' + String(m.ts) + '" title="Скопировать ответ">📋</button>';
         html += '<button class="ai-act-btn" data-ai-speak="' + String(m.ts) + '" title="Озвучить ответ">🔊</button>';
         const seqM37 = String(m.t).match(/⟦SEQFILE:([^⟧]*)⟧/);
         if (seqM37) html += '<button class="ai-act-btn" data-ai-seqfile="' + esc(seqM37[1]) + '" title="Скачать полный список чисел">📥 Скачать полный список (.txt)</button>';
