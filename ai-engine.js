@@ -888,15 +888,16 @@
         return !!(u37 && u37.role === 'teacher');
       } catch (e37) { return false; }
     }
-    /* Контекст для текущего пользователя: у учителей — минимум 32 000, персональная надбавка до 120 000 (локально, мгновенно) */
+    /* Контекст для текущего пользователя: у учеников — общий (45 000), у учителей — 80 000,
+       персональная надбавка до 120 000 (локально, мгновенно) */
     function aiMyCtx37() {
       try {
         if (aiIsTeacher37()) {
           const u37 = getCurrentUser() || {};
           const key37 = 'l37_ai_ctx_' + String(u37.login || 'teacher').toLowerCase();
           const n37 = parseInt(localStorage.getItem(key37), 10);
-          if (isFinite(n37) && n37 >= 1000 && n37 <= 120000) return Math.max(32000, n37);
-          return 32000;
+          if (isFinite(n37) && n37 >= 1000 && n37 <= 120000) return Math.max(80000, n37);
+          return 80000;
         }
       } catch (e37) {}
       return aiCtxTokens37();
@@ -1124,7 +1125,11 @@
     async function aiTryChannel37(p37, msgs37) {
       const ctrl37 = (typeof AbortController === 'function') ? new AbortController() : null;
       if (!aiActiveAbort37) aiActiveAbort37 = ctrl37;
-      const tmr37 = ctrl37 ? setTimeout(function () { try { ctrl37.abort(); } catch (eA37) {} }, p37.glm ? 120000 : 90000) : null;
+      /* Таймаут по размеру запроса: короткий вопрос — короткое ожидание, длинное задание — длинное */
+      let bytes37 = 0;
+      try { for (let i37 = 0; i37 < msgs37.length; i37++) bytes37 += String(msgs37[i37] && msgs37[i37].content || '').length; } catch (eB37) {}
+      const small37 = bytes37 < 4000;
+      const tmr37 = ctrl37 ? setTimeout(function () { try { ctrl37.abort(); } catch (eA37) {} }, small37 ? (p37.glm ? 25000 : 20000) : (p37.glm ? 120000 : 90000)) : null;
       try {
         const body37 = p37.glm
           ? { channel: 'glm', messages: msgs37, max_tokens: 15000 }
