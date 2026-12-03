@@ -170,6 +170,33 @@
       --glow: 0 0 0 1px rgba(56, 189, 248, 0.35), 0 0 18px rgba(56, 189, 248, 0.18);
     }
 
+    /* Тема «Ночной режим» — авто 19:00-07:00 или кнопкой в шапке */
+    body.theme-night {
+      --bg: #0b1120;
+      --bg-soft: #0e1628;
+      --surface: #111a2e;
+      --surface-soft: #16203a;
+      --text: #dbe4f3;
+      --text-strong: #f1f5fb;
+      --muted: #8194b4;
+      --border: #243152;
+      --primary: #818cf8;
+      --primary-soft: rgba(129, 140, 248, 0.16);
+      --accent: #34d399;
+      --accent-soft: rgba(52, 211, 153, 0.15);
+      --grad: linear-gradient(135deg, #818cf8, #34d399);
+      --grad-soft: linear-gradient(135deg, rgba(129, 140, 248, 0.16), rgba(52, 211, 153, 0.15));
+      --header-bg: rgba(11, 17, 32, 0.85);
+      --input-bg: #0e1628;
+      --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.5);
+      --shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+      --shadow-lg: 0 24px 60px rgba(0, 0, 0, 0.6);
+      --glow: 0 0 0 1px rgba(129, 140, 248, 0.3), 0 0 18px rgba(129, 140, 248, 0.15);
+      color-scheme: dark;
+    }
+    body.theme-night .card, body.theme-night .modal-content { background: var(--surface); }
+    body.theme-night #bell-btn.has-unread::after { box-shadow: 0 0 0 2px #0b1120; }
+
     /* Тема «Изумрудный Татарстан» — переключается из Магазина наград */
     body.theme-tatar {
       --bg: #ecfdf5;
@@ -5222,6 +5249,7 @@
       <a class="btn btn-ghost btn-sm" href="tasks.html" target="_blank" title="Модуль заданий и 4-значных комнат" style="text-decoration:none">🎓 Задания</a>
       <button class="btn btn-ghost btn-sm" id="global-search-btn" title="Быстрый поиск (Ctrl+K)">🔍 Поиск...</button>
       <button class="btn btn-ghost btn-sm" id="bell-btn" title="Уведомления">🔔</button>
+      <button class="btn btn-ghost btn-sm" id="night-btn" title="Ночной режим">🌙</button>
       <div class="header-auth" id="header-auth"></div>
       <span id="widget-zone-header"></span>
     </div>
@@ -6342,12 +6370,42 @@
         <button type="button" id="ai-photo-gallery"><span class="ai-pm-ico">🖼️</span> Из галереи</button>
         <button type="button" id="ai-photo-camera"><span class="ai-pm-ico">📸</span> Сделать фото</button>
       </div>
+      <button type="button" class="ai-side-btn" id="ai-file-btn" title="📎 Прикрепить файл (txt, md, csv, код) — до 3 МБ">📎</button>
       <button type="button" class="ai-side-btn" id="ai-mic-btn" title="🎤 Голосовой ввод">🎤</button>
       <button id="ai-send" class="btn btn-primary" title="Отправить">➤</button>
     </div>
   </div>
 
   <div id="toast-container"></div>
+
+  <script>
+    /* Ночной режим: авто 19:00-07:00, ручной переключатель в шапке действует до конца дня */
+    (function () {
+      var KEY37 = 'l37_night_mode37';
+      function dayKey37() { var d = new Date(); return d.getFullYear() + '-' + d.getMonth() + '-' + d.getDate(); }
+      function autoNight37() { var h = new Date().getHours(); return h >= 19 || h < 7; }
+      function pref37() { try { return JSON.parse(localStorage.getItem(KEY37) || '{}') || {}; } catch (e37) { return {}; } }
+      function applyNight37() {
+        var p = pref37();
+        var manual = p.day === dayKey37() && (p.mode === 'on' || p.mode === 'off');
+        var on = manual ? p.mode === 'on' : autoNight37();
+        document.body.classList.toggle('theme-night', on);
+        var btn = document.getElementById('night-btn');
+        if (btn) btn.textContent = on ? '☀️' : '🌙';
+      }
+      function toggleNight37() {
+        var on = document.body.classList.contains('theme-night');
+        try { localStorage.setItem(KEY37, JSON.stringify({ day: dayKey37(), mode: on ? 'off' : 'on' })); } catch (e37) {}
+        applyNight37();
+        try { if (typeof toast === 'function') toast(on ? '☀️ Дневной режим включён до конца дня' : '🌙 Ночной режим включён до конца дня', 'info'); } catch (e37) {}
+      }
+      window.l37NightApply37 = applyNight37;
+      var btnEl37 = document.getElementById('night-btn');
+      if (btnEl37) btnEl37.addEventListener('click', toggleNight37);
+      setInterval(applyNight37, 60000);
+      applyNight37();
+    })();
+  </script>
 
   <script>
     /* ============ 0. АВАРИЙНЫЙ СЛОЙ: самодостаточен и работает, даже если основной скрипт упал ============ */
@@ -22075,6 +22133,8 @@ try {
         const friends = (friendsData37()[me.id] || {}).friends || [];
         const posts = getList('posts').filter(function (p) { return p && p.userId === me.id; }).length;
         const recs = getList('reaction').filter(function (r) { return r && r.userId === me.id; }).length;
+        let aiQ37 = 0;
+        try { aiQ37 = (JSON.parse(localStorage.getItem('l37_ai_stats_' + String(me.login || '').toLowerCase()) || '{}') || {}).q || 0; } catch (eAq37) {}
         const url = l37ProfileUrl37(me);
         l37Overlay37('l37-pass-ov37',
           '<div style="position:relative; background:linear-gradient(150deg,#eef2ff,#fdf4ff 55%,#ecfeff); color:#0f172a; max-width:420px; width:100%; border-radius:22px; padding:20px; box-shadow:0 24px 60px rgba(0,0,0,0.45); font-size:14px; overflow:hidden; border:1px solid rgba(99,102,241,0.25);">' +
@@ -22110,7 +22170,8 @@ try {
                 '<div style="background:#fff; border-radius:12px; padding:8px; text-align:center;"><div class="field-hint" style="margin:0;">📝 Посты</div><b>' + posts + '</b></div>' +
                 '<div style="background:#fff; border-radius:12px; padding:8px; text-align:center;"><div class="field-hint" style="margin:0;">🏆 Класс</div><b>' + esc(l37ClassPlace37(me)) + '</b></div>' +
                 '<div style="background:#fff; border-radius:12px; padding:8px; text-align:center;"><div class="field-hint" style="margin:0;">🥇 Рекорды</div><b>' + recs + '</b></div>' +
-                '<div style="background:#fff; border-radius:12px; padding:8px; text-align:center;"><div class="field-hint" style="margin:0;">📊 Активность</div><b>' + (String(online).indexOf('🟢') === 0 ? 'в сети' : 'был(а)') + '</b></div></div>' +
+                '<div style="background:#fff; border-radius:12px; padding:8px; text-align:center;"><div class="field-hint" style="margin:0;">📊 Активность</div><b>' + (String(online).indexOf('🟢') === 0 ? 'в сети' : 'был(а)') + '</b></div>' +
+                '<div style="background:#fff; border-radius:12px; padding:8px; text-align:center;"><div class="field-hint" style="margin:0;">🤖 Наставник</div><b>' + Number(aiQ37) + '</b></div></div>' +
               '<div style="background:#fff; border-radius:16px; padding:14px; text-align:center;">' +
                 '<canvas id="l37-qr-canvas37" width="220" height="220" style="max-width:100%;"></canvas>' +
                 '<div id="l37-qr-lib37" style="padding:12px; background:#ffffff; border-radius:12px; display:none;"></div>' +
@@ -23103,6 +23164,6 @@ try {
     } catch (eD37) {}
   })();
   </script>
-  <script src="ai-engine.js?v=56"></script>
+  <script src="ai-engine.js?v=57"></script>
 </body>
 </html>

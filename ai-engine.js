@@ -1124,6 +1124,7 @@
         + '2) Детали и примеры — раскрой тему, объясни почему это так, приведи понятный жизненный пример или шаги решения, используй списки, если нужно перечислить; '
         + '3) Забота и продолжение — краткий итог, полезный совет и уточняющий вопрос, который поможет ученику продвинуться. '
         + 'ТАБЛИЦЫ: если ответ удобно показать таблицей (домашнее задание по дням или предметам, расписание, сравнение вариантов, список с характеристиками) — оформи её Markdown-таблицей: первая строка вида | Заголовок 1 | Заголовок 2 |, затем строка-разделитель |---|---|, затем строки данных. В чате она отрисуется красивой таблицей с кнопками «Копировать» и «Скачать в Excel». '
+        + 'ФЛЕШКАРТЫ: если уместно (термины, даты, формулы, слова, определения для заучивания) — предложи карточки-перевёртыши строками вида [КАРТА] вопрос | ответ, каждая карточка на своей строке, можно несколько подряд. '
         + 'Без «воды», повторов и пустых вступлений — сразу переходи к делу, сохраняя тёплый тон. '
         + '\n\nПОВЕДЕНИЕ: на приветствия отвечай тепло и поинтересуйся, чем помочь; на расплывчатый запрос не говори «я не понял» — '
         + 'предложи 2–3 наиболее вероятных варианта того, что имели в виду, с кратким ответом по каждому; '
@@ -2247,6 +2248,23 @@
             }
             continue;
           }
+          if (/^\[КАРТА\]\s*.+\|.+$/.test(trimmed)) {
+            const cards37 = [];
+            while (i < lines.length && /^\[КАРТА\]\s*.+\|.+$/.test(lines[i].trim())) {
+              const km37 = lines[i].trim().match(/^\[КАРТА\]\s*(.+?)\s*\|\s*(.+)$/);
+              if (km37) cards37.push({ q: km37[1], a: km37[2] });
+              i++;
+            }
+            if (cards37.length) {
+              let fc37 = '<div class="ai-fcards">';
+              cards37.forEach(function (c37) {
+                fc37 += '<div class="ai-fcard" tabindex="0" title="Нажми, чтобы перевернуть"><div class="ai-fc-inner"><div class="ai-fc-face ai-fc-q"><span class="ai-fc-tag">Вопрос</span><span class="ai-fc-txt">' + c37.q + '</span><span class="ai-fc-hint">👇 нажми — ответ</span></div><div class="ai-fc-face ai-fc-a"><span class="ai-fc-tag">Ответ</span><span class="ai-fc-txt">' + c37.a + '</span><span class="ai-fc-hint">👇 нажми — вопрос</span></div></div></div>';
+              });
+              fc37 += '</div>';
+              out.push(fc37);
+            }
+            continue;
+          }
           const callout = trimmed.match(/^(💡|⚠️|✅|❗)\s*(.*)$/);
           if (callout) {
             const cls = callout[1] === '💡' ? 'tip' : (callout[1] === '✅' ? 'rule' : 'warn');
@@ -2306,6 +2324,49 @@
       } catch (eMd37) { return esc(raw); }
     }
 
+    let aiKatexReady37 = false, aiKatexLoading37 = false;
+    function aiKatexEnsure37(cb37) {
+      try {
+        if (aiKatexReady37 && window.renderMathInElement) { cb37(); return; }
+        if (aiKatexLoading37) { const iv37 = setInterval(function () { if (aiKatexReady37 && window.renderMathInElement) { clearInterval(iv37); cb37(); } }, 200); setTimeout(function () { clearInterval(iv37); }, 15000); return; }
+        aiKatexLoading37 = true;
+        const css37 = document.createElement('link');
+        css37.rel = 'stylesheet';
+        css37.href = 'https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css';
+        document.head.appendChild(css37);
+        const s137 = document.createElement('script');
+        s137.src = 'https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js';
+        s137.onload = function () {
+          const s237 = document.createElement('script');
+          s237.src = 'https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js';
+          s237.onload = function () { aiKatexReady37 = true; aiKatexLoading37 = false; cb37(); };
+          s237.onerror = function () { aiKatexLoading37 = false; };
+          document.head.appendChild(s237);
+        };
+        s137.onerror = function () { aiKatexLoading37 = false; };
+        document.head.appendChild(s137);
+      } catch (eK37) { aiKatexLoading37 = false; }
+    }
+    function aiKatexTypeset37(root37) {
+      try {
+        if (!root37) return;
+        const txt37 = String(root37.textContent || '');
+        if (txt37.indexOf('$') === -1 && txt37.indexOf('\\(') === -1 && txt37.indexOf('\\[') === -1) return;
+        if (!window.renderMathInElement || !aiKatexReady37) { aiKatexEnsure37(function () { try { aiKatexTypeset37(root37); } catch (eK337) {} }); return; }
+        window.renderMathInElement(root37, {
+          delimiters: [
+            { left: '$$', right: '$$', display: true },
+            { left: '\\[', right: '\\]', display: true },
+            { left: '\\(', right: '\\)', display: false },
+            { left: '$', right: '$', display: false }
+          ],
+          ignoredTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code'],
+          ignoredClasses: ['katex', 'ai-code-wrap'],
+          throwOnError: false
+        });
+      } catch (eK237) {}
+    }
+
     (function aiInjectStyles37() {
       try {
         if (document.getElementById('ai-engine-styles37')) return;
@@ -2338,6 +2399,23 @@
           + 'details.ai-spoiler summary::-webkit-details-marker { display: none; }'
           + 'details.ai-spoiler[open] summary { border-bottom: 1px solid var(--border); }'
           + '.ai-spoiler-body { padding: 10px 13px; font-size: 0.82rem; line-height: 1.55; }'
+          + '.ai-fcards { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 9px; margin: 10px 0; }'
+          + '.ai-fcard { perspective: 900px; min-height: 128px; cursor: pointer; outline: none; }'
+          + '.ai-fcard .ai-fc-inner { position: relative; width: 100%; height: 100%; min-height: 128px; transform-style: preserve-3d; transition: transform .45s cubic-bezier(.4,0,.2,1); }'
+          + '.ai-fcard.flip .ai-fc-inner { transform: rotateY(180deg); }'
+          + '.ai-fc-face { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; display: flex; flex-direction: column; gap: 5px; justify-content: center; align-items: center; text-align: center; padding: 10px 12px; border-radius: 16px; font-size: 0.8rem; line-height: 1.45; border: 1px solid var(--border); background: var(--card); word-break: break-word; }'
+          + '.ai-fc-face.ai-fc-a { transform: rotateY(180deg); background: linear-gradient(150deg, rgba(16,185,129,.14), rgba(99,102,241,.12)), var(--card); border-color: rgba(16,185,129,.55); }'
+          + '.ai-fc-tag { font-size: 0.6rem; font-weight: 800; letter-spacing: 0.6px; text-transform: uppercase; color: #059669; background: rgba(16,185,129,.12); border-radius: 999px; padding: 2px 9px; }'
+          + '.ai-fc-a .ai-fc-tag { color: #6366f1; background: rgba(99,102,241,.12); }'
+          + '.ai-fc-txt { font-weight: 700; }'
+          + '.ai-fc-hint { font-size: 0.62rem; opacity: 0.6; margin-top: auto; }'
+          + '.ai-att-file { background: var(--card); border: 1px solid var(--border); }'
+          + '.ai-att-fico { font-size: 1rem; }'
+          + '.ai-att-fname { display: flex; flex-direction: column; max-width: 150px; font-size: 0.68rem; font-weight: 700; line-height: 1.25; }'
+          + '.ai-att-fname small { font-weight: 600; opacity: 0.65; }'
+          + '.ai-msg-files { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }'
+          + '.ai-msg-file { display: inline-flex; align-items: center; gap: 4px; background: rgba(99,102,241,.12); border: 1px solid rgba(99,102,241,.35); border-radius: 999px; padding: 3px 10px; font-size: 0.68rem; font-weight: 700; }'
+          + '.ai-msg-file small { opacity: 0.65; }'
           + '.ai-file-card { display: flex; align-items: center; gap: 10px; margin: 10px 0; padding: 11px 13px; border: 1px solid var(--border); border-radius: 14px; background: var(--card); }'
           + '.ai-file-ico { font-size: 1.3rem; flex-shrink: 0; }'
           + '.ai-file-name { flex: 1; min-width: 0; font-weight: 700; font-size: 0.8rem; display: flex; flex-direction: column; gap: 1px; }'
@@ -2465,6 +2543,7 @@
         } else if (m.who === 'user') {
           html += '<div class="ai-msg user">' + esc(m.t) +
             ((m.photos && m.photos.length) ? '<div class="ai-msg-photos">' + m.photos.map(function (p37) { return '<img class="ai-msg-photo" src="' + p37 + '" alt="фото">'; }).join('') + '</div>' : '') +
+            ((m.files && m.files.length) ? '<div class="ai-msg-files">' + m.files.map(function (f37) { return '<span class="ai-msg-file">📄 ' + esc(f37.name) + (f37.kb ? ' <small>' + esc(f37.kb) + '</small>' : '') + '</span>'; }).join('') + '</div>' : '') +
             ((m.audio) ? '<div class="ai-msg-audio"><audio controls preload="metadata" src="' + m.audio + '"></audio></div>' : '') +
             '</div>';
         } else {
@@ -2472,6 +2551,7 @@
         }
         return html;
       }).join('');
+      try { aiKatexTypeset37(wrap); } catch (eKt37) {}
       aiAutoScroll37();
     }
     const renderAiMsgsBase37 = renderAiMsgs;
@@ -2503,6 +2583,7 @@
               clearInterval(iv);
               try { stopBtn.remove(); } catch (eSr37) {}
               bubble.innerHTML = aiMsgMeta37(msg) + '<div class="ai-body">' + aiMdRender37(msg.t) + '</div>' + aiSources37(msg) + aiActions37(msg, true);
+              try { aiKatexTypeset37(bubble.querySelector('.ai-body')); } catch (eKt37) {}
               aiRenderLock37 = false;
               renderAiMsgs();
               resolve();
@@ -2766,10 +2847,15 @@
       if (!inp) return;
       const rawText37 = inp.value.trim();
       const photos37 = aiPendingPhotos37.slice();
-      if ((!rawText37 && !photos37.length) || aiBusy) return;
-      const text = rawText37 || '📷 Фото отправлено';
+      const files37 = aiPendingFiles37.slice();
+      if ((!rawText37 && !photos37.length && !files37.length) || aiBusy) return;
+      const attParts37 = [];
+      if (photos37.length) attParts37.push('📷 Фото' + (photos37.length > 1 ? ' (' + photos37.length + ')' : ''));
+      if (files37.length) attParts37.push('📎 ' + (files37.length > 1 ? 'Файлы (' + files37.length + ')' : 'Файл') + ': ' + files37.map(function (f37) { return f37.name; }).join(', '));
+      const text = rawText37 || attParts37.join(' + ') || '📷 Фото отправлено';
       inp.value = '';
       aiPendingPhotos37 = [];
+      aiPendingFiles37 = [];
       aiAttachRender37();
       autoGrowAiInput37();
       updateAiClearBtn37();
@@ -2781,7 +2867,8 @@
       aiUserScrolled37 = false;
       aiGreeted = true;
       aiThoughtQuery37 = text;
-      aiChat.push({ who: 'user', t: text, ts: Date.now(), photos: photos37 });
+      aiChat.push({ who: 'user', t: text, ts: Date.now(), photos: photos37, files: files37.map(function (f37) { return { name: f37.name, kb: f37.kb }; }) });
+      try { aiStatBump37(); } catch (eSt37) {}
       aiEnforceMemory37();
       try { aiRememberUser(text); } catch (eRm37) {}
       aiBusy = true;
@@ -2793,6 +2880,14 @@
         let answer;
         try {
           let qText37 = rawText37;
+          if (files37.length) {
+            const fParts37 = [];
+            for (let i37 = 0; i37 < files37.length; i37++) {
+              const body37 = files37[i37].text.length > 60000 ? files37[i37].text.slice(0, 60000) + '\n…(файл длинный, дальше обрезано)' : files37[i37].text;
+              fParts37.push('— Файл «' + files37[i37].name + '» (' + files37[i37].kb + '):\n' + body37);
+            }
+            qText37 = (qText37 ? qText37 + '\n\n' : '') + '[Пользователь прикрепил файлы. Содержимое:\n' + fParts37.join('\n\n') + '\n] Используй эти данные, чтобы помочь.';
+          }
           if (photos37.length) {
             try {
               const ocrParts37 = [];
@@ -3433,9 +3528,46 @@
           '<button data-ai-menu="new">✨ Новый чат</button>' +
           '<button data-ai-menu="chats">💬 Мои чаты</button>' +
           '<button data-ai-menu="limit">🚀 Увеличить контекст</button>' +
-          '<button data-ai-menu="rate">📊 Лимиты</button>';
+          '<button data-ai-menu="rate">📊 Лимиты</button>' +
+          '<button data-ai-menu="pdf">📄 Сохранить чат (PDF)</button>';
         win37.appendChild(pop37);
       } catch (eMt37) {}
+    }
+    function aiExportPdf37() {
+      try {
+        if (!aiChat.length) { if (typeof toast === 'function') toast('📄 Пока нечего сохранять — напиши наставнику что-нибудь.', 'info'); return; }
+        const u37 = (typeof getCurrentUser === 'function') ? getCurrentUser() : null;
+        let rows37 = '';
+        for (let i37 = 0; i37 < aiChat.length; i37++) {
+          const m37 = aiChat[i37];
+          if (m37.who === 'sys') continue;
+          const who37 = m37.who === 'user' ? 'Ученик' : 'ИИ-Наставник';
+          const d37 = new Date(m37.ts || Date.now());
+          const t37 = String(m37.t || '').replace(/<[^>]+>/g, '').trim();
+          rows37 += '<div class="row ' + m37.who + '"><div class="meta">' + esc(who37) + ' · ' + d37.toLocaleDateString('ru-RU') + ' ' + d37.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }) + '</div><div class="txt">' + esc(t37).replace(/\n/g, '<br>') + '</div></div>';
+        }
+        const html37 = '<!DOCTYPE html><html lang="ru"><head><meta charset="utf-8"><title>Диалог с ИИ-Наставником — Лицей №37</title><style>' +
+          'body{font-family:Arial,Helvetica,sans-serif;max-width:760px;margin:24px auto;color:#0f172a;}' +
+          'h1{font-size:19px;margin:0 0 4px;} .sub{color:#64748b;font-size:12px;margin:0 0 18px;}' +
+          '.row{border:1px solid #e2e8f0;border-radius:10px;padding:9px 12px;margin:8px 0;} .row.user{border-left:4px solid #6366f1;background:#f8faff;}' +
+          '.row.bot{border-left:4px solid #10b981;} .meta{font-size:10.5px;color:#64748b;margin-bottom:4px;} .txt{font-size:13px;line-height:1.5;white-space:pre-wrap;word-break:break-word;}' +
+          '@media print{body{margin:8mm auto;}}' + '</style></head><body>' +
+          '<h1>🤖 Диалог с ИИ-Наставником</h1>' +
+          '<p class="sub">МБОУ «Лицей №37» г. Нижнекамска · ' + (u37 ? esc(u37.name) : 'Гость') + ' · сохранено ' + new Date().toLocaleString('ru-RU') + '</p>' +
+          rows37 + '</body></html>';
+        const fr37 = document.createElement('iframe');
+        fr37.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden;';
+        document.body.appendChild(fr37);
+        const d37 = fr37.contentWindow.document;
+        d37.open();
+        d37.write(html37);
+        d37.close();
+        setTimeout(function () {
+          try { fr37.contentWindow.focus(); fr37.contentWindow.print(); } catch (eP37) {}
+          setTimeout(function () { try { fr37.remove(); } catch (e37) {} }, 60000);
+        }, 350);
+        try { if (typeof toast === 'function') toast('📄 Распечатка готова — в диалоге печати выбери «Сохранить как PDF».', 'success'); } catch (e37) {}
+      } catch (ePdf37) { try { if (typeof toast === 'function') toast('📄 Не получилось открыть печать — попробуй ещё раз.', 'info'); } catch (e37) {} }
     }
     function aiOpenChatsPanel37() {
       try {
@@ -3730,17 +3862,22 @@
       });
     }
         let aiPendingPhotos37 = [];
+        let aiPendingFiles37 = [];
     function aiAttachRender37() {
       try {
         const row = document.getElementById('ai-attach-row');
         if (!row) return;
-        if (!aiPendingPhotos37.length && !aiPendingAudio37 && !aiMicRec37) { row.style.display = 'none'; row.innerHTML = ''; return; }
+        if (!aiPendingPhotos37.length && !aiPendingFiles37.length && !aiPendingAudio37 && !aiMicRec37) { row.style.display = 'none'; row.innerHTML = ''; return; }
         row.style.display = 'flex';
         let html37 = '';
         if (aiMicRec37 || aiMicSrOnly37) html37 += '<div class="ai-att-chip ai-att-rec"><span class="ai-rec-dot"></span><span id="ai-rec-timer">0:00</span><span class="ai-wave37" id="ai-wave37">' + '<i></i>'.repeat(14) + '</span><span class="ai-att-rlbl">' + (aiMicLock37 ? 'запись продолжается…' : 'идёт запись…') + '</span>' + (aiMicLock37 ? '<button type="button" data-ai-rec-done="1">Готово ✓</button>' : '') + '</div>';
         html37 += aiPendingPhotos37.map(function (p37, i37) {
           return '<div class="ai-att-chip"><img src="' + p37 + '" alt="фото">' +
             '<button type="button" data-ai-att-del="' + i37 + '" title="Убрать фото">✕</button></div>';
+        }).join('');
+        html37 += aiPendingFiles37.map(function (f37, i37) {
+          return '<div class="ai-att-chip ai-att-file" title="' + esc(f37.name) + '"><span class="ai-att-fico">📄</span><span class="ai-att-fname">' + esc(f37.name) + '<small>' + f37.kb + '</small></span>' +
+            '<button type="button" data-ai-file-del="' + i37 + '" title="Убрать файл">✕</button></div>';
         }).join('');
         if (aiPendingAudio37) html37 += '<div class="ai-att-chip ai-att-audio" title="Голосовое сообщение ' + aiPendingAudio37.dur + '"><span class="ai-att-aico">🎤</span><span class="ai-att-adur">' + aiPendingAudio37.dur + '</span><button type="button" data-ai-aud-del="1" title="Удалить голосовое">✕</button></div>';
         row.innerHTML = html37;
@@ -3761,6 +3898,16 @@
             aiMicStop37(true);
           } catch (eD37) {}
         });
+        const fdels37 = row.querySelectorAll('[data-ai-file-del]');
+        for (let i37 = 0; i37 < fdels37.length; i37++) {
+          fdels37[i37].addEventListener('click', function (e37) {
+            try {
+              e37.stopPropagation();
+              aiPendingFiles37.splice(Number(this.getAttribute('data-ai-file-del')) || 0, 1);
+              aiAttachRender37();
+            } catch (eD37) {}
+          });
+        }
         const adel37 = row.querySelector('[data-ai-aud-del]');
         if (adel37) adel37.addEventListener('click', function (e37) {
           try {
@@ -3807,6 +3954,60 @@ function aiDownscaleImage37(dataUrl, cb) {
         reader37.onerror = function () { aiSysMsg37('Не смог прочитать файл изображения. 📷'); };
         reader37.readAsDataURL(file);
       } catch (eIm37) {}
+    }
+    function aiFilePick37() {
+      try {
+        let inpEl37 = document.getElementById('ai-doc-input');
+        if (!inpEl37) {
+          inpEl37 = document.createElement('input');
+          inpEl37.type = 'file';
+          inpEl37.id = 'ai-doc-input';
+          inpEl37.accept = '.txt,.md,.markdown,.csv,.tsv,.json,.xml,.html,.htm,.css,.js,.ts,.jsx,.tsx,.py,.java,.c,.cpp,.h,.cs,.php,.rb,.go,.rs,.sql,.sh,.yml,.yaml,.ini,.log,text/*';
+          inpEl37.multiple = true;
+          inpEl37.style.display = 'none';
+          document.body.appendChild(inpEl37);
+        }
+        inpEl37.value = '';
+        inpEl37.onchange = function () {
+          try {
+            const list37 = Array.prototype.slice.call(inpEl37.files || []);
+            for (let i37 = 0; i37 < list37.length; i37++) aiHandleDoc37(list37[i37]);
+          } catch (eC37) {}
+        };
+        inpEl37.click();
+      } catch (eF37) {}
+    }
+    function aiHandleDoc37(file) {
+      try {
+        if (!file) return;
+        if (aiPendingFiles37.length >= 5) { if (typeof toast === 'function') toast('📎 Не больше 5 файлов за раз — лишние убери крестиком.', 'info'); return; }
+        if (file.size > 3 * 1024 * 1024) { if (typeof toast === 'function') toast('📎 «' + file.name + '» больше 3 МБ — выбери файл поменьше.', 'info'); return; }
+        const ext37 = String(file.name || '').split('.').pop().toLowerCase();
+        const isText37 = /^(text|application\/json|application\/xml|application\/javascript|application\/x-httpd-php)/.test(String(file.type || '')) ||
+          ['txt','md','markdown','csv','tsv','json','xml','html','htm','css','js','ts','jsx','tsx','py','java','c','cpp','h','cs','php','rb','go','rs','sql','sh','yml','yaml','ini','log'].indexOf(ext37) !== -1;
+        if (!isText37) { if (typeof toast === 'function') toast('📎 Пока читаю только текстовые файлы и код (txt, md, csv, json, py, js…).', 'info'); return; }
+        const reader37 = new FileReader();
+        reader37.onload = function () {
+          const txt37 = String(reader37.result || '');
+          if (!txt37.trim()) { if (typeof toast === 'function') toast('📎 Файл «' + file.name + '» пустой.', 'info'); return; }
+          aiPendingFiles37.push({ name: file.name, text: txt37, kb: (file.size / 1024).toFixed(1) + ' КБ' });
+          aiAttachRender37();
+          try { if (typeof toast === 'function') toast('📎 Файл «' + file.name + '» прикреплён — содержание уйдёт наставнику вместе с вопросом.', 'success'); } catch (e37) {}
+        };
+        reader37.onerror = function () { aiSysMsg37('Не смог прочитать файл «' + file.name + '». 📎'); };
+        reader37.readAsText(file, 'utf-8');
+      } catch (eIm37) {}
+    }
+    function aiStatBump37() {
+      try {
+        const u37 = (typeof getCurrentUser === 'function') ? getCurrentUser() : null;
+        if (!u37 || !u37.login) return;
+        const key37 = 'l37_ai_stats_' + String(u37.login).toLowerCase();
+        const st37 = JSON.parse(localStorage.getItem(key37) || '{}') || {};
+        st37.q = (Number(st37.q) || 0) + 1;
+        st37.last = Date.now();
+        localStorage.setItem(key37, JSON.stringify(st37));
+      } catch (eS37) {}
     }
     function aiPhotoMenuToggle37(show) {
       try {
@@ -4257,6 +4458,7 @@ function aiSpeakPlain37(ts) {
               else if (act37 === 'chats') aiOpenChatsPanel37();
               else if (act37 === 'limit') aiOpenLimitPanel37();
               else if (act37 === 'rate') aiOpenRatePanel37();
+              else if (act37 === 'pdf') aiExportPdf37();
               return;
             }
             if (e.target.closest('.ai-panel-close')) { e.stopPropagation(); closeAiPanels37(); return; }
@@ -4288,6 +4490,10 @@ function aiSpeakPlain37(ts) {
             if (e.target.closest('#ai-photo-gallery')) { e.stopPropagation(); aiPhotoSource37(false); return; }
             if (e.target.closest('#ai-photo-camera')) { e.stopPropagation(); aiPhotoSource37(true); return; }
             if (e.target.closest('#ai-mic-btn')) { e.stopPropagation(); aiMicToggle37(); return; }
+            const fcClick37 = e.target.closest('.ai-fcard');
+            if (fcClick37) { fcClick37.classList.toggle('flip'); return; }
+            const fbClick37 = e.target.closest('#ai-file-btn');
+            if (fbClick37) { e.stopPropagation(); aiFilePick37(); return; }
             if (!e.target.closest('#ai-window')) closeAiPanels37();
           } catch (eCl37) {}
         });
