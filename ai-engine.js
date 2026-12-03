@@ -3642,17 +3642,46 @@
       try {
         const a37 = aiAgentActive37();
         if (!a37 || !a37.prompt) return '';
-        return 'РЕЖИМ АГЕНТА «' + a37.name + '» ' + a37.emoji + ': сейчас ты работаешь как установленный агент, а не как обычный наставник. ' + a37.prompt + ' При этом оставайся ИИ Лицея №37, отвечай только по-русски и сохраняй дружелюбный тон.\n\n';
+        return 'РЕЖИМ АГЕНТА «' + a37.name + '» ' + a37.emoji + ': сейчас ты работаешь как установленный агент, а не как обычный наставник. ' + a37.prompt + ' Работай как опытный практикующий профессионал высшей категории: точные термины, чёткая структура, практические примеры, ни капли воды, ошибки объясняй по шагам. При этом оставайся ИИ Лицея №37, отвечай только по-русски и сохраняй дружелюбный тон.\n\n';
       } catch (e37) { return ''; }
     }
     function aiAgentInstall37(id) {
       const a37 = aiAgentGet37(id);
       if (!a37) return;
+      const pan37 = document.getElementById('ai-agents-panel');
+      if (!pan37) { aiAgentFinishInstall37(a37); return; }
+      if (document.getElementById('l37ag-loading')) return;
+      const ov37 = document.createElement('div');
+      ov37.id = 'l37ag-loading';
+      ov37.innerHTML = '<style>' +
+        '.l37ag-load{position:absolute;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:var(--surface,#ffffff);border-radius:inherit;animation:l37r-in .25s ease both}' +
+        '.l37ag-load .l37ag-spin{width:52px;height:52px;border-radius:50%;border:5px solid rgba(29,78,216,.15);border-top-color:#1d4ed8;animation:l37ag-rot .9s linear infinite}' +
+        '@keyframes l37ag-rot{to{transform:rotate(360deg)}}' +
+        '.l37ag-load .l37ag-ttl{font-weight:800;font-size:.95rem;color:var(--text,#0f172a);text-align:center;padding:0 12px}' +
+        '.l37ag-load .l37ag-dots::after{content:"";animation:l37ag-dots 1.2s steps(4,end) infinite}' +
+        '@keyframes l37ag-dots{0%{content:""}25%{content:"."}50%{content:".."}75%{content:"..."}}' +
+        '.l37ag-load .l37ag-bar{width:70%;height:8px;border-radius:6px;background:rgba(29,78,216,.12);overflow:hidden}' +
+        '.l37ag-load .l37ag-bar i{display:block;height:100%;width:0;border-radius:6px;background:linear-gradient(135deg,#1d4ed8,#059669);animation:l37ag-fill 3s ease forwards}' +
+        '@keyframes l37ag-fill{0%{width:4%}55%{width:62%}100%{width:100%}}' +
+        '.l37ag-load .l37ag-sub{font-size:.78rem;color:var(--text,#0f172a);opacity:.7}' +
+        '</style>' +
+        '<div class="l37ag-spin"></div>' +
+        '<div class="l37ag-ttl">' + a37.emoji + ' Подключаем специалиста «' + a37.name + '»<span class="l37ag-dots"></span></div>' +
+        '<div class="l37ag-bar"><i></i></div>' +
+        '<div class="l37ag-sub">Загружаем профиль эксперта…</div>';
+      try { pan37.style.position = 'relative'; } catch (e37) {}
+      pan37.appendChild(ov37);
+      setTimeout(function () {
+        try { const r37 = document.getElementById('l37ag-loading'); if (r37) r37.remove(); } catch (e37) {}
+        aiAgentFinishInstall37(a37);
+      }, 3000);
+    }
+    function aiAgentFinishInstall37(a37) {
       const arr37 = aiAgentInstalled37();
-      if (arr37.indexOf(id) === -1) { arr37.push(id); aiAgentSaveInstalled37(arr37); }
-      aiAgentSetActive37(id);
+      if (arr37.indexOf(a37.id) === -1) { arr37.push(a37.id); aiAgentSaveInstalled37(arr37); }
+      aiAgentSetActive37(a37.id);
       try { if (typeof launchConfetti === 'function') launchConfetti(); } catch (e37) {}
-      try { if (typeof toast === 'function') toast(a37.emoji + ' Агент «' + a37.name + '» установлен и активирован!', 'success'); } catch (e37) {}
+      try { if (typeof toast === 'function') toast(a37.emoji + ' Агент «' + a37.name + '» на связи — эксперт готов к работе!', 'success'); } catch (e37) {}
       aiOpenAgentsPanel37();
     }
     function aiAgentUninstall37(id) {
