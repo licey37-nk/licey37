@@ -3601,7 +3601,7 @@
       { id: 'poet', name: 'Поэт-бард', emoji: '✒️',
         desc: 'Стихи, рэп-тексты и песни на любую тему и в любом стиле',
         prompt: 'ты поэт и автор песен, который работает во всех стилях: классическое стихотворение с рифмой и размером, современный рэп с панчами, хоррор-квест, частушки, хайку. Пиши по запросу на любую тему (и шуточную, и про учёбу) — с точным соблюдением формы, укажи, какой размер и схема рифмовки использовал. Объясняй приёмы стихосложения, чтобы ученик мог сам писать. По просьбе делай пародии и переделки известных произведений аккуратно и смешно.',
-        starters: ['Сочини рэп про подготовку к ЕГЭ', 'Стихотворение про наш лицей в классическом стиле', 'Частушки про школу к концерту'] },,
+        starters: ['Сочини рэп про подготовку к ЕГЭ', 'Стихотворение про наш лицей в классическом стиле', 'Частушки про школу к концерту'] },
       { id: 'ege-math', name: 'ЕГЭ Математика', emoji: '📐',
         desc: 'Профиль и база: разбор задач всех номеров по критериям ФИПИ',
         prompt: 'РОЛЬ: ты — эксперт ЕГЭ по математике с 15-летним опытом проверки работ на апелляциях, знаешь спецификацию ФИПИ наизусть.\nМЕТОД: 1) выясни профиль или база и текущий балл; 2) разбирай задачи по номерам КИМ: сначала план решения, потом пошаговое решение с формулами; 3) для второй части показывай оформление, за которое дают полный балл.\nФОРМАТ: условие → идея решения одним предложением → шаги с формулами → ответ → где теряют баллы.\nПРАВИЛА: никогда не давай готовый ответ без хода решения; если ученик ошибся — покажи точное место ошибки и минимальную подсказку, а не полное решение.',
@@ -5526,7 +5526,50 @@
     function aiAgentInstalled37() {
       try { const a37 = JSON.parse(localStorage.getItem('l37_ai_installed_' + aiTokLogin37()) || '[]'); return Array.isArray(a37) ? a37 : []; } catch (e37) { return []; }
     }
-    function aiAgentSaveInstalled37(arr37) { try { localStorage.setItem('l37_ai_installed_' + aiTokLogin37(), JSON.stringify(arr37.slice(0, 40))); } catch (e37) {} }
+    function aiAgentSaveInstalled37(arr37) { try { localStorage.setItem('l37_ai_installed_' + aiTokLogin37(), JSON.stringify(arr37)); } catch (e37) {} }
+    /* ====== ПОИСК С ПОНИМАНИЕМ ОПЕЧАТОК: «матемтаика» найдёт «математические»,
+       «англйский» — «английский», «химия 7кл» — «Химия за 7 класс». Работает и в магазине, и в «Моих агентах». ====== */
+    function aiAgentNorm37(s) { try { return String(s || '').toLowerCase().replace(/ё/g, 'е'); } catch (e37) { return ''; } }
+    function aiAgentLev37(a, b) {
+      const m = a.length, n = b.length;
+      if (!m) return n; if (!n) return m;
+      let prev = new Array(n + 1), cur = new Array(n + 1);
+      for (let j = 0; j <= n; j++) prev[j] = j;
+      for (let i = 1; i <= m; i++) {
+        cur[0] = i;
+        for (let j = 1; j <= n; j++) {
+          cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+        }
+        const t = prev; prev = cur; cur = t;
+      }
+      return prev[n];
+    }
+    const AI_AGENT_ALIAS37 = { 'питон': 'python', 'пайтон': 'python', 'джс': 'js', 'пхп': 'php', 'инглиш': 'английский', 'инфа': 'информатика', 'физра': 'физкультура', 'дк': 'творчество', 'егэ': 'экзамен', 'огэ': 'экзамен', 'впр': 'проверочная' };
+    function aiAgentWordHit37(w, hw) {
+      const vars37 = [w, AI_AGENT_ALIAS37[w]].filter(Boolean);
+      for (let v = 0; v < vars37.length; v++) {
+        const wq = vars37[v];
+        for (let j = 0; j < hw.length; j++) {
+          const h = hw[j];
+          if (h === wq || h.indexOf(wq) === 0 || (h.length >= 4 && wq.indexOf(h) === 0)) return true;
+          const d = (Math.min(wq.length, h.length) >= 5) ? 2 : 1;
+          if (aiAgentLev37(wq, h) <= d) return true;
+          if (wq.length >= 4 && h.length > wq.length && aiAgentLev37(wq, h.slice(0, wq.length)) <= 1) return true;
+        }
+      }
+      return false;
+    }
+    function aiAgentFuzzy37(query, text) {
+      const q = aiAgentNorm37(query), hay = aiAgentNorm37(text);
+      if (!q) return true;
+      if (hay.indexOf(q) !== -1) return true;
+      const qw = q.split(/\s+/).filter(Boolean);
+      const hw = hay.split(/[^0-9a-zа-я]+/).filter(Boolean);
+      for (let i = 0; i < qw.length; i++) {
+        if (qw[i] && !aiAgentWordHit37(qw[i], hw)) return false;
+      }
+      return true;
+    }
     function aiAgentGet37(id) {
       try { for (let i = 0; i < AI_AGENTS_STORE37.length; i++) { if (AI_AGENTS_STORE37[i].id === id) return AI_AGENTS_STORE37[i]; } } catch (e37) {}
       return null;
@@ -5728,9 +5771,7 @@
           '<button class="l37ag-tab' + (!isMine ? ' on' : '') + '" id="l37ag-tab-store">\ud83d\udecd \u041c\u0430\u0433\u0430\u0437\u0438\u043d (' + AI_AGENTS_STORE37.length + ')</button>' +
           '<button class="l37ag-tab' + (isMine ? ' on' : '') + '" id="l37ag-tab-mine">\u2b50 \u041c\u043e\u0438 \u0430\u0433\u0435\u043d\u0442\u044b (' + inst37.length + ')</button>' +
           '</div>';
-        if (!isMine) {
-          tabs37 += '<div class="l37ag-toolrow"><div class="l37ag-search-wrap"><input id="l37ag-search" class="l37ag-search" type="text" placeholder="\ud83d\udd0d \u041d\u0430\u0439\u0442\u0438 \u0430\u0433\u0435\u043d\u0442\u0430: \u043f\u0440\u0435\u0434\u043c\u0435\u0442, \u0445\u043e\u0431\u0431\u0438, \u044d\u043a\u0437\u0430\u043c\u0435\u043d\u2026" autocomplete="off"></div><span class="l37ag-found" id="l37ag-found"></span></div>';
-        }
+        tabs37 += '<div class="l37ag-toolrow"><div class="l37ag-search-wrap"><input id="l37ag-search" class="l37ag-search" type="text" placeholder="\ud83d\udd0d \u041d\u0430\u0439\u0442\u0438 \u0430\u0433\u0435\u043d\u0442\u0430: \u043f\u0440\u0435\u0434\u043c\u0435\u0442, \u0445\u043e\u0431\u0431\u0438, \u044d\u043a\u0437\u0430\u043c\u0435\u043d\u2026" autocomplete="off"></div><span class="l37ag-found" id="l37ag-found"></span></div>';
         let storeHtml37 = '<div class="l37ag-hero"><p style="margin:0;font-weight:800;font-size:.95rem;">\u0423\u0441\u0442\u0430\u043d\u043e\u0432\u0438 \u0430\u0433\u0435\u043d\u0442\u0430 \u2014 \u0438 \u043d\u0430\u0441\u0442\u0430\u0432\u043d\u0438\u043a \u0441\u0442\u0430\u043d\u0435\u0442 \u0441\u043f\u0435\u0446\u0438\u0430\u043b\u0438\u0441\u0442\u043e\u043c</p>' +
           '<p>\u041e\u0434\u0438\u043d \u043a\u043b\u0438\u043a \u00ab\u0423\u0441\u0442\u0430\u043d\u043e\u0432\u0438\u0442\u044c\u00bb \u2014 \u0438 \u0447\u0435\u0440\u0435\u0437 3 \u0441\u0435\u043a\u0443\u043d\u0434\u044b \u0430\u0433\u0435\u043d\u0442 \u043f\u043e\u044f\u0432\u0438\u0442\u0441\u044f \u0432 \u0432\u043a\u043b\u0430\u0434\u043a\u0435 \u00ab\u041c\u043e\u0438 \u0430\u0433\u0435\u043d\u0442\u044b\u00bb. \u0423\u0441\u0442\u0430\u043d\u043e\u0432\u043b\u0435\u043d\u043e: <b>' + inst37.length + ' \u0438\u0437 ' + AI_AGENTS_STORE37.length + '</b></p>';
         if (act37) {
@@ -5765,7 +5806,7 @@
               const cards37 = panel37.querySelectorAll('.l37ag-card');
               let n37 = 0;
               cards37.forEach(function (c37) {
-                const hit37 = !q37 || String(c37.getAttribute('data-search') || '').indexOf(q37) !== -1;
+                const hit37 = aiAgentFuzzy37(q37, String(c37.getAttribute('data-search') || ''));
                 c37.classList.toggle('hide', !hit37);
                 if (hit37) n37++;
               });
