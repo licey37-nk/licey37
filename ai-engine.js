@@ -4802,7 +4802,7 @@
       aiAgentSetActive37(a37.id);
       try { if (typeof launchConfetti === 'function') launchConfetti(); } catch (e37) {}
       try { if (typeof toast === 'function') toast(a37.emoji + ' Агент «' + a37.name + '» на связи — эксперт готов к работе!', 'success'); } catch (e37) {}
-      aiOpenAgentsPanel37();
+      aiOpenAgentsPanel37('mine');
     }
     function aiAgentUninstall37(id) {
       const a37 = aiAgentGet37(id);
@@ -4811,7 +4811,7 @@
       const act37 = aiAgentActive37();
       if (act37 && act37.id === id) aiAgentSetActive37(null);
       try { if (typeof toast === 'function') toast('🗑 Агент «' + a37.name + '» удалён из магазина.', 'info'); } catch (e37) {}
-      aiOpenAgentsPanel37();
+      aiOpenAgentsPanel37('mine');
     }
     function aiAgentOpen37(id) {
       const a37 = aiAgentGet37(id);
@@ -4838,73 +4838,143 @@
         inp37.focus();
       } catch (e37) {}
     }
-    function aiOpenAgentsPanel37() {
+    let aiAgentStoreTab37 = 'store';
+    function aiAgentCardHtml37(a37, i37, inst37, act37, mineTab) {
+      const on37 = inst37.indexOf(a37.id) !== -1;
+      const actOn = act37 && act37.id === a37.id;
+      const search37 = esc((a37.name + ' ' + a37.desc).toLowerCase());
+      let card37 = '<div class="l37ag-card' + (actOn ? ' active' : '') + '" data-search="' + search37 + '" style="animation-delay:' + Math.min(i37 * 0.03, 0.6).toFixed(2) + 's">';
+      if (actOn) card37 += '<span class="l37ag-onair">\u25cf \u0410\u041a\u0422\u0418\u0412\u0415\u041d</span>';
+      card37 += '<div class="l37ag-emoji">' + a37.emoji + '</div>' +
+        '<div class="l37ag-name">' + a37.name + '</div>' +
+        '<div class="l37ag-desc">' + a37.desc + '</div>' +
+        '<div class="l37ag-starters">' + a37.starters.map(function (s37) {
+          return '<button class="l37ag-start" data-ai-agent-starter="' + esc(s37) + '" title="\u0412\u0441\u0442\u0430\u0432\u0438\u0442\u044c \u0432 \u0447\u0430\u0442">' + s37 + '</button>';
+        }).join('') + '</div>' +
+        '<div class="l37ag-btns">';
+      if (mineTab) {
+        if (actOn) card37 += '<button class="l37ag-btn ghost" data-ai-agent-off="1">\u23f8 \u0412\u044b\u043a\u043b\u044e\u0447\u0438\u0442\u044c</button>';
+        else card37 += '<button class="l37ag-btn primary" data-ai-agent-open="' + a37.id + '">\u25b6 \u041e\u0442\u043a\u0440\u044b\u0442\u044c</button>';
+        card37 += '<button class="l37ag-btn danger" data-ai-agent-remove="' + a37.id + '" title="\u0423\u0434\u0430\u043b\u0438\u0442\u044c \u0430\u0433\u0435\u043d\u0442\u0430">\ud83d\uddd1</button>';
+      } else {
+        if (actOn) card37 += '<button class="l37ag-btn ghost" data-ai-agent-off="1">\u23f8 \u0412\u044b\u043a\u043b\u044e\u0447\u0438\u0442\u044c</button>';
+        else if (on37) card37 += '<button class="l37ag-btn primary" data-ai-agent-open="' + a37.id + '">\u25b6 \u041e\u0442\u043a\u0440\u044b\u0442\u044c</button>';
+        else card37 += '<button class="l37ag-btn primary" data-ai-agent-install="' + a37.id + '">\u2b07 \u0423\u0441\u0442\u0430\u043d\u043e\u0432\u0438\u0442\u044c</button>';
+      }
+      card37 += '</div></div>';
+      return card37;
+    }
+    function aiOpenAgentsPanel37(tab) {
       try {
+        if (tab) aiAgentStoreTab37 = tab;
         const win37 = document.getElementById('ai-window');
         if (!win37) return;
         closeAiPanels37();
         const panel37 = document.createElement('div');
         panel37.id = 'ai-agents-panel';
-        panel37.className = 'ai-panel';
         const css37 =
+          '.l37ag-full{position:fixed;inset:0;z-index:99990;display:flex;flex-direction:column;background:var(--bg,#f5f7fb);color:var(--text,#0f172a);animation:l37ag-fade .22s ease both}' +
+          '@keyframes l37ag-fade{from{opacity:0;transform:scale(.985)}to{opacity:1;transform:none}}' +
+          '.l37ag-top{display:flex;align-items:center;gap:12px;padding:14px 18px;background:linear-gradient(135deg,#1d4ed8,#059669);color:#fff;box-shadow:0 4px 18px rgba(15,23,42,.18)}' +
+          '.l37ag-top b{font-size:1.08rem;letter-spacing:.2px}' +
+          '.l37ag-top .l37ag-cnt{font-size:.78rem;opacity:.9;margin-left:auto;margin-right:8px}' +
+          '.l37ag-x{background:rgba(255,255,255,.18);border:none;color:#fff;width:38px;height:38px;border-radius:12px;font-size:1.05rem;cursor:pointer;font-weight:800}' +
+          '.l37ag-x:hover{background:rgba(255,255,255,.3)}' +
+          '.l37ag-tabs{display:flex;gap:8px;padding:12px 18px 0;background:var(--surface,#fff)}' +
+          '.l37ag-tab{flex:0 0 auto;border:1px solid rgba(29,78,216,.25);background:var(--surface,#fff);color:var(--text,#0f172a);border-radius:999px;padding:9px 18px;font:inherit;font-weight:800;font-size:.88rem;cursor:pointer;transition:all .18s ease}' +
+          '.l37ag-tab.on{background:linear-gradient(135deg,#1d4ed8,#059669);color:#fff;border-color:transparent;box-shadow:0 4px 14px rgba(29,78,216,.35)}' +
+          '.l37ag-toolrow{display:flex;gap:10px;align-items:center;padding:12px 18px 0;background:var(--surface,#fff)}' +
+          '.l37ag-search{flex:1;max-width:420px;border:1.5px solid rgba(100,116,139,.35);background:var(--bg,#f5f7fb);color:var(--text,#0f172a);border-radius:12px;padding:10px 14px;font:inherit;font-size:.88rem;outline:none}' +
+          '.l37ag-search:focus{border-color:#1d4ed8;box-shadow:0 0 0 3px rgba(29,78,216,.15)}' +
+          '.l37ag-search-wrap{position:relative;flex:1;max-width:420px}' +
+          '.l37ag-search-wrap .l37ag-search{width:100%}' +
+          '.l37ag-found{font-size:.78rem;color:#64748b;white-space:nowrap}' +
+          '.l37ag-scroll{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:14px 18px 26px}' +
           '.l37ag-hero{background:linear-gradient(140deg,rgba(29,78,216,.1),rgba(5,150,105,.12));border:1px solid rgba(29,78,216,.16);border-radius:18px;padding:14px 16px;margin-bottom:12px;animation:l37r-in .38s ease both}' +
           '.l37ag-hero p{margin:4px 0 0;font-size:.83rem;color:#475569}' +
           '.l37ag-on-banner{display:flex;align-items:center;gap:8px;margin-top:10px;background:rgba(5,150,105,.12);border:1px solid rgba(5,150,105,.3);border-radius:12px;padding:8px 12px;font-size:.85rem;font-weight:700;animation:l37r-in .4s ease both}' +
           '.l37ag-on-banner button{margin-left:auto;background:#059669;color:#fff;border:none;border-radius:10px;padding:6px 12px;font-weight:700;cursor:pointer;font-size:.78rem}' +
           '.l37ag-on-banner button:hover{background:#047857}' +
-          '.l37ag-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(158px,1fr));gap:10px}' +
+          '.l37ag-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:10px}' +
           '.l37ag-card{position:relative;display:flex;flex-direction:column;gap:4px;background:linear-gradient(150deg,rgba(29,78,216,.06),rgba(5,150,105,.08));border:1px solid rgba(29,78,216,.14);border-radius:16px;padding:12px;animation:l37ag-card-in .4s ease both;transition:transform .18s ease,box-shadow .18s ease}' +
           '.l37ag-card:hover{transform:translateY(-2px);box-shadow:0 8px 20px rgba(15,23,42,.1)}' +
           '.l37ag-card.active{border:2px solid #059669;box-shadow:0 6px 18px rgba(5,150,105,.22)}' +
+          '.l37ag-card.hide{display:none}' +
           '@keyframes l37ag-card-in{from{opacity:0;transform:translateY(12px) scale(.97)}to{opacity:1;transform:none}}' +
           '.l37ag-emoji{font-size:1.8rem;line-height:1}' +
           '.l37ag-name{font-weight:800;font-size:.9rem;line-height:1.2}' +
           '.l37ag-desc{font-size:.75rem;color:#475569;min-height:34px}' +
           '.l37ag-starters{display:flex;flex-direction:column;gap:4px;margin-top:4px}' +
-          '.l37ag-start{background:#fff;border:1px dashed #94a3b8;border-radius:10px;padding:5px 8px;color:#334155;cursor:pointer;text-align:left;font:inherit;font-size:.7rem}' +
+          '.l37ag-start{background:var(--surface,#fff);border:1px dashed #94a3b8;border-radius:10px;padding:5px 8px;color:#334155;cursor:pointer;text-align:left;font:inherit;font-size:.7rem}' +
           '.l37ag-start:hover{border-color:#1d4ed8;color:#1d4ed8;background:#eff6ff}' +
           '.l37ag-btns{display:flex;gap:6px;margin-top:auto;padding-top:8px}' +
-          '.l37ag-btn{border:none;border-radius:10px;padding:7px 8px;font-weight:700;cursor:pointer;font:inherit;font-size:.75rem}' +
+          '.l37ag-btn{border:none;border-radius:10px;padding:8px 8px;font-weight:700;cursor:pointer;font:inherit;font-size:.75rem}' +
           '.l37ag-btn.primary{flex:1;background:linear-gradient(135deg,#1d4ed8,#059669);color:#fff}' +
           '.l37ag-btn.primary:hover{filter:brightness(1.08)}' +
           '.l37ag-btn.danger{flex:0 0 auto;background:#fee2e2;color:#b91c1c}' +
           '.l37ag-btn.danger:hover{background:#fecaca}' +
-          '.l37ag-btn.ghost{flex:1;background:#fff;border:1px solid #059669;color:#047857}' +
+          '.l37ag-btn.ghost{flex:1;background:var(--surface,#fff);border:1px solid #059669;color:#047857}' +
           '.l37ag-onair{position:absolute;top:8px;right:10px;font-size:.62rem;font-weight:800;color:#059669;letter-spacing:.4px;animation:l37ag-blink 1.6s ease-in-out infinite}' +
-          '@keyframes l37ag-blink{0%,100%{opacity:1}50%{opacity:.45}}';
+          '@keyframes l37ag-blink{0%,100%{opacity:1}50%{opacity:.45}}' +
+          '.l37ag-empty{text-align:center;padding:60px 20px;color:#64748b;font-size:.95rem}';
         const inst37 = aiAgentInstalled37();
         const act37 = aiAgentActive37();
-        let body37 =
-          '<div class="l37ag-hero"><p style="margin:0;font-weight:800;font-size:.95rem;">🛍 Установи агента — и наставник станет специалистом</p>' +
-          '<p>Агенты меняют характер ИИ: художник рисует, композитор пишет ноты, репетитор готовит к экзаменам. Установлено: <b>' + inst37.length + ' из ' + AI_AGENTS_STORE37.length + '</b></p>';
-        if (act37) {
-          body37 += '<div class="l37ag-on-banner"><span>' + act37.emoji + ' Сейчас активен: ' + act37.name + '</span><button data-ai-agent-off="1">Выключить</button></div>';
-        } else {
-          body37 += '<p>Агент не выбран — наставник работает в обычном режиме.</p>';
+        const isMine = aiAgentStoreTab37 === 'mine';
+        let tabs37 =
+          '<div class="l37ag-top"><b>\ud83d\udecd \u041c\u0430\u0433\u0430\u0437\u0438\u043d \u0430\u0433\u0435\u043d\u0442\u043e\u0432</b>' +
+          '<span class="l37ag-cnt">\u0423\u0441\u0442\u0430\u043d\u043e\u0432\u043b\u0435\u043d\u043e: ' + inst37.length + ' \u0438\u0437 ' + AI_AGENTS_STORE37.length + '</span>' +
+          '<button class="l37ag-x ai-panel-close" title="\u0417\u0430\u043a\u0440\u044b\u0442\u044c">\u2715</button></div>' +
+          '<div class="l37ag-tabs">' +
+          '<button class="l37ag-tab' + (!isMine ? ' on' : '') + '" id="l37ag-tab-store">\ud83d\udecd \u041c\u0430\u0433\u0430\u0437\u0438\u043d (' + AI_AGENTS_STORE37.length + ')</button>' +
+          '<button class="l37ag-tab' + (isMine ? ' on' : '') + '" id="l37ag-tab-mine">\u2b50 \u041c\u043e\u0438 \u0430\u0433\u0435\u043d\u0442\u044b (' + inst37.length + ')</button>' +
+          '</div>';
+        if (!isMine) {
+          tabs37 += '<div class="l37ag-toolrow"><div class="l37ag-search-wrap"><input id="l37ag-search" class="l37ag-search" type="text" placeholder="\ud83d\udd0d \u041d\u0430\u0439\u0442\u0438 \u0430\u0433\u0435\u043d\u0442\u0430: \u043f\u0440\u0435\u0434\u043c\u0435\u0442, \u0445\u043e\u0431\u0431\u0438, \u044d\u043a\u0437\u0430\u043c\u0435\u043d\u2026" autocomplete="off"></div><span class="l37ag-found" id="l37ag-found"></span></div>';
         }
-        body37 += '</div><div class="l37ag-grid">';
-        AI_AGENTS_STORE37.forEach(function (a37, i37) {
-          const on37 = inst37.indexOf(a37.id) !== -1;
-          const actOn = act37 && act37.id === a37.id;
-          let card37 = '<div class="l37ag-card' + (actOn ? ' active' : '') + '" style="animation-delay:' + (i37 * 0.05).toFixed(2) + 's">';
-          if (actOn) card37 += '<span class="l37ag-onair">● АКТИВЕН</span>';
-          card37 += '<div class="l37ag-emoji">' + a37.emoji + '</div>' +
-            '<div class="l37ag-name">' + a37.name + '</div>' +
-            '<div class="l37ag-desc">' + a37.desc + '</div>' +
-            '<div class="l37ag-starters">' + a37.starters.map(function (s37) {
-              return '<button class="l37ag-start" data-ai-agent-starter="' + esc(s37) + '" title="Вставить в чат">' + s37 + '</button>';
-            }).join('') + '</div>' +
-            '<div class="l37ag-btns">';
-          if (actOn) card37 += '<button class="l37ag-btn ghost" data-ai-agent-off="1">⏹ Выключить</button>';
-          else if (on37) card37 += '<button class="l37ag-btn primary" data-ai-agent-open="' + a37.id + '">▶ Открыть</button>';
-          else card37 += '<button class="l37ag-btn primary" data-ai-agent-install="' + a37.id + '">⬇ Установить</button>';
-          if (on37) card37 += '<button class="l37ag-btn danger" data-ai-agent-remove="' + a37.id + '" title="Удалить агента">🗑</button>';
-          card37 += '</div></div>';
-          body37 += card37;
-        });
-        body37 += '</div>';
-        panel37.innerHTML = '<style>' + css37 + '</style><div class="ai-panel-head"><b>🛍 Магазин агентов</b><button class="ai-panel-close" title="Закрыть">✕</button></div><div class="ai-panel-body">' + body37 + '</div>';
-        win37.appendChild(panel37);
+        let storeHtml37 = '<div class="l37ag-hero"><p style="margin:0;font-weight:800;font-size:.95rem;">\u0423\u0441\u0442\u0430\u043d\u043e\u0432\u0438 \u0430\u0433\u0435\u043d\u0442\u0430 \u2014 \u0438 \u043d\u0430\u0441\u0442\u0430\u0432\u043d\u0438\u043a \u0441\u0442\u0430\u043d\u0435\u0442 \u0441\u043f\u0435\u0446\u0438\u0430\u043b\u0438\u0441\u0442\u043e\u043c</p>' +
+          '<p>\u041e\u0434\u0438\u043d \u043a\u043b\u0438\u043a \u00ab\u0423\u0441\u0442\u0430\u043d\u043e\u0432\u0438\u0442\u044c\u00bb \u2014 \u0438 \u0447\u0435\u0440\u0435\u0437 3 \u0441\u0435\u043a\u0443\u043d\u0434\u044b \u0430\u0433\u0435\u043d\u0442 \u043f\u043e\u044f\u0432\u0438\u0442\u0441\u044f \u0432 \u0432\u043a\u043b\u0430\u0434\u043a\u0435 \u00ab\u041c\u043e\u0438 \u0430\u0433\u0435\u043d\u0442\u044b\u00bb. \u0423\u0441\u0442\u0430\u043d\u043e\u0432\u043b\u0435\u043d\u043e: <b>' + inst37.length + ' \u0438\u0437 ' + AI_AGENTS_STORE37.length + '</b></p>';
+        if (act37) {
+          storeHtml37 += '<div class="l37ag-on-banner"><span>' + act37.emoji + ' \u0421\u0435\u0439\u0447\u0430\u0441 \u0430\u043a\u0442\u0438\u0432\u0435\u043d: ' + act37.name + '</span><button data-ai-agent-off="1">\u0412\u044b\u043a\u043b\u044e\u0447\u0438\u0442\u044c</button></div>';
+        }
+        storeHtml37 += '</div><div class="l37ag-grid">';
+        AI_AGENTS_STORE37.forEach(function (a37, i37) { storeHtml37 += aiAgentCardHtml37(a37, i37, inst37, act37, false); });
+        storeHtml37 += '</div>';
+        let mineHtml37 = '<div class="l37ag-grid">';
+        if (!inst37.length) {
+          mineHtml37 = '<div class="l37ag-empty"><div style="font-size:2.6rem;margin-bottom:10px;">\u2b50</div><b>\u041f\u043e\u043a\u0430 \u043d\u0435\u0442 \u0443\u0441\u0442\u0430\u043d\u043e\u0432\u043b\u0435\u043d\u043d\u044b\u0445 \u0430\u0433\u0435\u043d\u0442\u043e\u0432</b><br><span style="font-size:.83rem;">\u0417\u0430\u0439\u0434\u0438 \u0432\u043e \u0432\u043a\u043b\u0430\u0434\u043a\u0443 \u00ab\ud83d\udecd \u041c\u0430\u0433\u0430\u0437\u0438\u043d\u00bb, \u0432\u044b\u0431\u0435\u0440\u0438 \u0441\u043f\u0435\u0446\u0438\u0430\u043b\u0438\u0441\u0442\u0430 \u0438 \u043d\u0430\u0436\u043c\u0438 \u00ab\u0423\u0441\u0442\u0430\u043d\u043e\u0432\u0438\u0442\u044c\u00bb \u2014 \u043e\u043d \u043f\u043e\u044f\u0432\u0438\u0442\u0441\u044f \u0437\u0434\u0435\u0441\u044c.</span></div>';
+        } else {
+          inst37.forEach(function (id37, i37) {
+            const a37 = aiAgentGet37(id37);
+            if (a37) mineHtml37 += aiAgentCardHtml37(a37, i37, inst37, act37, true);
+          });
+          mineHtml37 += '</div>';
+        }
+        panel37.innerHTML = '<style>' + css37 + '</style><div class="l37ag-full">' + tabs37 +
+          '<div class="l37ag-scroll">' + (isMine ? mineHtml37 : storeHtml37) + '</div></div>';
+        document.body.appendChild(panel37);
+        try { document.body.style.overflow = 'hidden'; } catch (eB37) {}
+        const tS37 = panel37.querySelector('#l37ag-tab-store');
+        const tM37 = panel37.querySelector('#l37ag-tab-mine');
+        if (tS37) tS37.addEventListener('click', function () { aiOpenAgentsPanel37('store'); });
+        if (tM37) tM37.addEventListener('click', function () { aiOpenAgentsPanel37('mine'); });
+        const srch37 = panel37.querySelector('#l37ag-search');
+        if (srch37) {
+          srch37.addEventListener('input', function () {
+            try {
+              const q37 = String(srch37.value || '').trim().toLowerCase();
+              const cards37 = panel37.querySelectorAll('.l37ag-card');
+              let n37 = 0;
+              cards37.forEach(function (c37) {
+                const hit37 = !q37 || String(c37.getAttribute('data-search') || '').indexOf(q37) !== -1;
+                c37.classList.toggle('hide', !hit37);
+                if (hit37) n37++;
+              });
+              const f37 = panel37.querySelector('#l37ag-found');
+              if (f37) f37.textContent = q37 ? ('\u041d\u0430\u0439\u0434\u0435\u043d\u043e: ' + n37) : '';
+            } catch (eF37) {}
+          });
+          setTimeout(function () { try { srch37.focus(); } catch (e37) {} }, 250);
+        }
         try { aiAgentSyncBadge37(); } catch (e37) {}
       } catch (e37) {}
     }
@@ -4916,6 +4986,7 @@
           if (el37 && typeof el37.remove === 'function') el37.remove();
         }
         aiPhotoMenuToggle37(false);
+        try { document.body.style.overflow = ''; } catch (eB37) {}
       } catch (eCp37) {}
     }
     function aiMenuToggle37() {
