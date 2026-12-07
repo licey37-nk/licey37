@@ -2504,6 +2504,7 @@
         html += '<button class="ai-act-btn' + (String(m.rating) === '1' ? ' rated' : '') + '" data-ai-rate="1" data-ai-rate-ts="' + String(m.ts) + '" title="Хороший ответ">👍</button>';
         html += '<button class="ai-act-btn' + (String(m.rating) === '-1' ? ' rated' : '') + '" data-ai-rate="-1" data-ai-rate-ts="' + String(m.ts) + '" title="Плохой ответ">👎</button>';
         if (isLast) html += '<button class="ai-act-btn" data-ai-regen="1" title="Сгенерировать ответ заново">🔁</button>';
+        html += '<button class="ai-act-btn' + (aiFavHas37(String(m.ts)) ? ' rated' : '') + '" data-ai-fav="' + String(m.ts) + '" title="В избранное">⭐</button>';
         const seqM37 = String(m.t).match(/⟦SEQFILE:([^⟧]*)⟧/);
         if (seqM37) html += '<button class="ai-act-btn" data-ai-seqfile="' + esc(seqM37[1]) + '" title="Скачать полный список чисел">📥 Скачать полный список (.txt)</button>';
         const hasCode37 = /```[\s\S]*?```/.test(String(m.t));
@@ -2543,6 +2544,49 @@
         if (!wrap || aiUserScrolled37 || aiSearchQ37) return;
         wrap.scrollTop = wrap.scrollHeight;
       } catch (eAs37) {}
+    }
+
+    let aiFavCache37 = null;
+    function aiFavGet37() {
+      if (aiFavCache37) return aiFavCache37;
+      try { const a = JSON.parse(localStorage.getItem('l37_ai_fav_' + aiTokLogin37()) || '[]'); aiFavCache37 = Array.isArray(a) ? a : []; } catch (eFv37) { aiFavCache37 = []; }
+      return aiFavCache37;
+    }
+    function aiFavSave37(arr) { try { aiFavCache37 = arr; localStorage.setItem('l37_ai_fav_' + aiTokLogin37(), JSON.stringify(arr.slice(0, 100))); } catch (eFv237) {} }
+    function aiFavHas37(ts) { try { return aiFavGet37().some(function (f) { return String(f.ts) === String(ts); }); } catch (eFh37) { return false; } }
+    function aiFavToggle37(ts) {
+      try {
+        const arr = aiFavGet37().slice();
+        const i = arr.findIndex(function (f) { return String(f.ts) === String(ts); });
+        if (i !== -1) { arr.splice(i, 1); aiFavSave37(arr); return false; }
+        const m = aiChat.filter(function (x) { return x.who === 'bot' && String(x.ts) === String(ts); })[0];
+        if (!m) return false;
+        arr.unshift({ ts: m.ts, t: m.t, mode: m.mode || 'dialog' });
+        aiFavSave37(arr);
+        return true;
+      } catch (eFt37) { return false; }
+    }
+    function aiOpenFavPanel37() {
+      try {
+        const win37 = document.getElementById('ai-window');
+        if (!win37) return;
+        closeAiPanels37();
+        const list37 = aiFavGet37();
+        let rows37 = '';
+        if (!list37.length) rows37 = '<div class="ai-panel-empty">Пока пусто. Жми ⭐ под ответом ИИ — и он сохранится здесь (до 100 штук).</div>';
+        list37.forEach(function (f37) {
+          const d37 = new Date(f37.ts || Date.now());
+          rows37 += '<div class="ai-chat-item ai-fav-item"><div class="ai-chat-info"><b>⭐ ' + esc(String(f37.t || '').replace(/\s+/g, ' ').slice(0, 70)) + '…</b>' +
+            '<span>' + d37.toLocaleDateString('ru-RU') + ' ' + d37.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }) + '</span></div>' +
+            '<button class="ai-chat-del" data-ai-fav-open="' + esc(String(f37.ts)) + '" title="Показать в чате">📂</button>' +
+            '<button class="ai-chat-del" data-ai-fav-del="' + esc(String(f37.ts)) + '" title="Убрать из избранного">🗑</button></div>';
+        });
+        const panel37 = document.createElement('div');
+        panel37.id = 'ai-fav-panel';
+        panel37.className = 'ai-panel';
+        panel37.innerHTML = '<div class="ai-panel-head"><b>⭐ Избранное (' + list37.length + ')</b><button class="ai-panel-close" title="Закрыть">✕</button></div><div class="ai-panel-body">' + rows37 + '</div>';
+        win37.appendChild(panel37);
+      } catch (eOf37) {}
     }
 
     let aiSearchQ37 = '';
@@ -2610,6 +2654,7 @@
             ((m.photos && m.photos.length) ? '<div class="ai-msg-photos">' + m.photos.map(function (p37) { return '<img class="ai-msg-photo" src="' + p37 + '" alt="фото">'; }).join('') + '</div>' : '') +
             ((m.files && m.files.length) ? '<div class="ai-msg-files">' + m.files.map(function (f37) { return '<span class="ai-msg-file">📄 ' + esc(f37.name) + (f37.kb ? ' <small>' + esc(f37.kb) + '</small>' : '') + '</span>'; }).join('') + '</div>' : '') +
             ((m.audio) ? '<div class="ai-msg-audio"><audio controls preload="metadata" src="' + m.audio + '"></audio></div>' : '') +
+            ((i === lastUserIdx) ? '<button class="ai-edit-btn" data-ai-edit="' + String(m.ts) + '" title="Изменить и отправить снова">✏️</button>' : '') +
             '</div>';
         } else {
           html += '<div class="ai-msg bot">' + aiMsgMeta37(m) + '<div class="ai-body">' + aiMdRender37(m.t) + '</div>' + aiSources37(m) + aiActions37(m, i === lastBotIdx) + '</div>';
@@ -3134,7 +3179,11 @@
           '#ai-search-bar input{flex:1;min-width:0;border:1.5px solid var(--primary,#6c5ce7);border-radius:999px;padding:6px 12px;font-size:0.85rem;background:var(--surface,#fff);color:var(--text,#0f172a);outline:none}' +
           '#ai-search-count{font-size:0.72rem;opacity:0.7;white-space:nowrap}' +
           '#ai-search-clear{background:none;border:none;cursor:pointer;font-size:0.9rem;color:var(--text,#0f172a);padding:2px 4px}' +
-          '#ai-msgs .ai-msg.bot .ai-body img{cursor:zoom-in}';
+          '#ai-msgs .ai-msg.bot .ai-body img{cursor:zoom-in}' +
+          '.ai-edit-btn{align-self:flex-start;margin-top:4px;background:none;border:1px solid rgba(0,0,0,0.12);border-radius:8px;padding:2px 8px;font-size:0.72rem;cursor:pointer;color:var(--text,#0f172a);opacity:0.65}' +
+          '.ai-edit-btn:hover{opacity:1;border-color:var(--primary,#6c5ce7)}' +
+          '.ai-fav-item{flex-wrap:wrap}' +
+          '.ai-fav-item .ai-chat-info b{font-weight:600}';
         document.head.appendChild(st37);
       } catch (e37) {}
     })();
@@ -3264,6 +3313,38 @@
                   inpH37.value = hintBtn37.getAttribute('data-ai-hint') || '';
                   try { aiSend(); } catch (eHs37) {}
                 }
+                return;
+              }
+              const favBtn37 = e.target.closest('[data-ai-fav]');
+              if (favBtn37) {
+                const on37 = aiFavToggle37(favBtn37.getAttribute('data-ai-fav'));
+                try { toast(on37 ? '⭐ Добавлено в избранное' : '⭐ Убрано из избранного', 'success'); } catch (e37) {}
+                try { renderAiMsgs(); } catch (e237) {}
+                return;
+              }
+              const favDel37 = e.target.closest('[data-ai-fav-del]');
+              if (favDel37) { aiFavToggle37(favDel37.getAttribute('data-ai-fav-del')); try { aiOpenFavPanel37(); } catch (e37) {} return; }
+              const favOpen37 = e.target.closest('[data-ai-fav-open]');
+              if (favOpen37) {
+                const f37 = aiFavGet37().filter(function (x) { return String(x.ts) === favOpen37.getAttribute('data-ai-fav-open'); })[0];
+                if (f37) {
+                  aiChat.push({ who: 'sys', t: '⭐ **Из избранного**\n\n' + f37.t, ts: Date.now() });
+                  try { closeAiPanels37(); } catch (e37) {}
+                  try { renderAiMsgs(); } catch (e237) {}
+                }
+                return;
+              }
+              const edBtn37 = e.target.closest('[data-ai-edit]');
+              if (edBtn37) {
+                if (aiBusy) { try { toast('⏳ Сначала дождись ответа ИИ.'); } catch (e37) {} return; }
+                const tsE37 = edBtn37.getAttribute('data-ai-edit');
+                const idxE37 = aiChat.findIndex(function (m) { return m.who === 'user' && String(m.ts) === tsE37; });
+                if (idxE37 === -1) return;
+                const txtE37 = aiChat[idxE37].t;
+                aiChat.splice(idxE37);
+                const inpE37 = document.getElementById('ai-input');
+                if (inpE37) { inpE37.value = txtE37; try { inpE37.focus({ preventScroll: true }); } catch (e37) {} try { autoGrowAiInput37(); } catch (e237) {} }
+                try { renderAiMsgs(); } catch (e337) {}
                 return;
               }
               const quickBtn = e.target.closest('[data-ai-quick]');
@@ -8034,7 +8115,7 @@
     }
     function closeAiPanels37() {
       try {
-        const ids37 = ['ai-menu-pop', 'ai-chats-panel', 'ai-limit-panel', 'ai-rate-panel', 'ai-agents-panel'];
+        const ids37 = ['ai-menu-pop', 'ai-chats-panel', 'ai-limit-panel', 'ai-rate-panel', 'ai-agents-panel', 'ai-fav-panel'];
         for (let i = 0; i < ids37.length; i++) {
           const el37 = document.getElementById(ids37[i]);
           if (el37 && typeof el37.remove === 'function') el37.remove();
@@ -8056,6 +8137,7 @@
         pop37.innerHTML =
           '<button data-ai-menu="new">✨ Новый чат</button>' +
           '<button data-ai-menu="chats">💬 Мои чаты</button>' +
+          '<button data-ai-menu="fav">⭐ Избранное</button>' +
           '<button data-ai-menu="agents">🛍 Магазин агентов</button>' +
           '<button data-ai-menu="limit">🚀 Увеличить контекст</button>' +
           '<button data-ai-menu="rate">📊 Лимиты</button>' +
@@ -9017,6 +9099,7 @@ function aiSpeakPlain37(ts) {
               closeAiPanels37();
               if (act37 === 'new') aiChatNew37();
               else if (act37 === 'chats') aiOpenChatsPanel37();
+              else if (act37 === 'fav') aiOpenFavPanel37();
               else if (act37 === 'limit') aiOpenLimitPanel37();
               else if (act37 === 'rate') aiOpenRatePanel37();
               else if (act37 === 'pdf') aiExportPdf37();
