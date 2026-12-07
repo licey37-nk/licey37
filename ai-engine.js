@@ -2546,6 +2546,147 @@
       } catch (eAs37) {}
     }
 
+    const AI_TRICKS37 = [
+      { id: 'dice', emoji: '🎲', name: 'Брось кубик', prompt: 'Брось воображаемый игральный кубик, покажи результат крупно и обыграй его с юмором.' },
+      { id: 'd20', emoji: '🐉', name: 'Кубик Д20', prompt: 'Брось 20-гранный кубик D20, драматично опиши бросок и скажи, что это значит для моего дня.' },
+      { id: 'coin', emoji: '🪙', name: 'Монетка', prompt: 'Подбрось монетку: опиши полёт, покажи результат и дай шуточный совет, как его принять.' },
+      { id: 'oracle', emoji: '🔮', name: 'Да/Нет оракул', prompt: 'Я задам вопрос — ответь как оракул: чёткое ДА или НЕТ, затем загадочное пояснение в 2 предложения.' },
+      { id: 'rand100', emoji: '🎯', name: 'Число 1–100', prompt: 'Загадай случайное число от 1 до 100 и предложи мне угадать за 5 попыток, подсказывая «больше/меньше».' },
+      { id: 'passwd', emoji: '🔐', name: 'Генератор пароля', prompt: 'Сгенерируй 3 надёжных пароля из букв, цифр и символов (по 12 знаков) и объясни, как их запомнить.' },
+      { id: 'rps', emoji: '✌️', name: 'Камень-ножницы', prompt: 'Сыграй со мной в камень-ножницы-бумага: покажи свой ход и следи за счётом до 3 побед.' },
+      { id: 'roulette', emoji: '🎪', name: 'Рулетка имён', prompt: 'Я дам список имён или вариантов — выбери случайно один, драматично крутя рулетку.' },
+      { id: 'lottery', emoji: '🍀', name: 'Лото дня', prompt: 'Выдай мне «счастливый билет»: 6 случайных чисел от 1 до 36 и шуточное предсказание к ним.' },
+      { id: 'duel', emoji: '⚔️', name: 'Дуэль на кубиках', prompt: 'Давай сыграем в дуэль на кубиках: по 3 броска у каждого, посчитай, кто победил.' },
+      { id: 'fact', emoji: '💡', name: 'Факт дня', prompt: 'Расскажи удивительный научный или исторический факт дня в 3 предложения и задай в конце вопрос на подумать.' },
+      { id: 'logic', emoji: '🧩', name: 'Задача на логику', prompt: 'Дай мне одну задачу на логику по уровню 7 класса. Сразу ответ не говори — пусть я подумаю, а потом проверю.' },
+      { id: 'riddle', emoji: '🎩', name: 'Загадка', prompt: 'Загадай мне хитрую загадку. Дай 3 подсказки по очереди, если я сдаюсь — раскрой ответ.' },
+      { id: 'explain5', emoji: '👶', name: 'Объясни как 5-летнему', prompt: 'Я назову тему — объясни её так, будто мне 5 лет: максимально просто, с картинками-словами.' },
+      { id: 'word', emoji: '📖', name: 'Новое слово', prompt: 'Расскажи мне интересное редкое русское слово: значение, происхождение и пример предложения.' },
+      { id: 'mnemo', emoji: '🧷', name: 'Мнемоника', prompt: 'Я назову формулу или правило — придумай смешную мнемоническую фразу, чтобы я её запомнил.' },
+      { id: 'brainfast', emoji: '⚡', name: 'Блиц-викторина', prompt: 'Устрой блиц из 5 быстрых вопросов по любому школьному предмету на мой выбор, потом поставь оценку.' },
+      { id: 'memory', emoji: '🧠', name: 'Трюк запоминания', prompt: 'Научи меня трюку запоминания (дворец памяти, цепочка, акроним) и покажи на примере списка из 10 слов.' },
+      { id: 'brainwall', emoji: '🧱', name: 'Разминка для мозга', prompt: 'Проведи разминку для мозга: 3 задания разных типов (анаграмма, закономерность, аналогия).' },
+      { id: 'countdown', emoji: '⏱', name: 'Числовая дуэль', prompt: 'Дай мне 4 числа и цельное число-цель — составь из них пример, который даст цель.' },
+      { id: 'poem', emoji: '✒️', name: 'Стих по теме', prompt: 'Напиши короткое весёлое стихотворение на тему, которую я назову, с рифмой и ритмом.' },
+      { id: 'rap', emoji: '🎤', name: 'Рэп про школу', prompt: 'Сочини рэп-куплет про мой школьный день — с панчами, рифмой и припиской «йоу».' },
+      { id: 'tale', emoji: '🌙', name: 'Сказка на ночь', prompt: 'Расскажи короткую уютную сказку на 10 предложений, где главный герой — ученик лицея.' },
+      { id: 'story', emoji: '📜', name: 'История с продолжением', prompt: 'Начни увлекательную историю в 3 предложения и остановись на самом интересном месте — продолжение за мной.' },
+      { id: 'caption', emoji: '🖼', name: 'Подпись для фото', prompt: 'Я опишу фото — придумай 5 остроумных подписей на выбор.' },
+      { id: 'haiku', emoji: '🌸', name: 'Хокку', prompt: 'Сложи хокку (3 строки, 5-7-5 слогов) про мой сегодняшний настрой.' },
+      { id: 'name', emoji: '🏷', name: 'Имя для героя', prompt: 'Я опишу персонажа — придумай ему 5 крутых имён с пояснением, откуда каждое.' },
+      { id: 'mashup', emoji: '🔀', name: 'Кроссовер', prompt: 'Скрести два фильма или игры, которые я назову, и расскажи сюжет получившегося кроссовера в 5 предложениях.' },
+      { id: 'song', emoji: '🎵', name: 'Песенка', prompt: 'Напиши куплет и припев песенки про учёбу в лицее — весёлую, чтобы напевать.' },
+      { id: 'dystopia', emoji: '🚪', name: 'Дверь в фантазию', prompt: 'Опиши, что за воображаемой дверью, которую я открою: дай мне выбор из 3 дверей и опиши выбранную.' },
+      { id: 'joke', emoji: '😂', name: 'Анекдот', prompt: 'Расскажи свежий смешной анекдот про школьную жизнь — без обидных.' },
+      { id: 'meme', emoji: '🤣', name: 'Мем-цитата', prompt: 'Придумай текст для школьного мема: ситуация + подпись, смешно и добро.' },
+      { id: 'compliment', emoji: '🌟', name: 'Комплимент дня', prompt: 'Скажи мне искренний персональный комплимент и объясни, за что именно его даёшь.' },
+      { id: 'horoscope', emoji: '♍', name: 'Шуточный гороскоп', prompt: 'Составь шуточный гороскоп на сегодня для моего знака зодиака: 3 предсказания про учёбу, еду и удачу.' },
+      { id: 'forecast', emoji: '🌤', name: 'Предсказание дня', prompt: 'Дай театральное предсказание на сегодня в стиле гадалки: что ждёт, чего остерегаться, что принести удачу.' },
+      { id: 'pirate', emoji: '🏴‍☠️', name: 'Стиль пирата', prompt: 'Я напишу фразу — переведи её на язык пиратов с «Йо-хо-хо» и морскими словечками.' },
+      { id: 'badadvice', emoji: '🙃', name: 'Треш-совет', prompt: 'Дай абсурдный шуточный совет по теме, которую я назову, а потом настоящий полезный.' },
+      { id: 'superpower', emoji: '🦸', name: 'Суперсила дня', prompt: 'Выдай мне случайную суперсилу дня и опиши, как я могу применить её в школе.' },
+      { id: 'motto', emoji: '🎖', name: 'Девиз дня', prompt: 'Придумай мне эпичный девиз на сегодня — короткий, рифмованный, воодушевляющий.' },
+      { id: 'vibe', emoji: '🎧', name: 'Вайб-плейлист', prompt: 'Опиши моё настроение по одному слову от меня и подбери 5 стилей музыки или песен под него.' },
+      { id: 'studyplan', emoji: '📅', name: 'План к контрольной', prompt: 'Составь план подготовки к контрольной по предмету и теме, которые я назову: по дням, с задачами и временем.' },
+      { id: 'flash', emoji: '🃏', name: 'Шпаргалка-карточки', prompt: 'Сделай 10 флешкарт [КАРТА] по теме, которую я назову: вопрос с одной стороны, ответ с другой.' },
+      { id: 'formula', emoji: '🧮', name: 'Формула на пальцах', prompt: 'Объясни формулу или правило, которое я напишу, «на пальцах»: что откуда берётся и где применять.' },
+      { id: 'errcheck', emoji: '🔍', name: 'Проверь решение', prompt: 'Я пришлю своё решение задачи — найди ошибку, объясни её и покажи правильный путь.' },
+      { id: 'evening', emoji: '🌙', name: 'Планер на вечер', prompt: 'Составь план на вечер: домашка, отдых и сон — с таймингом, чтобы всё успеть и не устать.' },
+      { id: 'pomodoro', emoji: '🍅', name: 'Метод помидора', prompt: 'Объясни метод помидора и составь для меня схему занятий на 2 часа с перерывами.' },
+      { id: 'examlist', emoji: '✅', name: 'Чек-лист к экзамену', prompt: 'Составь чек-лист подготовки к экзамену (ОГЭ/ЕГЭ) по предмету: темы, материалы, сроки.' },
+      { id: 'forget', emoji: '📉', name: 'Кривая забывания', prompt: 'Расскажи про кривую забывания и построй график повторений темы, которую я укажу.' },
+      { id: 'essay', emoji: '📝', name: 'План эссе', prompt: 'Помоги составить план сочинения или эссе на тему, которую я назову: тезис, 3 аргумента, вывод.' },
+      { id: 'toperr', emoji: '🚫', name: 'Топ ошибок', prompt: 'Перечисли топ-5 глупых ошибок на экзамене по предмету и как их избежать.' },
+      { id: 'crystal', emoji: '🔮', name: 'Хрустальный шар', prompt: 'Ответь на мой вопрос как хрустальный шар: туманно, загадочно, но с долей пользы.' },
+      { id: 'tarot', emoji: '🃏', name: '3 карты', prompt: 'Вытяни для меня 3 шуточные карты таро: прошлое, настоящее, будущее — с расшифровкой.' },
+      { id: 'compat', emoji: '💞', name: 'Совместимость имён', prompt: 'Посчитай шуточную совместимость двух имён, которые я назову, в процентах и объясни результат.' },
+      { id: 'numerology', emoji: '🔢', name: 'Нумерология имени', prompt: 'Посчитай число моего имени по нумерологии и расскажи, что оно значит (шуточно).' },
+      { id: 'kingdom', emoji: '🏰', name: 'Королевство', prompt: 'Придумай мне королевство: название, герб, девиз и один закон, который там действует.' },
+      { id: 'todayme', emoji: '🎭', name: 'Кто я сегодня', prompt: 'Определи по одному предложению от меня, какой я сегодня мем-персонаж, и почему.' },
+      { id: 'magicitem', emoji: '🗝', name: 'Магический предмет', prompt: 'Выдай мне магический предмет дня: название, свойства и как «активировать» в школе.' },
+      { id: 'fortune', emoji: '🥠', name: 'Печенье с предсказанием', prompt: 'Сломай печенье удачи: внутри — короткое предсказание и 3 счастливых числа.' },
+      { id: 'wish', emoji: '🌠', name: 'Загадай желание', prompt: 'Помоги правильно загадать желание: преврати мою мечту в 3 конкретных шага на неделю.' },
+      { id: 'hero', emoji: '🗡', name: 'Квест-герой', prompt: 'Сделай меня героем фэнтези-квеста: класс, способность, первый квест на сегодня.' },
+      { id: 'shakespeare', emoji: '🪶', name: 'Как Шекспир', prompt: 'Объясни тему, которую я назову, в стиле Шекспира — с архаичными словами и пафосом.' },
+      { id: 'robot', emoji: '🤖', name: 'Как робот', prompt: 'Объясни мою тему как робот: синтаксично, с «бип-буп» и точными шагами.' },
+      { id: 'yogi', emoji: '🧘', name: 'Как йог-гуру', prompt: 'Объясни мою тему как мудрый йог: спокойно, с притчей и советом подышать.' },
+      { id: 'detective', emoji: '🕵️', name: 'Как детектив', prompt: 'Разбери мою задачу как детектив: улики, версии, дедукция и эффектное разоблачение ответа.' },
+      { id: 'futu', emoji: '🛸', name: 'Из будущего', prompt: 'Расскажи, как объясняют мою тему в 2124 году — с футуристичными деталями.' },
+      { id: 'sportcast', emoji: '🎙', name: 'Спорт-комментатор', prompt: 'Прокомментируй моё решение задачи как спортивный комментатор финального матча.' },
+      { id: 'cat', emoji: '🐱', name: 'Как кот', prompt: 'Ответь на мой вопрос как надменный кот: лениво, с «мур» и королевским снисхождением.' },
+      { id: 'teacher', emoji: '🧑‍🏫', name: 'Как учитель', prompt: 'Проведи мини-урок по моей теме как идеальный учитель: с доской, вопросами классу и домашкой.' },
+      { id: 'cosmo', emoji: '👨‍🚀', name: 'Как космонавт', prompt: 'Объясни мою тему с борта орбитальной станции — с невесомостью и видением Земли.' },
+      { id: 'streamer', emoji: '🎮', name: 'Как стример', prompt: 'Разбери мою задачу как стример в прямом эфире: с хайпом, донатами и «чат, вы видели это?!»' },
+      { id: 'tour', emoji: '🏫', name: 'Экскурсия по лицею', prompt: 'Проведи для меня увлекательную виртуальную экскурсию по Лицею №37 с легендами и фактами.' },
+      { id: 'olymp', emoji: '🥇', name: 'Олимпиадный путь', prompt: 'Расскажи, как подготовиться к олимпиаде по предмету, который я назову: этапы, ресурсы, стратегия.' },
+      { id: 'classidea', emoji: '🎈', name: 'Идея для класса', prompt: 'Предложи 5 идей, как сплотить наш класс: от простых до эпичных.' },
+      { id: 'classhour', emoji: '🕐', name: 'Тема классного часа', prompt: 'Предложи 3 крутые темы для классного часа с планом на 20 минут.' },
+      { id: 'birthday', emoji: '🎂', name: 'Поздравление', prompt: 'Напиши тёплое и смешное поздравление однокласснику/однокласснице с днём рождения.' },
+      { id: 'friend', emoji: '🤝', name: 'Как подружиться', prompt: 'Дай мягкий пошаговый совет, как познакомиться и подружиться с новым человеком в классе.' },
+      { id: 'photozone', emoji: '📸', name: 'Идея для фото', prompt: 'Придумай 5 идей для крутых школьных фото или фото-зоны на праздник.' },
+      { id: 'september', emoji: '🌻', name: 'Сценарий 1 сентября', prompt: 'Составь короткий сценарий линейки или класса на 1 сентября: тёплый и современный.' },
+      { id: 'teacherday', emoji: '🍎', name: 'Поздравление учителю', prompt: 'Напиши искреннее поздравление учителю с Днём учителя — без банальщины.' },
+      { id: 'lyceumstory', emoji: '🗝', name: 'Легенды лицея', prompt: 'Расскажи, какие «легенды и мифы» могут ходить о Лищее №37, и придумай одну добрую свою.' },
+      { id: 'slang', emoji: '📚', name: 'Словарь сленга', prompt: 'Объясни значение 5 современных интернет-слов, которые я напишу, простым языком.' },
+      { id: 'convert', emoji: '📐', name: 'Конвертер единиц', prompt: 'Я напишу величину — переведи её во все разумные единицы и дай наглядное сравнение.' },
+      { id: 'breathe', emoji: '🌬', name: 'Дыхание 4-7-8', prompt: 'Проведи со мной дыхательную гимнастику 4-7-8: пошагово, спокойно, с таймингом.' },
+      { id: 'eyes', emoji: '👁', name: 'Разминка для глаз', prompt: 'Дай разминку для глаз после телефона и уроков: 5 упражнений с таймингом.' },
+      { id: 'workout', emoji: '💪', name: 'Тренировка 15 минут', prompt: 'Составь домашнюю тренировку на 15 минут без оборудования — по уровню школьника.' },
+      { id: 'back', emoji: '🧍', name: 'Спина после уроков', prompt: 'Покажи 5 простых упражнений, чтобы разгрузить спину после школьного рюкзака.' },
+      { id: 'sleep', emoji: '😴', name: 'Гид по сну', prompt: 'Составь для меня план идеального сна: во сколько лечь, что убрать за час, ритуал засыпания.' },
+      { id: 'water', emoji: '💧', name: 'Водный баланс', prompt: 'Расскажи, сколько воды пить школьнику, и придумай систему напоминаний-стикеров.' },
+      { id: 'food', emoji: '🥗', name: 'Еда перед контрольной', prompt: 'Посоветуй, что съесть перед контрольной или экзаменом, чтобы мозг работал лучше.' },
+      { id: 'translation', emoji: '🌍', name: 'Переводчик-режим', prompt: 'Включи режим переводчика: я пишу текст — ты переводишь на язык, который я укажу.' },
+      { id: 'challenge', emoji: '🔥', name: 'Челлендж дня', prompt: 'Выдай мне челлендж дня: простое интересное задание на 15 минут с проверкой результата.' },
+      { id: 'noweek', emoji: '📵', name: 'Неделя без телефона', prompt: 'Составь план «5 вечеров без телефона»: чем заняться, как не сорваться, как отследить прогресс.' },
+      { id: 'bookmonth', emoji: '📖', name: 'Книга за месяц', prompt: 'Помоги прочитать книгу за месяц: план по главам, время в день и трекер.' },
+      { id: '30days', emoji: '🗓', name: '30-дневный челлендж', prompt: 'Составь 30-дневный челлендж под цель, которую я назову, — с днями и наградами.' },
+      { id: 'words10', emoji: '🔤', name: '10 слов в день', prompt: 'Устрой челлендж «10 слов в день» по английскому: слова, транскрипция, примеры, вечный квиз.' },
+      { id: 'mathmarathon', emoji: '🏃', name: 'Марафон задач', prompt: 'Запусти марафон из 10 задач по математике от лёгкой к сложной — с подсказками и финальным дипломом.' },
+      { id: 'teachfriend', emoji: '🎓', name: 'Объясни другу', prompt: 'Я назову тему — помоги мне подготовить объяснение для друга на 2 минуты так, чтобы он понял.' },
+      { id: 'quest', emoji: '🗺', name: 'Охота за знаниями', prompt: 'Устрой квест-охоту: 5 загадок, каждая ответ ведёт к следующей, в финале — сокровище-факт.' },
+      { id: 'speedread', emoji: '⏩', name: 'Скорочтение', prompt: 'Дай тест и упражнения для скорости чтения и запоминания прочитанного.' },
+      { id: 'habit', emoji: '🌱', name: 'Полезная привычка', prompt: 'Помоги внедрить привычку, которую я назову: триггер, мини-действие, трекер на 21 день.' },
+    ];
+
+    function aiOpenTricksPanel37() {
+      try {
+        const win37 = document.getElementById('ai-window');
+        if (!win37) return;
+        closeAiPanels37();
+        const T37 = (typeof AI_TRICKS37 !== 'undefined') ? AI_TRICKS37 : [];
+        let chips37 = '';
+        T37.forEach(function (t37, i37) {
+          chips37 += '<button class="ai-trick-chip" data-ai-trick-idx="' + i37 + '" data-search="' + esc(String(t37.name).toLowerCase()) + '" title="' + esc(String(t37.prompt).slice(0, 90)) + '">' + esc(t37.emoji) + ' ' + esc(t37.name) + '</button>';
+        });
+        const panel37 = document.createElement('div');
+        panel37.id = 'ai-tricks-panel';
+        panel37.className = 'ai-panel';
+        panel37.innerHTML =
+          '<div class="ai-panel-head"><b>🎲 Фишки (' + T37.length + ')</b><button class="ai-panel-close" title="Закрыть">✕</button></div>' +
+          '<div class="l37tk-searchrow"><input id="l37tk-search" type="text" placeholder="🔍 Поиск фишки…" autocomplete="off"><span id="l37tk-found"></span></div>' +
+          '<div class="ai-panel-body"><div class="ai-tricks-grid">' + chips37 + '</div></div>';
+        win37.appendChild(panel37);
+        const srch37 = document.getElementById('l37tk-search');
+        if (srch37) {
+          srch37.addEventListener('input', function () {
+            try {
+              const q = String(srch37.value || '').trim().toLowerCase();
+              let n = 0;
+              panel37.querySelectorAll('.ai-trick-chip').forEach(function (el) {
+                const ok = !q || String(el.getAttribute('data-search') || '').indexOf(q) !== -1;
+                el.style.display = ok ? '' : 'none';
+                if (ok) n++;
+              });
+              const fn = document.getElementById('l37tk-found');
+              if (fn) fn.textContent = q ? ('Найдено: ' + n) : '';
+            } catch (eS37) {}
+          });
+          setTimeout(function () { try { srch37.focus({ preventScroll: true }); } catch (eF37) {} }, 120);
+        }
+      } catch (eOt37) {}
+    }
+
     let aiFavCache37 = null;
     function aiFavGet37() {
       if (aiFavCache37) return aiFavCache37;
@@ -3183,7 +3324,13 @@
           '.ai-edit-btn{align-self:flex-start;margin-top:4px;background:none;border:1px solid rgba(0,0,0,0.12);border-radius:8px;padding:2px 8px;font-size:0.72rem;cursor:pointer;color:var(--text,#0f172a);opacity:0.65}' +
           '.ai-edit-btn:hover{opacity:1;border-color:var(--primary,#6c5ce7)}' +
           '.ai-fav-item{flex-wrap:wrap}' +
-          '.ai-fav-item .ai-chat-info b{font-weight:600}';
+          '.ai-fav-item .ai-chat-info b{font-weight:600}' +
+          '.l37tk-searchrow{display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid rgba(0,0,0,0.08)}' +
+          '.l37tk-searchrow input{flex:1;min-width:0;border:1.5px solid var(--accent,#059669);border-radius:999px;padding:6px 12px;font-size:0.85rem;background:var(--surface,#fff);color:var(--text,#0f172a);outline:none}' +
+          '.l37tk-searchrow span{font-size:0.72rem;opacity:0.7;white-space:nowrap}' +
+          '.ai-tricks-grid{display:flex;flex-wrap:wrap;gap:6px}' +
+          '.ai-trick-chip{background:var(--surface,#fff);color:var(--text,#0f172a);border:1.5px solid var(--accent,#059669);border-radius:999px;padding:5px 12px;font-size:0.82rem;cursor:pointer;transition:transform 0.15s,box-shadow 0.15s;max-width:100%;text-align:left}' +
+          '.ai-trick-chip:hover{transform:translateY(-1px);box-shadow:0 2px 8px rgba(0,0,0,0.14)}';
         document.head.appendChild(st37);
       } catch (e37) {}
     })();
@@ -3313,6 +3460,18 @@
                   inpH37.value = hintBtn37.getAttribute('data-ai-hint') || '';
                   try { aiSend(); } catch (eHs37) {}
                 }
+                return;
+              }
+              const trickBtn37 = e.target.closest('[data-ai-trick-idx]');
+              if (trickBtn37) {
+                const inpT37 = document.getElementById('ai-input');
+                const tIdx37 = parseInt(trickBtn37.getAttribute('data-ai-trick-idx'), 10);
+                const tDef37 = (typeof AI_TRICKS37 !== 'undefined') ? AI_TRICKS37[tIdx37] : null;
+                if (inpT37 && tDef37 && !aiBusy) {
+                  inpT37.value = String(tDef37.prompt || '');
+                  try { closeAiPanels37(); } catch (eCt37) {}
+                  try { aiSend(); } catch (eSt37) {}
+                } else if (aiBusy) { try { toast('⏳ Сначала дождись ответа ИИ.'); } catch (e37) {} }
                 return;
               }
               const favBtn37 = e.target.closest('[data-ai-fav]');
@@ -8115,7 +8274,7 @@
     }
     function closeAiPanels37() {
       try {
-        const ids37 = ['ai-menu-pop', 'ai-chats-panel', 'ai-limit-panel', 'ai-rate-panel', 'ai-agents-panel', 'ai-fav-panel'];
+        const ids37 = ['ai-menu-pop', 'ai-chats-panel', 'ai-limit-panel', 'ai-rate-panel', 'ai-agents-panel', 'ai-fav-panel', 'ai-tricks-panel'];
         for (let i = 0; i < ids37.length; i++) {
           const el37 = document.getElementById(ids37[i]);
           if (el37 && typeof el37.remove === 'function') el37.remove();
@@ -8138,6 +8297,7 @@
           '<button data-ai-menu="new">✨ Новый чат</button>' +
           '<button data-ai-menu="chats">💬 Мои чаты</button>' +
           '<button data-ai-menu="fav">⭐ Избранное</button>' +
+          '<button data-ai-menu="tricks">🎲 Фишки</button>' +
           '<button data-ai-menu="agents">🛍 Магазин агентов</button>' +
           '<button data-ai-menu="limit">🚀 Увеличить контекст</button>' +
           '<button data-ai-menu="rate">📊 Лимиты</button>' +
@@ -9100,6 +9260,7 @@ function aiSpeakPlain37(ts) {
               if (act37 === 'new') aiChatNew37();
               else if (act37 === 'chats') aiOpenChatsPanel37();
               else if (act37 === 'fav') aiOpenFavPanel37();
+              else if (act37 === 'tricks') aiOpenTricksPanel37();
               else if (act37 === 'limit') aiOpenLimitPanel37();
               else if (act37 === 'rate') aiOpenRatePanel37();
               else if (act37 === 'pdf') aiExportPdf37();
