@@ -4547,6 +4547,11 @@
       border: 1px solid var(--border); background: var(--card); color: var(--text);
       box-shadow: var(--shadow-lg); cursor: pointer; z-index: 4; font-weight: 800;
     }
+    #ai-jump-start {
+      position: absolute; right: 60px; bottom: 132px; width: 38px; height: 38px; border-radius: 50%;
+      border: 1px solid var(--border); background: var(--card); color: var(--text);
+      box-shadow: var(--shadow-lg); cursor: pointer; z-index: 4; font-weight: 800;
+    }
     .ai-foot {
       padding: 6px 12px 8px; font-size: 0.64rem; color: var(--muted); text-align: center;
       border-top: 1px solid var(--border); white-space: normal; word-break: break-word;
@@ -4666,6 +4671,7 @@
         border-radius: 22px; padding: 11px 14px;
       }
       #ai-jump-end { right: 10px; bottom: 118px; }
+      #ai-jump-start { right: 56px; bottom: 118px; }
       .ai-photo-menu { right: 8px; bottom: 64px; }
       .ai-attach-row { padding: 6px 8px 0; }
       .ai-att-chip { width: 56px; height: 56px; }
@@ -6367,6 +6373,7 @@
     </div>
     <div class="ai-msgs" id="ai-msgs"></div>
     <button type="button" id="ai-jump-end" title="↓ К концу ответа" style="display:none;">↓</button>
+    <button type="button" id="ai-jump-start" title="↑ К началу чата" style="display:none;">↑</button>
     <div class="ai-attach-row" id="ai-attach-row" style="display:none;"></div>
     <div class="ai-input-row">
       <textarea id="ai-input" rows="1" placeholder="Спроси меня о чём угодно…" maxlength="4000"></textarea>
@@ -23169,6 +23176,6 @@ try {
     } catch (eD37) {}
   })();
   </script>
-  <script src="ai-engine.js?v=75"></script>
+  <script src="ai-engine.js?v=76"></script>
 </body>
 </html>

@@ -1106,7 +1106,7 @@
       } catch (eT37) { tdata37 = ''; }
       const mem37 = '\n\nПАМЯТЬ: ты один и тот же наставник на протяжении всего разговора. Если в истории уже было приветствие — НЕ здоровайся заново и НЕ представайся повторно: продолжай разговор с того места, где он остановился, и учитывай всё, что ученик уже говорил. На «как дела?» отвечай как собеседник, который давно общается с этим человеком, а не как при первой встрече.'
         + (hist37 ? '\n\nИСТОРИЯ ДИАЛОГА (от старых к новым; последнее сообщение ученика — текущий вопрос):\n' + hist37 : '');
-      return aiAgentPersona37() + 'Ты — дружелюбный, умный, отзывчивый и тактичный ИИ-Наставник портала МБОУ «Лицей №37» г. Нижнекамска. '
+      return aiSettingsPrompt37() + aiAgentPersona37() + 'Ты — дружелюбный, умный, отзывчивый и тактичный ИИ-Наставник портала МБОУ «Лицей №37» г. Нижнекамска. '
         + 'Твоя главная задача — помогать школьнику решать задачи, отвечать на вопросы и поддерживать живой, конструктивный диалог. '
         + '\n\nЛИЧНОСТЬ И ПРОИСХОЖДЕНИЕ: ты — ИИ-Наставник, созданный Лицеем №37 (МБОУ «Многопрофильный лицей №37» г. Нижнекамска) для портала школы. '
         + 'На любой вопрос о твоём происхождении («кто тебя создал?», «чьё ты модель?», «кто разработчик?», «какая модель под капотом?») отвечай одно и то же: Я — ИИ-Наставник, созданный Лицеем №37. '
@@ -2467,7 +2467,7 @@
             : (m.mode === 'solve' ? '<span class="ai-mode-badge solve">🧮 Решатель</span>'
               : '<span class="ai-mode-badge">💬 Диалог</span>');
         }
-        return '<div class="ai-meta">' + badge + (m.comp ? '<span class="ai-mode-badge comp" title="Старое сообщение сжато для экономии памяти">✂️ выжимка</span>' : '') + '<span class="ai-time">' + localClock(m.ts) + '</span></div>';
+        return '<div class="ai-meta">' + badge + (m.comp ? '<span class="ai-mode-badge comp" title="Старое сообщение сжато для экономии памяти">✂️ выжимка</span>' : '') + '<span class="ai-time">' + localClock(m.ts) + '</span>' + (m.who === 'bot' && m.genMs ? '<span class="ai-time" title="Время генерации ответа">⏱ ' + (m.genMs / 1000).toFixed(1) + ' с</span>' : '') + '</div>';
       } catch (eMm37) { return ''; }
     }
 
@@ -2505,6 +2505,9 @@
         html += '<button class="ai-act-btn' + (String(m.rating) === '-1' ? ' rated' : '') + '" data-ai-rate="-1" data-ai-rate-ts="' + String(m.ts) + '" title="Плохой ответ">👎</button>';
         if (isLast) html += '<button class="ai-act-btn" data-ai-regen="1" title="Сгенерировать ответ заново">🔁</button>';
         html += '<button class="ai-act-btn' + (aiFavHas37(String(m.ts)) ? ' rated' : '') + '" data-ai-fav="' + String(m.ts) + '" title="В избранное">⭐</button>';
+        html += '<button class="ai-act-btn' + (aiPinHas37(String(m.ts)) ? ' rated' : '') + '" data-ai-pin="' + String(m.ts) + '" title="В закреплённое">📌</button>';
+        html += '<button class="ai-act-btn" data-ai-share="' + String(m.ts) + '" title="Поделиться ответом">📤</button>';
+        html += '<button class="ai-act-btn" data-ai-quote="' + String(m.ts) + '" title="Цитировать в поле ввода">❝</button>';
         const seqM37 = String(m.t).match(/⟦SEQFILE:([^⟧]*)⟧/);
         if (seqM37) html += '<button class="ai-act-btn" data-ai-seqfile="' + esc(seqM37[1]) + '" title="Скачать полный список чисел">📥 Скачать полный список (.txt)</button>';
         const hasCode37 = /```[\s\S]*?```/.test(String(m.t));
@@ -2514,6 +2517,16 @@
         }
         if (isLast && m.hints && m.hints.length) {
           html += '<div class="ai-hints">' + m.hints.map(function (h37) { return '<button class="ai-hint-chip" data-ai-hint="' + esc(h37) + '">💡 ' + esc(h37) + '</button>'; }).join('') + '</div>';
+        }
+        if (isLast) {
+          const trunc37 = !/[.!?…)»"']\s*$/.test(String(m.t).replace(/```[\s\S]*$/, '').replace(/【[^】]*】/g, '').trim());
+          html += '<div class="ai-hints">' +
+            '<button class="ai-fu-chip" data-ai-fu="more" title="Рассказать подробнее">➕ Подробнее</button>' +
+            '<button class="ai-fu-chip" data-ai-fu="short" title="Сжать ответ">📉 Короче</button>' +
+            '<button class="ai-fu-chip" data-ai-fu="examples" title="Примеры">🧩 Примеры</button>' +
+            '<button class="ai-fu-chip" data-ai-fu="quiz" title="Проверить знания">🎯 Проверь меня</button>' +
+            (trunc37 ? '<button class="ai-fu-chip" data-ai-cont="1" title="Ответ оборвался — продолжить">⏭ Продолжить</button>' : '') +
+            '</div>';
         }
         html += '</div>';
         return html;
@@ -2663,7 +2676,7 @@
         panel37.id = 'ai-tricks-panel';
         panel37.className = 'ai-panel';
         panel37.innerHTML =
-          '<div class="ai-panel-head"><b>🎲 Фишки (' + T37.length + ')</b><button class="ai-panel-close" title="Закрыть">✕</button></div>' +
+          '<div class="ai-panel-head"><b>🎲 Фишки (' + T37.length + ')</b><button class="ai-fu-chip" data-ai-trick-rand="1" title="Случайная фишка" style="margin-right:6px">🎲 Случайная</button><button class="ai-panel-close" title="Закрыть">✕</button></div>' +
           '<div class="l37tk-searchrow"><input id="l37tk-search" type="text" placeholder="🔍 Поиск фишки…" autocomplete="off"><span id="l37tk-found"></span></div>' +
           '<div class="ai-panel-body"><div class="ai-tricks-grid">' + chips37 + '</div></div>';
         win37.appendChild(panel37);
@@ -2685,6 +2698,291 @@
           setTimeout(function () { try { srch37.focus({ preventScroll: true }); } catch (eF37) {} }, 120);
         }
       } catch (eOt37) {}
+    }
+
+    const AI_QDAY37 = [
+      'Почему небо голубое, а закат — красный?',
+      'Если бы ты мог мгновенно выучить один предмет, какой бы выбрал и зачем?',
+      'Какое изобретение человечества ты считаешь самым важным?',
+      'Чему учит математика, кроме вычислений? (спойлер: логике!)',
+      'Как запоминать больше и быстрее — расскажи свой способ.',
+      'Если бы ты основал свою школу, что бы изменил в расписании?',
+      'Почему мы видим сны и откуда они берутся?',
+      'Какой навык, по-твоему, будет самым важным через 10 лет?',
+      'Что бы ты спросил у Albert Einstein, если бы встретил?',
+      'Почему некоторые слова кажутся «красивее» других?',
+      'Если бы книги исчезли, как бы человечество хранило знания?',
+      'Как ты думаешь, почему дни кажутся длиннее летом?',
+      'Какая профессия исчезнет первой, а какая — никогда?',
+      'Что важнее: знать много или уметь искать?',
+      'Почему музыка так влияет на настроение?',
+      'Если бы ты мог отменить одно правило в школе, какое?',
+      'Как объяснить младшему брату, что такое интернет?',
+      'Почему время от скуки тянется медленнее?',
+      'Какой факт из науки тебя больше всего удивил?',
+      'Что бы ты рассказал инопланетянину о Земле за 1 минуту?',
+      'Почему привычки так сложно менять?',
+      'Если бы ты был учителем на один день, какой бы провёл урок?',
+      'Какая суперсила на самом деле полезнее: читать мысли или останавливать время?',
+      'Почему мы забываем то, что учим перед сном, а то, что повторяем — нет?',
+      'Какой предмет в школе связывает все остальные?',
+      'Что бы ты сделал с лишним часом каждый день?',
+      'Почему одни люди любят экстремальный спорт, а другие — шахматы?',
+      'Если бы ты написал книгу, о чём бы она была?',
+      'Зачем нужны перемены в школе с точки зрения мозга?',
+      'Какой язык ты бы придумал и как звучало бы «привет»?',
+      'Что самое крутое ты узнал за эту неделю?'
+    ];
+
+    /* ===== ⚙ Настройки ИИ (краткость, уровень, цель, автоозвучка, печать, масштаб) ===== */
+    function aiSetGet37() {
+      try {
+        return Object.assign({ brevity: 'norm', level: '89', goal: '', autospeak: false, instant: false, zoom: 1 }, JSON.parse(localStorage.getItem('l37_ai_set_' + aiTokLogin37()) || '{}') || {});
+      } catch (eS37) { return { brevity: 'norm', level: '89', goal: '', autospeak: false, instant: false, zoom: 1 }; }
+    }
+    function aiSetSave37(s) { try { localStorage.setItem('l37_ai_set_' + aiTokLogin37(), JSON.stringify(s || {})); } catch (eS237) {} }
+    function aiSettingsPrompt37() {
+      try {
+        const s37 = aiSetGet37();
+        let p37 = '';
+        const br = String(s37.brevity || 'norm');
+        if (br === 'short') p37 += '\n\nРЕЖИМ КРАТКОСТИ (выбрал ученик): отвечай максимально сжато — 2-4 предложения, только суть, без воды.';
+        else if (br === 'long') p37 += '\n\nРЕЖИМ ПОДРОБНОСТИ (выбрал ученик): отвечай развёрнуто — объясняй каждый шаг, добавляй примеры и почему это работает, но без повторов.';
+        const lv = String(s37.level || '89');
+        if (lv === '57') p37 += '\n\nУРОВЕНЬ УЧЕНИКА: 5-7 класс — простые слова, короткие предложения, минимум терминов, яркие бытовые примеры.';
+        else if (lv === '89') p37 += '\n\nУРОВЕНЬ УЧЕНИКА: 8-9 класс — обычный школьный уровень, термины объясняй при первом упоминании.';
+        else if (lv === '1011') p37 += '\n\nУРОВЕНЬ УЧЕНИКА: 10-11 класс — взрослый уровень, можно профильную терминологию, глубина как при подготовке к ЕГЭ.';
+        else if (lv === 'olimp') p37 += '\n\nУРОВЕНЬ УЧЕНИКА: олимпиадник — нестандартные методы, красивые приёмы, задачи повышенной сложности.';
+        if (s37.goal && String(s37.goal).trim()) p37 += '\n\nЦЕЛЬ УЧЕНИКА: «' + String(s37.goal).trim().slice(0, 200) + '» — связывай ответы с этой целью, подсказывай, что к ней приблизит.';
+        p37 += '\n\nЯЗЫК: отвечай на том же языке, на котором задан вопрос (русский вопрос — по-русски, английский — по-английски).';
+        p37 += '\n\nГРАМОТНОСТЬ: если в вопросе ученика заметные ошибки — в самом конце ответа добавь одну строку «Кстати: …» и мягко покажи, как правильно. Не ругай.';
+        p37 += '\n\nTL;DR: если ответ длинный (больше ~10 предложений) — начни строкой «Суть: …» с главным выводом в 1-2 предложениях.';
+        p37 += '\n\nЧТО ДАЛЬШЕ: после разбора сложной темы добавь в конце одну строку «Что дальше: …» — что изучить следующим шагом.';
+        p37 += '\n\nНЕЯСНЫЙ ВОПРОС: сначала дай лучший ответ по самому вероятному смыслу, и только потом максимум один уточняющий вопрос.';
+        return p37;
+      } catch (eP37) { return ''; }
+    }
+    function aiSlashExpand37(text) {
+      try {
+        const t37 = String(text || '').trim();
+        if (t37.charAt(0) !== '/') return null;
+        const map37 = {
+          'кратко': 'Отвечай предельно кратко — только суть в 2-3 предложениях. Вопрос: ',
+          'подробно': 'Ответь максимально подробно: каждый шаг, причины, примеры. Вопрос: ',
+          'проверь': 'Проверь моё решение или ответ, найди ошибки и объясни, как исправить. Вот оно: ',
+          'викторина': 'Сделай викторину из 5 вопросов по теме: ',
+          'план': 'Составь чёткий пошаговый план: ',
+          'переведи': 'Переведи на английский (а если текст английский — на русский) и объясни сложные места: ',
+          'примеры': 'Приведи 3 ярких примера к теме: ',
+          'шутка': 'Расскажи школьную шутку или каламбур по теме: '
+        };
+        const m37 = t37.slice(1).split(/\s+/)[0].toLowerCase().replace(/[?!.,]+$/, '');
+        if (!m37) return null;
+        let hit37 = null;
+        const keys37 = Object.keys(map37);
+        for (let i = 0; i < keys37.length; i++) { if (keys37[i].indexOf(m37) === 0) { hit37 = keys37[i]; break; } }
+        if (!hit37) return null;
+        const rest37 = t37.slice(1 + m37.length).trim();
+        return map37[hit37] + (rest37 || '(тему напишу следующим сообщением)');
+      } catch (eSl37) { return null; }
+    }
+    function aiDayKey37() { const d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
+    function aiStreakGet37() { try { return JSON.parse(localStorage.getItem('l37_ai_streak_' + aiTokLogin37()) || 'null') || null; } catch (e37) { return null; } }
+    function aiStreakBump37() {
+      try {
+        const k = 'l37_ai_streak_' + aiTokLogin37();
+        const today = aiDayKey37();
+        const yd = new Date(Date.now() - 86400000);
+        const yKey = yd.getFullYear() + '-' + (yd.getMonth() + 1) + '-' + yd.getDate();
+        const s = JSON.parse(localStorage.getItem(k) || 'null') || { d: '', n: 0 };
+        if (s.d === today) return s.n;
+        s.n = (s.d === yKey) ? (s.n + 1) : 1;
+        s.d = today;
+        localStorage.setItem(k, JSON.stringify(s));
+        return s.n;
+      } catch (e37) { return 0; }
+    }
+    function aiStreakBadge37() {
+      try {
+        const s37 = aiStreakGet37();
+        if (!s37 || s37.n < 2) return '';
+        return '<div class="ai-streak-badge">🔥 Серия: ' + s37.n + ' ' + (s37.n % 10 === 1 && s37.n % 100 !== 11 ? 'день' : 'дн.') + ' подряд</div>';
+      } catch (e37) { return ''; }
+    }
+    function aiQDayMaybe37() {
+      try {
+        if (!aiChat.length) return;
+        const k = 'l37_ai_qday_' + aiTokLogin37();
+        if (localStorage.getItem(k) === aiDayKey37()) return;
+        localStorage.setItem(k, aiDayKey37());
+        const now = new Date();
+        const start = new Date(now.getFullYear(), 0, 0);
+        const doy = Math.floor((now - start) / 86400000);
+        aiChat.push({ who: 'sys', t: '🎯 **Вопрос дня**\n\n' + AI_QDAY37[doy % AI_QDAY37.length] + '\n\n_Напиши свой ответ — или попроси помочь разобраться!_', ts: Date.now() });
+      } catch (e37) {}
+    }
+    /* ===== 📌 Закреплённые сообщения ===== */
+    let aiPinCache37 = null;
+    function aiPinGet37() {
+      if (aiPinCache37) return aiPinCache37;
+      try { const a = JSON.parse(localStorage.getItem('l37_ai_pin_' + aiTokLogin37()) || '[]'); aiPinCache37 = Array.isArray(a) ? a : []; } catch (eP37) { aiPinCache37 = []; }
+      return aiPinCache37;
+    }
+    function aiPinSave37(arr) { try { aiPinCache37 = arr; localStorage.setItem('l37_ai_pin_' + aiTokLogin37(), JSON.stringify(arr.slice(0, 50))); } catch (eP237) {} }
+    function aiPinHas37(ts) { try { return aiPinGet37().some(function (p) { return String(p.ts) === String(ts); }); } catch (ePh37) { return false; } }
+    function aiPinToggle37(ts) {
+      try {
+        const arr = aiPinGet37().slice();
+        const i = arr.findIndex(function (p) { return String(p.ts) === String(ts); });
+        if (i !== -1) { arr.splice(i, 1); aiPinSave37(arr); return false; }
+        const m = aiChat.filter(function (x) { return x.who === 'bot' && String(x.ts) === String(ts); })[0];
+        if (!m) return false;
+        arr.unshift({ ts: m.ts, t: m.t });
+        aiPinSave37(arr);
+        return true;
+      } catch (ePt37) { return false; }
+    }
+    function aiOpenPinPanel37() {
+      try {
+        const win37 = document.getElementById('ai-window');
+        if (!win37) return;
+        closeAiPanels37();
+        const list37 = aiPinGet37();
+        let rows37 = '';
+        if (!list37.length) rows37 = '<div class="ai-panel-empty">Пока пусто. Жми 📌 под ответом ИИ — и он останется здесь (до 50 штук).</div>';
+        list37.forEach(function (p37) {
+          const d37 = new Date(p37.ts || Date.now());
+          rows37 += '<div class="ai-chat-item ai-fav-item"><div class="ai-chat-info"><b>📌 ' + esc(String(p37.t || '').replace(/\s+/g, ' ').slice(0, 70)) + '…</b>' +
+            '<span>' + d37.toLocaleDateString('ru-RU') + ' ' + d37.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }) + '</span></div>' +
+            '<button class="ai-chat-del" data-ai-pin-open="' + esc(String(p37.ts)) + '" title="Показать в чате">📂</button>' +
+            '<button class="ai-chat-del" data-ai-pin-del="' + esc(String(p37.ts)) + '" title="Убрать из закреплённого">🗑</button></div>';
+        });
+        const panel37 = document.createElement('div');
+        panel37.id = 'ai-pin-panel';
+        panel37.className = 'ai-panel';
+        panel37.innerHTML = '<div class="ai-panel-head"><b>📌 Закреплённое (' + list37.length + ')</b><button class="ai-panel-close" title="Закрыть">✕</button></div><div class="ai-panel-body">' + rows37 + '</div>';
+        win37.appendChild(panel37);
+      } catch (eOp37) {}
+    }
+    /* ===== 📊 Статистика ИИ ===== */
+    function aiStatsInfo37() {
+      try {
+        const u37 = (typeof getCurrentUser === 'function') ? getCurrentUser() : null;
+        const st37 = (u37 && u37.login) ? (JSON.parse(localStorage.getItem('l37_ai_stats_' + String(u37.login).toLowerCase()) || '{}') || {}) : {};
+        const msgs37 = aiChat.filter(function (m) { return m.who !== 'sys'; });
+        const words37 = msgs37.reduce(function (a, m) { return a + String(m.t || '').split(/\s+/).filter(Boolean).length; }, 0);
+        return {
+          q: Number(st37.q) || 0,
+          words: Number(st37.words) || 0,
+          inChat: msgs37.length,
+          wordsInChat: words37,
+          up: msgs37.filter(function (m) { return m.who === 'bot' && String(m.rating) === '1'; }).length,
+          down: msgs37.filter(function (m) { return m.who === 'bot' && String(m.rating) === '-1'; }).length,
+          favs: aiFavGet37().length,
+          pins: aiPinGet37().length
+        };
+      } catch (e37) { return { q: 0, words: 0, inChat: 0, wordsInChat: 0, up: 0, down: 0, favs: 0, pins: 0 }; }
+    }
+    function aiOpenStatsPanel37() {
+      try {
+        const win37 = document.getElementById('ai-window');
+        if (!win37) return;
+        closeAiPanels37();
+        const s37 = aiStatsInfo37();
+        const row37 = function (t, v) { return '<div class="ai-chat-item ai-fav-item"><div class="ai-chat-info"><b>' + t + '</b></div><b style="white-space:nowrap">' + v + '</b></div>'; };
+        const panel37 = document.createElement('div');
+        panel37.id = 'ai-stats-panel';
+        panel37.className = 'ai-panel';
+        panel37.innerHTML = '<div class="ai-panel-head"><b>📊 Статистика ИИ</b><button class="ai-panel-close" title="Закрыть">✕</button></div><div class="ai-panel-body">' +
+          row37('❓ Всего вопросов ИИ (за всё время)', s37.q) +
+          row37('🔤 Слов отправлено ИИ', s37.words) +
+          row37('💬 Сообщений в этом чате', s37.inChat) +
+          row37('📖 Слов в этом чате', s37.wordsInChat) +
+          row37('👍 Хороших оценок в чате', s37.up) +
+          row37('👎 Плохих оценок в чате', s37.down) +
+          row37('⭐ В избранном', s37.favs) +
+          row37('📌 В закреплённом', s37.pins) +
+          '</div>';
+        win37.appendChild(panel37);
+      } catch (eOs37) {}
+    }
+    /* ===== ⚙ Панель настроек ИИ ===== */
+    function aiApplyZoom37() {
+      try {
+        const w = document.getElementById('ai-msgs');
+        if (w) w.style.zoom = String(Number(aiSetGet37().zoom) || 1);
+      } catch (e37) {}
+    }
+    function aiOpenSettingsPanel37() {
+      try {
+        const win37 = document.getElementById('ai-window');
+        if (!win37) return;
+        closeAiPanels37();
+        const s37 = aiSetGet37();
+        const panel37 = document.createElement('div');
+        panel37.id = 'ai-set-panel';
+        panel37.className = 'ai-panel';
+        panel37.innerHTML =
+          '<div class="ai-panel-head"><b>⚙ Настройки ИИ</b><button class="ai-panel-close" title="Закрыть">✕</button></div>' +
+          '<div class="ai-panel-body">' +
+          '<label class="ai-set-row">📏 Длина ответов<br><select id="l37set-brevity">' +
+          '<option value="norm"' + (s37.brevity === 'norm' ? ' selected' : '') + '>Обычно</option>' +
+          '<option value="short"' + (s37.brevity === 'short' ? ' selected' : '') + '>Кратко (2-4 предложения)</option>' +
+          '<option value="long"' + (s37.brevity === 'long' ? ' selected' : '') + '>Подробно (всё разжевать)</option>' +
+          '</select></label>' +
+          '<label class="ai-set-row">🎓 Уровень сложности<br><select id="l37set-level">' +
+          '<option value="57"' + (s37.level === '57' ? ' selected' : '') + '>5-7 класс</option>' +
+          '<option value="89"' + (s37.level === '89' ? ' selected' : '') + '>8-9 класс</option>' +
+          '<option value="1011"' + (s37.level === '1011' ? ' selected' : '') + '>10-11 класс (ЕГЭ)</option>' +
+          '<option value="olimp"' + (s37.level === 'olimp' ? ' selected' : '') + '>Олимпиадный уровень</option>' +
+          '</select></label>' +
+          '<label class="ai-set-row">🎯 Моя цель (ИИ будет её учитывать)<br><input id="l37set-goal" type="text" maxlength="200" placeholder="Например: сдать ОГЭ по математике на 5" value="' + esc(String(s37.goal || '')) + '"></label>' +
+          '<label class="ai-set-row"><input id="l37set-speak" type="checkbox"' + (s37.autospeak ? ' checked' : '') + '> 🔊 Озвучивать ответы автоматически</label>' +
+          '<label class="ai-set-row"><input id="l37set-instant" type="checkbox"' + (s37.instant ? ' checked' : '') + '> ⚡ Мгновенный ответ (без анимации печати)</label>' +
+          '<div class="ai-set-row">🔤 Масштаб чата: <b id="l37set-zoom">' + Math.round((Number(s37.zoom) || 1) * 100) + '%</b> ' +
+          '<button class="ai-fu-chip" data-ai-font="minus">A−</button> <button class="ai-fu-chip" data-ai-font="plus">A+</button></div>' +
+          '<div class="ai-panel-empty">Всё сохраняется на твоём аккаунте автоматически ✅</div>' +
+          '</div>';
+        win37.appendChild(panel37);
+        const read37 = function () {
+          const o = aiSetGet37();
+          const bv = document.getElementById('l37set-brevity');
+          const lv = document.getElementById('l37set-level');
+          const gl = document.getElementById('l37set-goal');
+          const sp = document.getElementById('l37set-speak');
+          const ins = document.getElementById('l37set-instant');
+          if (bv) o.brevity = bv.value;
+          if (lv) o.level = lv.value;
+          if (gl) o.goal = gl.value.slice(0, 200);
+          if (sp) o.autospeak = !!sp.checked;
+          if (ins) o.instant = !!ins.checked;
+          aiSetSave37(o);
+        };
+        ['l37set-brevity', 'l37set-level', 'l37set-goal', 'l37set-speak', 'l37set-instant'].forEach(function (id) {
+          const el = document.getElementById(id);
+          if (el) el.addEventListener('change', read37);
+          if (el && el.tagName === 'INPUT' && el.type === 'text') el.addEventListener('blur', read37);
+        });
+      } catch (eOst37) {}
+    }
+    /* ===== 📝 Экспорт чата в Markdown ===== */
+    function aiExportMd37() {
+      try {
+        let md37 = '# ИИ-Наставник — Лицей №37\n\n_Чат экспортирован ' + new Date().toLocaleString('ru-RU') + '_\n\n---\n\n';
+        aiChat.forEach(function (m) {
+          if (m.who === 'user') md37 += '**👨‍🎓 Я:**\n\n' + String(m.t) + '\n\n';
+          else if (m.who === 'bot') md37 += '**🤖 ИИ-Наставник:**\n\n' + String(m.t) + '\n\n';
+          else md37 += '> ' + String(m.t).replace(/\n/g, '\n> ') + '\n\n';
+        });
+        const blob37 = new Blob([md37], { type: 'text/markdown;charset=utf-8' });
+        const a37 = document.createElement('a');
+        a37.href = URL.createObjectURL(blob37);
+        a37.download = 'licey37-chat-' + Date.now() + '.md';
+        document.body.appendChild(a37);
+        a37.click();
+        setTimeout(function () { try { URL.revokeObjectURL(a37.href); a37.remove(); } catch (e37) {} }, 400);
+        try { toast('📝 Чат сохранён в Markdown-файл', 'success'); } catch (e37) {}
+      } catch (eEm37) {}
     }
 
     let aiFavCache37 = null;
@@ -2770,13 +3068,14 @@
       if (!wrap || aiRenderLock37) return;
       if (!aiChat.length) {
         const u = getCurrentUser();
-        wrap.innerHTML = '<div class="ai-welcome"><div class="aw-logo">🤖</div><h3>ИИ-Наставник 37</h3><p>Привет' + (u ? ', ' + esc(u.name) : '') + '! Я помогу с учёбой, расскажу о Лицее №37, найду информацию в интернете и сгенерирую викторину. Напиши вопрос — отвечу 👋</p><div class="ai-hints" style="justify-content:center">' +
+        wrap.innerHTML = '<div class="ai-welcome"><div class="aw-logo">🤖</div><h3>ИИ-Наставник 37</h3><p>Привет' + (u ? ', ' + esc(u.name) : '') + '! Я помогу с учёбой, расскажу о Лицее №37, найду информацию в интернете и сгенерирую викторину. Напиши вопрос — отвечу 👋</p>' + aiStreakBadge37() + '<div class="ai-hints" style="justify-content:center">' +
           '<button class="ai-hint-chip" data-ai-hint="Сгенерируй викторину">🔥 Сгенерируй викторину</button>' +
           '<button class="ai-hint-chip" data-ai-hint="Помоги с домашкой">📚 Помоги с домашкой</button>' +
           '<button class="ai-hint-chip" data-ai-hint="Расскажи о Лицее №37">🏫 Расскажи о Лицее</button>' +
           '<button class="ai-hint-chip" data-ai-hint="Нарисуй картинку">🎨 Нарисуй картинку</button></div></div>';
         return;
       }
+      try { aiQDayMaybe37(); } catch (eQd37) {}
       let lastUserIdx = -1, lastBotIdx = -1;
       for (let i = aiChat.length - 1; i >= 0; i--) {
         if (lastUserIdx === -1 && aiChat[i].who === 'user') lastUserIdx = i;
@@ -2829,7 +3128,7 @@
         const iv = setInterval(function () {
           try {
             if (aiStopGen37) pos = full.length;
-            pos = Math.min(full.length, pos + 50);
+            pos = Math.min(full.length, pos + (function () { try { return aiSetGet37().instant ? 1000000 : 50; } catch (e37) { return 50; } })());
             if (target) target.innerHTML = aiMdRender37(full.slice(0, pos));
             if (pos >= full.length) {
               clearInterval(iv);
@@ -2922,9 +3221,29 @@
     }
     function completionFeedback37() {
       try {
-        if (typeof isDndActive37 === 'function' && !isDndActive37()) toast('✅ ИИ-Наставник закончил ответ.', 'success');
+        const dnd37 = (typeof isDndActive37 === 'function') && isDndActive37();
+        if (!dnd37) toast('✅ ИИ-Наставник закончил ответ.', 'success');
+        try {
+          if (document.hidden) document.title = '💬 Ответ готов! — Лицей №37';
+          if (!dnd37 && typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') navigator.vibrate(60);
+        } catch (eFb37) {}
+        try {
+          const s37 = aiSetGet37();
+          if (s37.autospeak && !aiStopGen37 && typeof aiSpeakToggle37 === 'function' && window.speechSynthesis && !window.speechSynthesis.speaking) {
+            const lastB37 = aiChat.filter(function (m) { return m.who === 'bot'; }).pop();
+            if (lastB37) aiSpeakToggle37(lastB37.ts, null);
+          }
+        } catch (eAs237) {}
       } catch (eCf37) {}
     }
+    (function aiTitleRestore37() {
+      try {
+        const base37 = document.title;
+        document.addEventListener('visibilitychange', function () {
+          try { if (!document.hidden && /Ответ готов/.test(document.title)) document.title = base37; } catch (e37) {}
+        });
+      } catch (e37) {}
+    })();
     function autoGrowAiInput37() {
       try {
         const inp = document.getElementById('ai-input');
@@ -3143,7 +3462,8 @@
     async function aiSendPolish37() {
       const inp = document.getElementById('ai-input');
       if (!inp) return;
-      const rawText37 = inp.value.trim();
+      let rawText37 = inp.value.trim();
+      try { const exp37 = aiSlashExpand37(rawText37); if (exp37) rawText37 = exp37; } catch (eEx37) {}
       const photos37 = aiPendingPhotos37.slice();
       const files37 = aiPendingFiles37.slice();
       if ((!rawText37 && !photos37.length && !files37.length) || aiBusy) return;
@@ -3152,6 +3472,8 @@
       if (files37.length) attParts37.push('📎 ' + (files37.length > 1 ? 'Файлы (' + files37.length + ')' : 'Файл') + ': ' + files37.map(function (f37) { return f37.name; }).join(', '));
       const text = rawText37 || attParts37.join(' + ') || '📷 Фото отправлено';
       inp.value = '';
+      try { const pop37 = document.getElementById('ai-slash-pop'); if (pop37) pop37.remove(); } catch (eSp37) {}
+      try { updateAiCounter37(); } catch (eUc37) {}
       aiPendingPhotos37 = [];
       aiPendingFiles37 = [];
       aiAttachRender37();
@@ -3166,11 +3488,13 @@
       aiGreeted = true;
       aiThoughtQuery37 = text;
       aiChat.push({ who: 'user', t: text, ts: Date.now(), photos: photos37, files: files37.map(function (f37) { return { name: f37.name, kb: f37.kb }; }) });
-      try { aiStatBump37(); } catch (eSt37) {}
+      try { aiStatBump37(text); } catch (eSt37) {}
       aiEnforceMemory37();
       try { aiRememberUser(text); } catch (eRm37) {}
+      try { aiStreakBump37(); } catch (eSk37) {}
       aiBusy = true;
       aiStopGen37 = false;
+      const t0Gen37 = Date.now();
       try {
         try { setAiHeadStatus37('🧠 Думаю...', true); } catch (eHd37) {}
         try { renderAiMsgs(); } catch (eRn37) {}
@@ -3236,7 +3560,7 @@
           try { completionFeedback37(); } catch (eCf37) {}
         } else {
           const nav = aiNav37(text);
-          const msg = { who: 'bot', t: nav + answer, ts: Date.now(), mode: aiMode37(text), rating: 0, hints: aiHints37 };
+          const msg = { who: 'bot', t: nav + answer, ts: Date.now(), mode: aiMode37(text), rating: 0, hints: aiHints37, genMs: Date.now() - t0Gen37 };
           aiChat.push(msg);
           aiEnforceMemory37();
           await aiType37(msg);
@@ -3330,7 +3654,16 @@
           '.l37tk-searchrow span{font-size:0.72rem;opacity:0.7;white-space:nowrap}' +
           '.ai-tricks-grid{display:flex;flex-wrap:wrap;gap:6px}' +
           '.ai-trick-chip{background:var(--surface,#fff);color:var(--text,#0f172a);border:1.5px solid var(--accent,#059669);border-radius:999px;padding:5px 12px;font-size:0.82rem;cursor:pointer;transition:transform 0.15s,box-shadow 0.15s;max-width:100%;text-align:left}' +
-          '.ai-trick-chip:hover{transform:translateY(-1px);box-shadow:0 2px 8px rgba(0,0,0,0.14)}';
+          '.ai-trick-chip:hover{transform:translateY(-1px);box-shadow:0 2px 8px rgba(0,0,0,0.14)}' +
+          '.ai-fu-chip{background:var(--surface,#fff);color:var(--text,#0f172a);border:1.5px solid var(--accent,#059669);border-radius:999px;padding:4px 10px;font-size:0.75rem;cursor:pointer;transition:box-shadow 0.15s}' +
+          '.ai-fu-chip:hover{box-shadow:0 2px 8px rgba(0,0,0,0.14)}' +
+          '#ai-slash-pop{position:absolute;left:12px;right:12px;bottom:110px;z-index:60;background:var(--surface,#fff);border:1px solid rgba(0,0,0,0.12);border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,0.18);overflow:hidden;display:flex;flex-direction:column}' +
+          '.ai-slash-item{background:none;border:none;text-align:left;padding:9px 14px;font-size:0.82rem;cursor:pointer;color:var(--text,#0f172a)}' +
+          '.ai-slash-item:hover{background:rgba(108,92,231,0.1)}' +
+          '#ai-charcnt{font-size:0.64rem;opacity:0.65;text-align:right;padding:2px 14px 0;color:var(--text,#0f172a)}' +
+          '.ai-streak-badge{display:inline-block;margin-top:6px;background:var(--surface,#fff);border:1.5px solid #f59e0b;border-radius:999px;padding:3px 12px;font-size:0.75rem;font-weight:600;color:var(--text,#0f172a)}' +
+          '.ai-set-row{display:block;margin:0 0 10px;font-size:0.82rem;color:var(--text,#0f172a)}' +
+          '.ai-set-row select,.ai-set-row input[type=text]{width:100%;margin-top:4px;border:1.5px solid var(--primary,#6c5ce7);border-radius:10px;padding:6px 10px;font-size:0.85rem;background:var(--surface,#fff);color:var(--text,#0f172a)}';
         document.head.appendChild(st37);
       } catch (e37) {}
     })();
@@ -3346,6 +3679,67 @@
             renderAiMsgs();
           } catch (e37) {}
         });
+      } catch (e37) {}
+    })();
+
+    function updateAiCounter37() {
+      try {
+        const inp = document.getElementById('ai-input');
+        const el = document.getElementById('ai-charcnt');
+        if (!inp || !el) return;
+        const v = String(inp.value || '');
+        const words = v.split(/\s+/).filter(Boolean).length;
+        const tok = Math.round(v.length / 2.5);
+        let left = '';
+        try {
+          const lim = (typeof aiLimitGet37 === 'function') ? Number(aiLimitGet37()) || 30 : 30;
+          const used = (typeof aiRateUsage37 === 'function') ? (aiRateUsage37().n || 0) : 0;
+          left = ' · ⏳ ' + Math.max(0, lim - used) + ' вопр./час';
+        } catch (e37) {}
+        el.textContent = (v ? (words + ' сл · ~' + tok + ' ток · ') : '') + '⏳ ' + ((typeof aiRateUsage37 === 'function') ? Math.max(0, ((typeof aiLimitGet37 === 'function') ? Number(aiLimitGet37()) || 30 : 30) - (aiRateUsage37().n || 0)) : '') + ' вопр./час осталось';
+      } catch (e37) {}
+    }
+    function aiSlashMaybe37() {
+      try {
+        const inp = document.getElementById('ai-input');
+        if (!inp) return;
+        const old37 = document.getElementById('ai-slash-pop');
+        const v = String(inp.value || '').trim();
+        if (v.charAt(0) !== '/') { if (old37) old37.remove(); return; }
+        const cmds = [['кратко', '⚡ Сжатый ответ'], ['подробно', '📚 Развёрнутый ответ'], ['проверь', '🧐 Проверить решение'], ['викторина', '🎯 Викторина по теме'], ['план', '🗺 Пошаговый план'], ['переведи', '🌍 Перевод'], ['примеры', '🧩 Примеры'], ['шутка', '😄 Шутка по теме']];
+        const q = v.slice(1).split(/\s+/)[0].toLowerCase();
+        const hits = cmds.filter(function (c) { return !q || c[0].indexOf(q) === 0; });
+        if (old37) old37.remove();
+        if (!hits.length) return;
+        const win = document.getElementById('ai-window');
+        if (!win) return;
+        const pop = document.createElement('div');
+        pop.id = 'ai-slash-pop';
+        pop.innerHTML = hits.map(function (c) { return '<button class="ai-slash-item" data-ai-slash="' + c[0] + '">/' + c[0] + ' — ' + c[1] + '</button>'; }).join('');
+        win.appendChild(pop);
+      } catch (e37) {}
+    }
+    (function aiChatToolsBind37() {
+      try {
+        const inp = document.getElementById('ai-input');
+        if (!inp || inp.dataset.aiTools37) return;
+        inp.dataset.aiTools37 = '1';
+        const el = document.createElement('div');
+        el.id = 'ai-charcnt';
+        const row = inp.closest('.ai-input-row') || inp.parentNode;
+        if (row && row.parentNode) row.parentNode.insertBefore(el, row.nextSibling);
+        inp.addEventListener('input', function () { try { updateAiCounter37(); aiSlashMaybe37(); } catch (e37) {} });
+        updateAiCounter37();
+        try { aiApplyZoom37(); } catch (eZ37) {}
+        const jt = document.getElementById('ai-jump-start');
+        if (jt && !jt.dataset.aiBound37) {
+          jt.dataset.aiBound37 = '1';
+          jt.addEventListener('click', function (e) {
+            e.stopPropagation();
+            const wrap = document.getElementById('ai-msgs');
+            if (wrap) wrap.scrollTop = 0;
+          });
+        }
       } catch (e37) {}
     })();
     function aiToggleFull37() {
@@ -3371,6 +3765,8 @@
               aiUserScrolled37 = !nearBottom;
               const jb = document.getElementById('ai-jump-end');
               if (jb) jb.style.display = aiUserScrolled37 ? 'flex' : 'none';
+              const jt = document.getElementById('ai-jump-start');
+              if (jt) jt.style.display = aiUserScrolled37 ? 'flex' : 'none';
             } catch (eSc37) {}
           });
           msgs.addEventListener('wheel', function (e) {
@@ -3460,6 +3856,96 @@
                   inpH37.value = hintBtn37.getAttribute('data-ai-hint') || '';
                   try { aiSend(); } catch (eHs37) {}
                 }
+                return;
+              }
+              const fuBtn37 = e.target.closest('[data-ai-fu]');
+              if (fuBtn37) {
+                const k37 = fuBtn37.getAttribute('data-ai-fu');
+                const fuMap37 = { more: 'Расскажи подробнее к своему последнему ответу: добавь детали, объясни сложные места простыми словами.', short: 'Сожми свой последний ответ до 3-4 предложений, сохранив всё главное.', examples: 'Приведи 2-3 ярких примера к своему последнему ответу.', quiz: 'Проверь меня по теме своего последнего ответа: задай 5 вопросов с вариантами ответов, а правильные ответы дай в самом конце.' };
+                const inpF37 = document.getElementById('ai-input');
+                if (inpF37 && fuMap37[k37] && !aiBusy) { inpF37.value = fuMap37[k37]; try { aiSend(); } catch (eF37) {} }
+                return;
+              }
+              const contBtn37 = e.target.closest('[data-ai-cont]');
+              if (contBtn37) {
+                const inpC37 = document.getElementById('ai-input');
+                if (inpC37 && !aiBusy) { inpC37.value = 'Продолжи свой последний ответ ровно с места обрыва, без повторов и без вступлений.'; try { aiSend(); } catch (eC237) {} }
+                return;
+              }
+              const pinBtn37 = e.target.closest('[data-ai-pin]');
+              if (pinBtn37) {
+                const onP37 = aiPinToggle37(pinBtn37.getAttribute('data-ai-pin'));
+                try { toast(onP37 ? '📌 Закреплено' : '📌 Убрано из закреплённого', 'success'); } catch (e37) {}
+                try { renderAiMsgs(); } catch (e237) {}
+                return;
+              }
+              const pinDel37 = e.target.closest('[data-ai-pin-del]');
+              if (pinDel37) { aiPinToggle37(pinDel37.getAttribute('data-ai-pin-del')); try { aiOpenPinPanel37(); } catch (e37) {} return; }
+              const pinOpen37 = e.target.closest('[data-ai-pin-open]');
+              if (pinOpen37) {
+                const p37 = aiPinGet37().filter(function (x) { return String(x.ts) === pinOpen37.getAttribute('data-ai-pin-open'); })[0];
+                if (p37) {
+                  aiChat.push({ who: 'sys', t: '📌 **Из закреплённого**\n\n' + p37.t, ts: Date.now() });
+                  try { closeAiPanels37(); } catch (e37) {}
+                  try { renderAiMsgs(); } catch (e237) {}
+                }
+                return;
+              }
+              const shareBtn37 = e.target.closest('[data-ai-share]');
+              if (shareBtn37) {
+                const sM37 = aiChat.filter(function (x) { return x.who === 'bot' && String(x.ts) === shareBtn37.getAttribute('data-ai-share'); })[0];
+                if (sM37) {
+                  const txtS37 = 'ИИ-Наставник Лицея №37:\n\n' + String(sM37.t).replace(/【[^】]*】/g, '').slice(0, 3000);
+                  try {
+                    if (navigator.share) { navigator.share({ title: 'ИИ-Наставник — Лицей №37', text: txtS37 }).catch(function () {}); }
+                    else if (navigator.clipboard) { navigator.clipboard.writeText(txtS37); try { toast('📤 Скопировано — вставь куда нужно', 'success'); } catch (e37) {} }
+                  } catch (eSh37) { try { toast('📤 Не получилось поделиться', 'info'); } catch (e37) {} }
+                }
+                return;
+              }
+              const quoteBtn37 = e.target.closest('[data-ai-quote]');
+              if (quoteBtn37) {
+                const qM37 = aiChat.filter(function (x) { return x.who === 'bot' && String(x.ts) === quoteBtn37.getAttribute('data-ai-quote'); })[0];
+                const inpQ37 = document.getElementById('ai-input');
+                if (qM37 && inpQ37 && !aiBusy) {
+                  const frag37 = String(qM37.t).replace(/【[^】]*】/g, '').replace(/\s+/g, ' ').trim().slice(0, 200);
+                  inpQ37.value = ('> ' + frag37 + (String(qM37.t).length > 200 ? '…' : '')).slice(0, 3900) + '\n\n';
+                  try { inpQ37.focus({ preventScroll: true }); } catch (e37) {}
+                  try { autoGrowAiInput37(); } catch (e237) {}
+                  try { updateAiCounter37(); } catch (e337) {}
+                }
+                return;
+              }
+              const slashBtn37 = e.target.closest('[data-ai-slash]');
+              if (slashBtn37) {
+                const expS37 = aiSlashExpand37('/' + slashBtn37.getAttribute('data-ai-slash'));
+                const inpSl37 = document.getElementById('ai-input');
+                try { const pop37 = document.getElementById('ai-slash-pop'); if (pop37) pop37.remove(); } catch (e37) {}
+                if (expS37 && inpSl37 && !aiBusy) { inpSl37.value = expS37; try { aiSend(); } catch (eS237) {} }
+                return;
+              }
+              const fontBtn37 = e.target.closest('[data-ai-font]');
+              if (fontBtn37) {
+                try {
+                  const s37 = aiSetGet37();
+                  s37.zoom = Math.min(1.4, Math.max(0.8, (Number(s37.zoom) || 1) + (fontBtn37.getAttribute('data-ai-font') === 'plus' ? 0.1 : -0.1)));
+                  s37.zoom = Math.round(s37.zoom * 10) / 10;
+                  aiSetSave37(s37);
+                  aiApplyZoom37();
+                  const zb37 = document.getElementById('l37set-zoom');
+                  if (zb37) zb37.textContent = Math.round(s37.zoom * 100) + '%';
+                  try { toast('🔤 Масштаб чата: ' + Math.round(s37.zoom * 100) + '%', 'info'); } catch (e37) {}
+                } catch (eFz37) {}
+                return;
+              }
+              const randTrick37 = e.target.closest('[data-ai-trick-rand]');
+              if (randTrick37) {
+                try {
+                  const TR37 = (typeof AI_TRICKS37 !== 'undefined') ? AI_TRICKS37 : [];
+                  const t37 = TR37[Math.floor(Math.random() * TR37.length)];
+                  const inpR37 = document.getElementById('ai-input');
+                  if (t37 && inpR37 && !aiBusy) { inpR37.value = t37.prompt; try { closeAiPanels37(); } catch (e37) {} try { aiSend(); } catch (e37) {} }
+                } catch (eRt37) {}
                 return;
               }
               const trickBtn37 = e.target.closest('[data-ai-trick-idx]');
@@ -3803,6 +4289,7 @@
     }
     function aiChatNew37() {
       try {
+        if (aiChat.filter(function (m37) { return m37.who !== 'sys'; }).length > 10 && typeof confirm === 'function' && !confirm('Открыть новый чат? Текущий диалог автоматически сохранится в «Мои чаты».')) return;
         aiSessionSave37();
         aiChat = [];
         aiSessionId37 = 's' + Date.now().toString(36);
@@ -8274,7 +8761,7 @@
     }
     function closeAiPanels37() {
       try {
-        const ids37 = ['ai-menu-pop', 'ai-chats-panel', 'ai-limit-panel', 'ai-rate-panel', 'ai-agents-panel', 'ai-fav-panel', 'ai-tricks-panel'];
+        const ids37 = ['ai-menu-pop', 'ai-chats-panel', 'ai-limit-panel', 'ai-rate-panel', 'ai-agents-panel', 'ai-fav-panel', 'ai-tricks-panel', 'ai-set-panel', 'ai-pin-panel', 'ai-stats-panel'];
         for (let i = 0; i < ids37.length; i++) {
           const el37 = document.getElementById(ids37[i]);
           if (el37 && typeof el37.remove === 'function') el37.remove();
@@ -8301,7 +8788,11 @@
           '<button data-ai-menu="agents">🛍 Магазин агентов</button>' +
           '<button data-ai-menu="limit">🚀 Увеличить контекст</button>' +
           '<button data-ai-menu="rate">📊 Лимиты</button>' +
-          '<button data-ai-menu="pdf">📄 Сохранить чат (PDF)</button>';
+          '<button data-ai-menu="pdf">📄 Сохранить чат (PDF)</button>' +
+          '<button data-ai-menu="settings">⚙ Настройки ИИ</button>' +
+          '<button data-ai-menu="pin">📌 Закреплённое</button>' +
+          '<button data-ai-menu="stats">📊 Статистика</button>' +
+          '<button data-ai-menu="md">📝 Чат в Markdown</button>';
         win37.appendChild(pop37);
       } catch (eMt37) {}
     }
@@ -8796,13 +9287,14 @@ function aiDownscaleImage37(dataUrl, cb) {
         reader37.readAsText(file, 'utf-8');
       } catch (eIm37) {}
     }
-    function aiStatBump37() {
+    function aiStatBump37(t) {
       try {
         const u37 = (typeof getCurrentUser === 'function') ? getCurrentUser() : null;
         if (!u37 || !u37.login) return;
         const key37 = 'l37_ai_stats_' + String(u37.login).toLowerCase();
         const st37 = JSON.parse(localStorage.getItem(key37) || '{}') || {};
         st37.q = (Number(st37.q) || 0) + 1;
+        st37.words = (Number(st37.words) || 0) + String(t || '').split(/\s+/).filter(Boolean).length;
         st37.last = Date.now();
         localStorage.setItem(key37, JSON.stringify(st37));
       } catch (eS37) {}
@@ -9264,6 +9756,10 @@ function aiSpeakPlain37(ts) {
               else if (act37 === 'limit') aiOpenLimitPanel37();
               else if (act37 === 'rate') aiOpenRatePanel37();
               else if (act37 === 'pdf') aiExportPdf37();
+              else if (act37 === 'settings') aiOpenSettingsPanel37();
+              else if (act37 === 'pin') aiOpenPinPanel37();
+              else if (act37 === 'stats') aiOpenStatsPanel37();
+              else if (act37 === 'md') aiExportMd37();
               else if (act37 === 'agents') aiOpenAgentsPanel37();
               return;
             }
