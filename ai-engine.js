@@ -1134,6 +1134,7 @@
         + '5) В объяснениях давай опору: аналогию из жизни, мини-пример с числами, схему «шаг 1 → шаг 2». '
         + '6) Формулы оформляй KaTeX ($...$), код — в код-блоки, сравнения — таблицей. '
         + '7) Если вопрос неполный, сначала дай лучший возможный ответ, а уточняющий вопрос задай в конце. '
+        + '8) В самом конце ответа добавь последней строкой ровно в формате «ПОДСКАЗКИ: вариант-1 | вариант-2 | вариант-3» — три коротких (до 5 слов) логичных продолжения диалога, которые собеседнику будет интересно задать дальше; не нумеруй их, не бери в кавычки и не оформляй как список. '
         + '\n\nПОВЕДЕНИЕ: на приветствия отвечай тепло и поинтересуйся, чем помочь; на расплывчатый запрос не говори «я не понял» — '
         + 'предложи 2–3 наиболее вероятных варианта того, что имели в виду, с кратким ответом по каждому; '
         + 'на грубость реагируй абсолютным спокойствием, не зеркаль агрессию и мягко переводи разговор в конструктив; '
@@ -2500,12 +2501,18 @@
         let html = '<div class="ai-acts">';
         html += '<button class="ai-act-btn" data-ai-copy="' + String(m.ts) + '" title="Скопировать ответ">📋</button>';
         html += '<button class="ai-act-btn" data-ai-speak="' + String(m.ts) + '" title="Озвучить ответ">🔊</button>';
+        html += '<button class="ai-act-btn' + (String(m.rating) === '1' ? ' rated' : '') + '" data-ai-rate="1" data-ai-rate-ts="' + String(m.ts) + '" title="Хороший ответ">👍</button>';
+        html += '<button class="ai-act-btn' + (String(m.rating) === '-1' ? ' rated' : '') + '" data-ai-rate="-1" data-ai-rate-ts="' + String(m.ts) + '" title="Плохой ответ">👎</button>';
+        if (isLast) html += '<button class="ai-act-btn" data-ai-regen="1" title="Сгенерировать ответ заново">🔁</button>';
         const seqM37 = String(m.t).match(/⟦SEQFILE:([^⟧]*)⟧/);
         if (seqM37) html += '<button class="ai-act-btn" data-ai-seqfile="' + esc(seqM37[1]) + '" title="Скачать полный список чисел">📥 Скачать полный список (.txt)</button>';
         const hasCode37 = /```[\s\S]*?```/.test(String(m.t));
         if (hasCode37) {
           html += '<button class="ai-act-btn" data-ai-sandbox="' + String(m.ts) + '" title="Открыть код в Код-песочнице">▶ В песочницу</button>';
           html += '<button class="ai-act-btn" data-ai-doctor="' + String(m.ts) + '" title="Проверить код на ошибки">🩺 Код-доктор</button>';
+        }
+        if (isLast && m.hints && m.hints.length) {
+          html += '<div class="ai-hints">' + m.hints.map(function (h37) { return '<button class="ai-hint-chip" data-ai-hint="' + esc(h37) + '">💡 ' + esc(h37) + '</button>'; }).join('') + '</div>';
         }
         html += '</div>';
         return html;
@@ -2861,6 +2868,52 @@
       } catch (eWp37) { return ''; }
     }
 
+    async function aiRegen37() {
+      if (aiBusy) return;
+      let lastBotIdx37 = -1, lastUserIdx37 = -1;
+      for (let i37 = aiChat.length - 1; i37 >= 0; i37--) {
+        if (lastBotIdx37 === -1 && aiChat[i37].who === 'bot') lastBotIdx37 = i37;
+        else if (lastBotIdx37 !== -1 && aiChat[i37].who === 'user') { lastUserIdx37 = i37; break; }
+      }
+      if (lastBotIdx37 === -1 || lastUserIdx37 === -1) return;
+      const q37 = aiChat[lastUserIdx37].t;
+      aiChat.splice(lastBotIdx37, 1);
+      aiBusy = true;
+      aiStopGen37 = false;
+      aiThoughtQuery37 = q37;
+      try {
+        try { setAiHeadStatus37('🧠 Думаю...', true); } catch (eH37) {}
+        try { startThoughts37(); } catch (eT37) {}
+        try { renderAiMsgs(); } catch (eR37) {}
+        let answer;
+        try { answer = await aiAnswer(q37); }
+        catch (eA37) { answer = aiStopGen37 ? '⏹ Остановлено. Спроси ещё — я на связи!' : ''; }
+        if (!answer) answer = aiPick(AI_DUNNO);
+        try { finishThoughts37(); } catch (eF37) {}
+        aiChat = aiChat.filter(function (m) { return m.who !== 'bot' || AI_THINK.indexOf(m.t) === -1; });
+        try { setAiHeadStatus37('● Готов помочь', false); } catch (eH237) {}
+        const msg = { who: 'bot', t: answer, ts: Date.now(), mode: aiMode37(q37), rating: 0, hints: [] };
+        try {
+          const hM37 = String(answer).match(/\n?ПОДСКАЗКИ:\s*([^\n]+)\s*$/);
+          if (hM37) {
+            msg.hints = hM37[1].split('|').map(function (s) { return s.trim(); }).filter(function (h) { return h && h.length <= 80; }).slice(0, 3);
+            msg.t = String(answer).replace(/\n?ПОДСКАЗКИ:\s*[^\n]+\s*$/, '').trim();
+          }
+        } catch (eHp37) {}
+        aiChat.push(msg);
+        aiEnforceMemory37();
+        await aiType37(msg);
+        try { completionFeedback37(); } catch (eCf37) {}
+      } catch (eS37) {
+        try { finishThoughts37(true); } catch (eF237) {}
+        try { setAiHeadStatus37('● Готов помочь', false); } catch (eH337) {}
+        try { renderAiMsgs(); } catch (eR237) {}
+      } finally {
+        aiBusy = false;
+        try { aiSessionSave37(); } catch (eSv37) {}
+      }
+    }
+
     async function aiSendPolish37() {
       const inp = document.getElementById('ai-input');
       if (!inp) return;
@@ -2941,6 +2994,14 @@
         }
         catch (eAn37) { answer = aiStopGen37 ? '⏹ Остановлено. Спроси ещё — я на связи!' : 'Ой, что-то пошло не так 🙈 Попробуй спросить ещё раз — я на связи!'; }
         if (!answer) answer = aiPick(AI_DUNNO);
+        let aiHints37 = [];
+        try {
+          const hM37 = String(answer).match(/\n?ПОДСКАЗКИ:\s*([^\n]+)\s*$/);
+          if (hM37) {
+            aiHints37 = hM37[1].split('|').map(function (s) { return s.trim(); }).filter(function (h) { return h && h.length <= 80; }).slice(0, 3);
+            answer = String(answer).replace(/\n?ПОДСКАЗКИ:\s*[^\n]+\s*$/, '').trim();
+          }
+        } catch (eHm37) {}
         try { finishThoughts37(); } catch (eFt37) {}
         aiChat = aiChat.filter(function (m) { return m.who !== 'bot' || AI_THINK.indexOf(m.t) === -1; });
         try { setAiHeadStatus37('● Готов помочь', false); } catch (eHd237) {}
@@ -2949,7 +3010,7 @@
           try { completionFeedback37(); } catch (eCf37) {}
         } else {
           const nav = aiNav37(text);
-          const msg = { who: 'bot', t: nav + answer, ts: Date.now(), mode: aiMode37(text), rating: 0 };
+          const msg = { who: 'bot', t: nav + answer, ts: Date.now(), mode: aiMode37(text), rating: 0, hints: aiHints37 };
           aiChat.push(msg);
           aiEnforceMemory37();
           await aiType37(msg);
@@ -3024,7 +3085,11 @@
           '#ai-window{overscroll-behavior:contain}' +
           '#ai-window.ai37-fs{position:fixed;left:0!important;right:0!important;top:0!important;bottom:0!important;width:100vw!important;max-width:none!important;height:100vh!important;height:100dvh!important;max-height:none!important;border-radius:0!important;z-index:99999!important}' +
           '#ai-window.ai37-fs .ai-msgs{max-height:none!important}' +
-          'html.l37-kb37 #ai-window.ai37-fs{transform:none!important;top:0!important}';
+          'html.l37-kb37 #ai-window.ai37-fs{transform:none!important;top:0!important}' +
+          '.ai-hints{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;width:100%}' +
+          '.ai-hint-chip{background:var(--surface,#fff);color:var(--text,#0f172a);border:1.5px solid var(--primary,#6c5ce7);border-radius:999px;padding:5px 12px;font-size:0.82rem;cursor:pointer;transition:transform 0.15s,box-shadow 0.15s;max-width:100%;text-align:left}' +
+          '.ai-hint-chip:hover{transform:translateY(-1px);box-shadow:0 2px 8px rgba(0,0,0,0.14)}' +
+          '.ai-act-btn.rated{background:var(--primary,#6c5ce7);color:#fff;border-color:var(--primary,#6c5ce7)}';
         document.head.appendChild(st37);
       } catch (e37) {}
     })();
@@ -3093,7 +3158,7 @@
                 const ts = rateBtn.getAttribute('data-ai-rate-ts');
                 const dir = rateBtn.getAttribute('data-ai-rate');
                 const m = aiChat.filter(function (x) { return x.who === 'bot' && String(x.ts) === ts; })[0];
-                if (m) { m.rating = m.rating === dir ? 0 : dir; renderAiMsgs(); }
+                if (m) { m.rating = m.rating === dir ? 0 : dir; renderAiMsgs(); if (m.rating) { try { toast(m.rating === '1' ? '👍 Спасибо за оценку!' : '👎 Понял, отвечу лучше!', 'success'); } catch (e37) {} } }
                 return;
               }
               const speakBtn = e.target.closest('[data-ai-speak]');
@@ -3108,6 +3173,17 @@
               if (sandBtn) { aiLaunchSandbox37(sandBtn.getAttribute('data-ai-sandbox')); return; }
               const docBtn = e.target.closest('[data-ai-doctor]');
               if (docBtn) { aiCodeDoctor37(docBtn.getAttribute('data-ai-doctor')); return; }
+              const regenBtn37 = e.target.closest('[data-ai-regen]');
+              if (regenBtn37) { try { aiRegen37(); } catch (eRg37) {} return; }
+              const hintBtn37 = e.target.closest('[data-ai-hint]');
+              if (hintBtn37) {
+                const inpH37 = document.getElementById('ai-input');
+                if (inpH37 && !aiBusy) {
+                  inpH37.value = hintBtn37.getAttribute('data-ai-hint') || '';
+                  try { aiSend(); } catch (eHs37) {}
+                }
+                return;
+              }
               const quickBtn = e.target.closest('[data-ai-quick]');
               if (quickBtn) {
                 const kind = quickBtn.getAttribute('data-ai-quick');
