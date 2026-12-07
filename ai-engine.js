@@ -2540,9 +2540,44 @@
     function aiAutoScroll37() {
       try {
         const wrap = document.getElementById('ai-msgs');
-        if (!wrap || aiUserScrolled37) return;
+        if (!wrap || aiUserScrolled37 || aiSearchQ37) return;
         wrap.scrollTop = wrap.scrollHeight;
       } catch (eAs37) {}
+    }
+
+    let aiSearchQ37 = '';
+    function aiSearchApply37(wrap) {
+      try {
+        if (!wrap) return;
+        const bar = document.getElementById('ai-search-bar');
+        if (!bar || bar.style.display === 'none' || !aiSearchQ37) return;
+        const q = aiSearchQ37.toLowerCase();
+        let n = 0;
+        wrap.querySelectorAll('.ai-msg').forEach(function (el) {
+          const ok = (el.textContent || '').toLowerCase().indexOf(q) !== -1;
+          el.style.display = ok ? '' : 'none';
+          if (ok) n++;
+        });
+        const cnt = document.getElementById('ai-search-count');
+        if (cnt) cnt.textContent = 'Найдено: ' + n;
+      } catch (eSa37) {}
+    }
+    function aiSearchToggle37(force) {
+      try {
+        const bar = document.getElementById('ai-search-bar');
+        if (!bar) return;
+        const open = force !== undefined ? force : bar.style.display === 'none';
+        bar.style.display = open ? 'flex' : 'none';
+        const inp = document.getElementById('ai-search-inp');
+        if (open) { try { inp.focus({ preventScroll: true }); } catch (eF37) {} }
+        else {
+          aiSearchQ37 = '';
+          if (inp) inp.value = '';
+          const cnt = document.getElementById('ai-search-count');
+          if (cnt) cnt.textContent = '';
+          renderAiMsgs();
+        }
+      } catch (eSt37) {}
     }
 
     function renderAiMsgsPolish37() {
@@ -2550,7 +2585,11 @@
       if (!wrap || aiRenderLock37) return;
       if (!aiChat.length) {
         const u = getCurrentUser();
-        wrap.innerHTML = '<div class="ai-welcome"><div class="aw-logo">🤖</div><h3>ИИ-Наставник 37</h3><p>Привет' + (u ? ', ' + esc(u.name) : '') + '! Я помогу с учёбой, расскажу о Лицее №37, найду информацию в интернете и сгенерирую викторину. Напиши вопрос — отвечу 👋</p></div>';
+        wrap.innerHTML = '<div class="ai-welcome"><div class="aw-logo">🤖</div><h3>ИИ-Наставник 37</h3><p>Привет' + (u ? ', ' + esc(u.name) : '') + '! Я помогу с учёбой, расскажу о Лицее №37, найду информацию в интернете и сгенерирую викторину. Напиши вопрос — отвечу 👋</p><div class="ai-hints" style="justify-content:center">' +
+          '<button class="ai-hint-chip" data-ai-hint="Сгенерируй викторину">🔥 Сгенерируй викторину</button>' +
+          '<button class="ai-hint-chip" data-ai-hint="Помоги с домашкой">📚 Помоги с домашкой</button>' +
+          '<button class="ai-hint-chip" data-ai-hint="Расскажи о Лицее №37">🏫 Расскажи о Лицее</button>' +
+          '<button class="ai-hint-chip" data-ai-hint="Нарисуй картинку">🎨 Нарисуй картинку</button></div></div>';
         return;
       }
       let lastUserIdx = -1, lastBotIdx = -1;
@@ -2578,6 +2617,7 @@
         return html;
       }).join('');
       try { aiKatexTypeset37(wrap); } catch (eKt37) {}
+      try { aiSearchApply37(wrap); } catch (eSa237) {}
       aiAutoScroll37();
     }
     const renderAiMsgsBase37 = renderAiMsgs;
@@ -3089,8 +3129,27 @@
           '.ai-hints{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;width:100%}' +
           '.ai-hint-chip{background:var(--surface,#fff);color:var(--text,#0f172a);border:1.5px solid var(--primary,#6c5ce7);border-radius:999px;padding:5px 12px;font-size:0.82rem;cursor:pointer;transition:transform 0.15s,box-shadow 0.15s;max-width:100%;text-align:left}' +
           '.ai-hint-chip:hover{transform:translateY(-1px);box-shadow:0 2px 8px rgba(0,0,0,0.14)}' +
-          '.ai-act-btn.rated{background:var(--primary,#6c5ce7);color:#fff;border-color:var(--primary,#6c5ce7)}';
+          '.ai-act-btn.rated{background:var(--primary,#6c5ce7);color:#fff;border-color:var(--primary,#6c5ce7)}' +
+          '#ai-search-bar{display:none;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid rgba(0,0,0,0.08);background:var(--surface,#fff)}' +
+          '#ai-search-bar input{flex:1;min-width:0;border:1.5px solid var(--primary,#6c5ce7);border-radius:999px;padding:6px 12px;font-size:0.85rem;background:var(--surface,#fff);color:var(--text,#0f172a);outline:none}' +
+          '#ai-search-count{font-size:0.72rem;opacity:0.7;white-space:nowrap}' +
+          '#ai-search-clear{background:none;border:none;cursor:pointer;font-size:0.9rem;color:var(--text,#0f172a);padding:2px 4px}' +
+          '#ai-msgs .ai-msg.bot .ai-body img{cursor:zoom-in}';
         document.head.appendChild(st37);
+      } catch (e37) {}
+    })();
+
+    (function aiSearchBind37() {
+      try {
+        const inp = document.getElementById('ai-search-inp');
+        if (!inp || inp.dataset.aiSb37) return;
+        inp.dataset.aiSb37 = '1';
+        inp.addEventListener('input', function () {
+          try {
+            aiSearchQ37 = inp.value.trim();
+            renderAiMsgs();
+          } catch (e37) {}
+        });
       } catch (e37) {}
     })();
     function aiToggleFull37() {
@@ -3173,6 +3232,29 @@
               if (sandBtn) { aiLaunchSandbox37(sandBtn.getAttribute('data-ai-sandbox')); return; }
               const docBtn = e.target.closest('[data-ai-doctor]');
               if (docBtn) { aiCodeDoctor37(docBtn.getAttribute('data-ai-doctor')); return; }
+              const sBtn37 = e.target.closest('#ai-search-btn');
+              if (sBtn37) { try { aiSearchToggle37(); } catch (eSb37) {} return; }
+              const sClr37 = e.target.closest('#ai-search-clear');
+              if (sClr37) { try { aiSearchToggle37(false); } catch (eSc237) {} return; }
+              const dlImg37 = e.target.closest('#ai-msgs .ai-msg.bot .ai-body img');
+              if (dlImg37) {
+                const src37 = dlImg37.getAttribute('src') || '';
+                if (/^https?:/i.test(src37)) {
+                  try {
+                    toast('⬇ Скачиваю картинку…');
+                    fetch(src37).then(function (r37) { return r37.blob(); }).then(function (b37) {
+                      const a37 = document.createElement('a');
+                      a37.href = URL.createObjectURL(b37);
+                      a37.download = 'licey37-ai-' + Date.now() + '.png';
+                      document.body.appendChild(a37);
+                      a37.click();
+                      a37.remove();
+                      setTimeout(function () { try { URL.revokeObjectURL(a37.href); } catch (e37) {} }, 5000);
+                    }).catch(function () { try { window.open(src37, '_blank'); } catch (e37) {} });
+                  } catch (eDl37) { try { window.open(src37, '_blank'); } catch (e237) {} }
+                }
+                return;
+              }
               const regenBtn37 = e.target.closest('[data-ai-regen]');
               if (regenBtn37) { try { aiRegen37(); } catch (eRg37) {} return; }
               const hintBtn37 = e.target.closest('[data-ai-hint]');

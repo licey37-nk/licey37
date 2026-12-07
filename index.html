@@ -6356,9 +6356,14 @@
         <b>🤖 ИИ-Наставник</b>
       </div>
       <span class="ai-head-actions">
-        <button id="ai-full-btn" title="Во весь экран">⛶</button><button id="ai-menu-btn" title="Меню">⋮</button>
+        <button id="ai-search-btn" title="Поиск по чату">🔍</button><button id="ai-full-btn" title="Во весь экран">⛶</button><button id="ai-menu-btn" title="Меню">⋮</button>
         <button id="ai-close-btn" title="Закрыть чат">✕</button>
       </span>
+    </div>
+    <div id="ai-search-bar" style="display:none;">
+      <input id="ai-search-inp" type="text" placeholder="Поиск по чату…" autocomplete="off">
+      <span id="ai-search-count"></span>
+      <button id="ai-search-clear" title="Закрыть поиск">✕</button>
     </div>
     <div class="ai-msgs" id="ai-msgs"></div>
     <button type="button" id="ai-jump-end" title="↓ К концу ответа" style="display:none;">↓</button>
@@ -23164,6 +23169,6 @@ try {
     } catch (eD37) {}
   })();
   </script>
-  <script src="ai-engine.js?v=72"></script>
+  <script src="ai-engine.js?v=73"></script>
 </body>
 </html>
