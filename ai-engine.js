@@ -1543,7 +1543,7 @@
       }
       if (open) {
         renderAiMsgs();
-        setTimeout(function () { document.getElementById('ai-input').focus(); }, 100);
+        setTimeout(function () { const i37f = document.getElementById('ai-input'); try { if (i37f) i37f.focus({ preventScroll: true }); } catch (e37) { try { i37f.focus(); } catch (e237) {} } }, 100);
       }
     }
 
@@ -2588,7 +2588,7 @@
         const iv = setInterval(function () {
           try {
             if (aiStopGen37) pos = full.length;
-            pos = Math.min(full.length, pos + 20);
+            pos = Math.min(full.length, pos + 50);
             if (target) target.innerHTML = aiMdRender37(full.slice(0, pos));
             if (pos >= full.length) {
               clearInterval(iv);
@@ -2605,7 +2605,7 @@
             try { renderAiMsgs(); } catch (e37) {}
             resolve();
           }
-        }, 20);
+        }, 14);
       });
     }
 
@@ -2981,7 +2981,7 @@
         }
         restoreAiState37();
         renderAiMsgs();
-        setTimeout(function () { try { const i = document.getElementById('ai-input'); if (i) i.focus(); } catch (e37) {} }, 100);
+        setTimeout(function () { try { const i = document.getElementById('ai-input'); if (i) i.focus({ preventScroll: true }); } catch (e37) {} }, 100);
       } else {
         try { if (aiMicRec37) aiMicStop37(false); } catch (eM37) {}
         try { if (aiMicSrOnly37) aiMicSrCancel37(); } catch (eM237) {}
@@ -3029,7 +3029,7 @@
         try { win37.style.top = ''; win37.style.maxHeight = ''; win37.style.height = ''; win37.style.bottom = ''; } catch (eR37) {}
         try { document.body.style.overflow = on37 ? 'hidden' : ''; } catch (eB37) {}
         const inp37 = document.getElementById('ai-input');
-        setTimeout(function () { try { if (inp37) inp37.focus(); } catch (eF37) {} }, 150);
+        setTimeout(function () { try { if (inp37) inp37.focus({ preventScroll: true }); } catch (eF37) {} }, 150);
       } catch (e37) {}
     }
     (function initAI37() {
@@ -7711,7 +7711,7 @@
       aiAgentSetActive37(id);
       closeAiPanels37();
       try { if (typeof toast === 'function') toast(a37.emoji + ' Агент «' + a37.name + '» на связи — спроси что-нибудь!', 'success'); } catch (e37) {}
-      try { const inp37 = document.getElementById('ai-input'); if (inp37) inp37.focus(); } catch (e37) {}
+      try { const inp37 = document.getElementById('ai-input'); if (inp37) inp37.focus({ preventScroll: true }); } catch (e37) {}
     }
     function aiAgentDeactivate37() {
       aiAgentSetActive37(null);
@@ -8354,7 +8354,7 @@ function aiDownscaleImage37(dataUrl, cb) {
           inpEl37.id = 'ai-doc-input';
           inpEl37.accept = '.txt,.md,.markdown,.csv,.tsv,.json,.xml,.html,.htm,.css,.js,.ts,.jsx,.tsx,.py,.java,.c,.cpp,.h,.cs,.php,.rb,.go,.rs,.sql,.sh,.yml,.yaml,.ini,.log,text/*';
           inpEl37.multiple = true;
-          inpEl37.style.display = 'none';
+          inpEl37.style.cssText = 'position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;pointer-events:none;';
           document.body.appendChild(inpEl37);
         }
         inpEl37.value = '';
@@ -8415,7 +8415,7 @@ function aiDownscaleImage37(dataUrl, cb) {
           inpEl37.id = id37;
           inpEl37.accept = 'image/*';
           if (capture37) inpEl37.setAttribute('capture', 'environment');
-          inpEl37.style.display = 'none';
+          inpEl37.style.cssText = 'position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;pointer-events:none;';
           document.body.appendChild(inpEl37);
           inpEl37.addEventListener('change', function () {
             try {
@@ -8425,7 +8425,10 @@ function aiDownscaleImage37(dataUrl, cb) {
             } catch (e37) {}
           });
         }
+        const sy37 = window.scrollY || 0;
         inpEl37.click();
+        setTimeout(function () { try { if (window.scrollY !== sy37) window.scrollTo(0, sy37); } catch (e37) {} }, 400);
+        setTimeout(function () { try { if (window.scrollY !== sy37) window.scrollTo(0, sy37); } catch (e37) {} }, 1500);
       } catch (e37) {}
     }
     function aiPhotoSource37(capture37) {

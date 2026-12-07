@@ -4581,12 +4581,12 @@
     .ai-input-row textarea:focus { outline: none; border-color: #059669; }
     .ai-input-row .ai-side-btn {
       background: none; border: 1px solid var(--border); color: var(--text); border-radius: 50%;
-      width: 40px; height: 40px; min-width: 40px; cursor: pointer; font-size: 1rem;
-      display: flex; align-items: center; justify-content: center;
+      width: 34px; height: 34px; min-width: 34px; cursor: pointer; font-size: 0.85rem;
+      display: flex; align-items: center; justify-content: center; flex-shrink: 0;
     }
     .ai-input-row .ai-side-btn:hover { border-color: #059669; }
     #ai-send {
-      border-radius: 50%; width: 42px; height: 42px; min-width: 42px; padding: 0;
+      border-radius: 50%; width: 36px; height: 36px; min-width: 36px; padding: 0; flex-shrink: 0;
       display: flex; align-items: center; justify-content: center;
       background: linear-gradient(135deg, #1d4ed8, #059669); transition: transform 0.15s;
     }
@@ -4626,7 +4626,7 @@
 
     /* ======== выбор источника фото: галерея / камера ======== */
     .ai-photo-menu {
-      position: absolute; right: 10px; bottom: 84px; z-index: 12;
+      position: absolute; right: 10px; bottom: 64px; z-index: 12;
       background: var(--card); border: 1px solid var(--border); border-radius: 16px;
       box-shadow: var(--shadow-lg); padding: 6px; display: flex; flex-direction: column; gap: 4px;
       min-width: 190px; animation: bubbleIn37 0.25s cubic-bezier(0.22, 0.9, 0.34, 1);
@@ -4642,7 +4642,7 @@
     @media (max-width: 640px) {
       #ai-window { width: calc(100vw - 16px); right: 8px; }
       .ai-head-actions button { min-width: 40px; min-height: 40px; }
-      #ai-send, .ai-input-row .ai-side-btn { width: 44px; height: 44px; min-width: 44px; }
+      #ai-send, .ai-input-row .ai-side-btn { width: 38px; height: 38px; min-width: 38px; }
       .ai-badge37 { display: none; }
       .emoji-picker { max-width: calc(100vw - 24px); }
       /* мессенджер-режим: окно растянуто от верха до низа экрана, ввод снизу во всю ширину */
@@ -4666,7 +4666,7 @@
         border-radius: 22px; padding: 11px 14px;
       }
       #ai-jump-end { right: 10px; bottom: 118px; }
-      .ai-photo-menu { right: 8px; bottom: 84px; }
+      .ai-photo-menu { right: 8px; bottom: 64px; }
       .ai-attach-row { padding: 6px 8px 0; }
       .ai-att-chip { width: 56px; height: 56px; }
       .ai-msg-photo { max-width: 120px; max-height: 120px; }
@@ -23164,6 +23164,6 @@ try {
     } catch (eD37) {}
   })();
   </script>
-  <script src="ai-engine.js?v=69"></script>
+  <script src="ai-engine.js?v=70"></script>
 </body>
 </html>
