@@ -2901,18 +2901,31 @@
           }
           if (photos37.length) {
             try {
+              try { setAiHeadStatus37('👁 Разглядываю фото...', true); } catch (eVs37) {}
+              const visParts37 = [];
+              try {
+                const visRes37 = await Promise.all(photos37.slice(0, 4).map(function (p37) { return aiVisionDescribe37(p37); }));
+                for (let i37 = 0; i37 < visRes37.length; i37++) {
+                  const d37 = String(visRes37[i37] || '').replace(/\s+/g, ' ').trim();
+                  if (d37) visParts37.push('Фото ' + (i37 + 1) + ' — что видно: ' + (d37.length > 4000 ? d37.slice(0, 4000) + '…' : d37));
+                }
+              } catch (eV37) {}
               const ocrParts37 = [];
-              for (let i37 = 0; i37 < Math.min(3, photos37.length); i37++) {
-                const okT37 = await aiEnsureTesseract37();
-                if (!okT37) break;
-                const resT37 = await window.Tesseract.recognize(photos37[i37], 'rus+eng');
-                const txT37 = String(resT37 && resT37.data && resT37.data.text || '').replace(/\s+/g, ' ').trim();
-                if (txT37) ocrParts37.push('Фото ' + (i37 + 1) + ': ' + (txT37.length > 2500 ? txT37.slice(0, 2500) + '…' : txT37));
+              if (!visParts37.length) {
+                for (let i37 = 0; i37 < Math.min(3, photos37.length); i37++) {
+                  const okT37 = await aiEnsureTesseract37();
+                  if (!okT37) break;
+                  const resT37 = await window.Tesseract.recognize(photos37[i37], 'rus+eng');
+                  const txT37 = String(resT37 && resT37.data && resT37.data.text || '').replace(/\s+/g, ' ').trim();
+                  if (txT37) ocrParts37.push('Фото ' + (i37 + 1) + ': ' + (txT37.length > 2500 ? txT37.slice(0, 2500) + '…' : txT37));
+                }
               }
+              try { setAiHeadStatus37('🧠 Думаю...', true); } catch (eVs237) {}
               qText37 = (rawText37 ? rawText37 + '\n\n' : '') +
                 '[Пользователь прикрепил ' + photos37.length + ' фото.' +
-                (ocrParts37.length ? ' Распознанный текст с фото:\n' + ocrParts37.join('\n') : ' Текст распознать не удалось.') +
-                ' Объясни, что здесь, и помоги как наставник.]';
+                (visParts37.length ? '\nАвто-описание фото:\n' + visParts37.join('\n') :
+                 ocrParts37.length ? ' Распознанный текст с фото:\n' + ocrParts37.join('\n') : ' Разглядеть фото не удалось.') +
+                ' Опиши в ответе, что на фото (авто-описание на английском — переведи на русский и разверни подробно), и помоги как наставник.]';
             } catch (eO37) { qText37 = rawText37; }
           }
           try { await aiGatherWebCtx37(qText37 || text); } catch (eW37) { aiWebCtx37 = ''; aiWebCtxNote37 = ''; }
@@ -2976,6 +2989,7 @@
         win.style.display = 'none';
         fab.style.display = 'flex';
         try { win.style.top = ''; win.style.maxHeight = ''; win.style.height = ''; win.style.bottom = ''; } catch (eRst37) {}
+        try { win.classList.remove('ai37-fs'); document.body.style.overflow = ''; } catch (eFs37) {}
       }
     }
     aiToggle = aiTogglePolish37;
@@ -2992,6 +3006,32 @@
     }
     updateAiStatus = updateAiStatusPolish37;
 
+    (function aiChatFixStyle37() {
+      try {
+        if (document.getElementById('l37-ai-fix-style')) return;
+        const st37 = document.createElement('style');
+        st37.id = 'l37-ai-fix-style';
+        st37.textContent =
+          '.ai-msgs{overscroll-behavior:contain}' +
+          '#ai-window{overscroll-behavior:contain}' +
+          '#ai-window.ai37-fs{position:fixed;left:0!important;right:0!important;top:0!important;bottom:0!important;width:100vw!important;max-width:none!important;height:100vh!important;height:100dvh!important;max-height:none!important;border-radius:0!important;z-index:99999!important}' +
+          '#ai-window.ai37-fs .ai-msgs{max-height:none!important}' +
+          'html.l37-kb37 #ai-window.ai37-fs{transform:none!important;top:0!important}';
+        document.head.appendChild(st37);
+      } catch (e37) {}
+    })();
+    function aiToggleFull37() {
+      try {
+        const win37 = document.getElementById('ai-window');
+        if (!win37) return;
+        const on37 = !win37.classList.contains('ai37-fs');
+        win37.classList.toggle('ai37-fs', on37);
+        try { win37.style.top = ''; win37.style.maxHeight = ''; win37.style.height = ''; win37.style.bottom = ''; } catch (eR37) {}
+        try { document.body.style.overflow = on37 ? 'hidden' : ''; } catch (eB37) {}
+        const inp37 = document.getElementById('ai-input');
+        setTimeout(function () { try { if (inp37) inp37.focus(); } catch (eF37) {} }, 150);
+      } catch (e37) {}
+    }
     (function initAI37() {
       try {
         const msgs = document.getElementById('ai-msgs');
@@ -3005,6 +3045,12 @@
               if (jb) jb.style.display = aiUserScrolled37 ? 'flex' : 'none';
             } catch (eSc37) {}
           });
+          msgs.addEventListener('wheel', function (e) {
+            try {
+              if (e.deltaY < 0 && msgs.scrollTop <= 0) { e.preventDefault(); }
+              else if (e.deltaY > 0 && msgs.scrollTop + msgs.clientHeight >= msgs.scrollHeight - 1) { e.preventDefault(); }
+            } catch (eW37) {}
+          }, { passive: false });
           msgs.addEventListener('click', function (e) {
             try {
               const tcsvBtn = e.target.closest('[data-ai-tcsv]');
@@ -8179,6 +8225,32 @@
         } catch (e37) { resolve(false); }
       });
     }
+    let aiVisionPipe37 = null, aiVisionLoading37 = null;
+    function aiEnsureVision37() {
+      try {
+        if (aiVisionPipe37) return Promise.resolve(aiVisionPipe37);
+        if (aiVisionLoading37) return aiVisionLoading37;
+        aiVisionLoading37 = (async function () {
+          try {
+            try { if (typeof toast === 'function') toast('👁 Загружаю зрение ИИ (~120 МБ, только один раз)…', 'info'); } catch (e37) {}
+            const mod37 = await import('https://cdn.jsdelivr.net/npm/@xenova/transformers@2.17.2');
+            try { mod37.env.allowLocalModels = false; } catch (e37) {}
+            aiVisionPipe37 = await mod37.pipeline('image-to-text', 'Xenova/blip-image-captioning-base', { quantized: true });
+            return aiVisionPipe37;
+          } catch (e37) { return null; }
+        }());
+        return aiVisionLoading37;
+      } catch (e37) { return Promise.resolve(null); }
+    }
+    async function aiVisionDescribe37(dataUrl) {
+      try {
+        const pipe37 = await aiEnsureVision37();
+        if (!pipe37) return '';
+        const out37 = await pipe37(dataUrl, { max_new_tokens: 64 });
+        const cap37 = (out37 && out37[0] && (out37[0].generated_text || out37[0].caption)) || '';
+        return String(cap37 || '').trim();
+      } catch (e37) { return ''; }
+    }
         let aiPendingPhotos37 = [];
         let aiPendingFiles37 = [];
     function aiAttachRender37() {
@@ -8767,6 +8839,7 @@ function aiSpeakPlain37(ts) {
       try {
         document.addEventListener('click', function (e) {
           try {
+            if (e.target.closest('#ai-full-btn')) { e.stopPropagation(); aiToggleFull37(); return; }
             if (e.target.closest('#ai-menu-btn')) { e.stopPropagation(); aiMenuToggle37(); return; }
             const mi37 = e.target.closest('[data-ai-menu]');
             if (mi37) {
