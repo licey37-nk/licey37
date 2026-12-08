@@ -1387,6 +1387,878 @@
       return '';
     }
 
+    /* ============================================================
+       СЛОЙ УМЕНИЙ «+100» (v5.1): школьные данные портала, математика,
+       геометрия, физика, здоровье, даты, игры, генераторы, контент-паки,
+       навигация и утилиты. Всё считается локально — без сети и ключей.
+       ============================================================ */
+    var aiSkillGuess37 = null;
+    var aiSkillTimer37 = 0;
+
+    function skillPad2_37(n) { return n < 10 ? '0' + n : '' + n; }
+    function skillLs37(key, fb) {
+      try {
+        var raw = localStorage.getItem('lp37_' + key);
+        if (raw !== null) return JSON.parse(raw);
+      } catch (eS37) {}
+      return fb;
+    }
+    function skillMsk37() { return new Date(Date.now() + 3 * 3600 * 1000); }
+    function skillPlural37(n, one, few, many) {
+      var m10 = n % 10, m100 = n % 100;
+      if (m10 === 1 && m100 !== 11) return one;
+      if (m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14)) return few;
+      return many;
+    }
+    function skillNums37(t) { return (String(t).match(/\d+(?:[.,]\d+)?/g) || []).map(function (x) { return parseFloat(x.replace(',', '.')); }); }
+    function skillRnd37(a, b) { return Math.floor(Math.random() * (b - a + 1)) + a; }
+
+    /* ---- звонки (копия официального расписания портала) ---- */
+    var SKILL_BELL37 = [
+      { n: 1, s: '08:00', e: '08:40' }, { n: 2, s: '08:55', e: '09:35' },
+      { n: 3, s: '09:50', e: '10:30' }, { n: 4, s: '10:45', e: '11:25' },
+      { n: 5, s: '11:40', e: '12:20' }, { n: 6, s: '12:30', e: '13:10' },
+      { n: 7, s: '13:20', e: '14:00' }, { n: 8, s: '14:10', e: '14:50' },
+      { n: 9, s: '15:05', e: '15:45' }
+    ];
+    function skillBellMin37(hhmm) { var p = hhmm.split(':'); return (+p[0]) * 60 + (+p[1]); }
+    function skillBellState37() {
+      var d = skillMsk37();
+      var now = d.getUTCHours() * 60 + d.getUTCMinutes();
+      var wd = d.getUTCDay();
+      if (wd === 0 || wd === 6) return { type: 'weekend' };
+      if (now < skillBellMin37(SKILL_BELL37[0].s)) return { type: 'early' };
+      if (now >= skillBellMin37(SKILL_BELL37[8].e)) return { type: 'after' };
+      for (var i = 0; i < SKILL_BELL37.length; i++) {
+        var l = SKILL_BELL37[i];
+        var next = SKILL_BELL37[i + 1] || null;
+        if (now >= skillBellMin37(l.s) && now < skillBellMin37(l.e)) return { type: 'lesson', l: l, left: skillBellMin37(l.e) - now, next: next };
+        if (next && now >= skillBellMin37(l.e) && now < skillBellMin37(next.s)) return { type: 'brk', left: skillBellMin37(next.s) - now, next: next };
+      }
+      return { type: 'after' };
+    }
+    function skillMmss37(min) {
+      var s = Math.max(0, Math.round(min * 60));
+      return Math.floor(s / 60) + ' мин ' + (s % 60) + ' сек';
+    }
+
+    /* ---- мой класс и домашка (данные портала из localStorage) ---- */
+    function skillMy37() {
+      var sess = skillLs37('session', null);
+      var users = skillLs37('users', []);
+      if (sess && Array.isArray(users)) {
+        for (var i = 0; i < users.length; i++) {
+          if (users[i] && users[i].id === sess) return users[i];
+        }
+      }
+      return null;
+    }
+    function skillMyClass37() {
+      var me = skillMy37();
+      if (me && me.grade) return String(me.grade) + String(me.letter || '').toUpperCase();
+      var vc = skillLs37('viewClass', '');
+      return vc ? String(vc) : '';
+    }
+    var SKILL_SUBJ37 = [
+      { stem: 'алгеб', name: 'Алгебра' }, { stem: 'геомет', name: 'Геометрия' },
+      { stem: 'физик', name: 'Физика' }, { stem: 'хими', name: 'Химия' },
+      { stem: 'русск', name: 'Русский язык' }, { stem: 'литер', name: 'Литература' },
+      { stem: 'англий', name: 'Английский язык' }, { stem: 'истори', name: 'История' },
+      { stem: 'общест', name: 'Обществознание' }, { stem: 'биолог', name: 'Биология' },
+      { stem: 'географ', name: 'География' }, { stem: 'информ', name: 'Информатика' },
+      { stem: 'татар', name: 'Татарский язык' }, { stem: 'обж', name: 'ОБЖ' }
+    ];
+    function skillHwAll37() {
+      var cls = skillMyClass37();
+      var hw = skillLs37('homework', []);
+      if (!Array.isArray(hw)) hw = [];
+      var mine = hw.filter(function (h) { return h && String(h.classId || '') === cls; });
+      return { cls: cls, hw: mine };
+    }
+    function skillHwText37(list) {
+      var me = skillMy37();
+      return list.map(function (h) {
+        var done = me && Array.isArray(h.doneBy) && h.doneBy.indexOf(me.id) !== -1;
+        return (done ? '✅' : '📝') + ' **' + (h.subject || 'Предмет') + '** — ' + (h.text || '') + (h.dueDate ? ' (до ' + h.dueDate + ')' : '');
+      }).join('\n');
+    }
+    function skillHwNeedLogin37() { return 'Чтобы я показал(а) домашку, войди на портал — тогда я увижу твой класс 🏫'; }
+
+    /* ---- математика ---- */
+    function skillGcd37(a, b) { a = Math.abs(a); b = Math.abs(b); while (b) { var r = a % b; a = b; b = r; } return a; }
+    function skillIsPrime37(n) {
+      if (n < 2 || n !== Math.floor(n)) return false;
+      for (var i = 2; i * i <= n; i++) { if (n % i === 0) return false; }
+      return true;
+    }
+    function skillFactors37(n) {
+      var out = [], x = Math.floor(Math.abs(n));
+      for (var d = 2; d * d <= x; d++) { while (x % d === 0) { out.push(d); x /= d; } }
+      if (x > 1) out.push(x);
+      return out;
+    }
+    function skillFact37(n) { var r = 1; for (var i = 2; i <= n; i++) r *= i; return r; }
+    var SKILL_ONES37 = ['', 'один', 'два', 'три', 'четыре', 'пять', 'шесть', 'семь', 'восемь', 'девять'];
+    var SKILL_TEEN37 = ['десять', 'одиннадцать', 'двенадцать', 'тринадцать', 'четырнадцать', 'пятнадцать', 'шестнадцать', 'семнадцать', 'восемнадцать', 'девятнадцать'];
+    var SKILL_TENS37 = ['', '', 'двадцать', 'тридцать', 'сорок', 'пятьдесят', 'шестьдесят', 'семьдесят', 'восемьдесят', 'девяносто'];
+    var SKILL_HUND37 = ['', 'сто', 'двести', 'триста', 'четыреста', 'пятьсот', 'шестьсот', 'семьсот', 'восемьсот', 'девятьсот'];
+    function skillTrip37(n, fem) {
+      var out = [], h = Math.floor(n / 100), rest = n % 100;
+      if (h) out.push(SKILL_HUND37[h]);
+      if (rest >= 10 && rest < 20) { out.push(SKILL_TEEN37[rest - 10]); }
+      else {
+        var ten = Math.floor(rest / 10), one = rest % 10;
+        if (ten) out.push(SKILL_TENS37[ten]);
+        if (one) out.push(fem ? (one === 1 ? 'одна' : one === 2 ? 'две' : SKILL_ONES37[one]) : SKILL_ONES37[one]);
+      }
+      return out.join(' ');
+    }
+    function skillWords37(num) {
+      var n = Math.floor(Math.abs(num));
+      if (!isFinite(n)) return '';
+      if (n === 0) return 'ноль';
+      if (n > 999999999999) return '';
+      var groups = [];
+      while (n > 0) { groups.push(n % 1000); n = Math.floor(n / 1000); }
+      var names = [
+        { fem: false, forms: ['', '', ''] },
+        { fem: true, forms: ['тысяча', 'тысячи', 'тысяч'] },
+        { fem: false, forms: ['миллион', 'миллиона', 'миллионов'] },
+        { fem: false, forms: ['миллиард', 'миллиарда', 'миллиардов'] }
+      ];
+      var parts = [];
+      for (var i = groups.length - 1; i >= 0; i--) {
+        if (!groups[i]) continue;
+        parts.push(skillTrip37(groups[i], names[i].fem));
+        var m10 = groups[i] % 10, m100 = groups[i] % 100;
+        var f = (m10 === 1 && m100 !== 11) ? 0 : (m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14)) ? 1 : 2;
+        if (names[i].forms[f]) parts.push(names[i].forms[f]);
+      }
+      return (num < 0 ? 'минус ' : '') + parts.join(' ');
+    }
+    function skillToRoman37(n) {
+      n = Math.floor(n);
+      if (n <= 0 || n > 3999) return '';
+      var vals = [1000, 900, 500, 400, 100, 90, 50, 40, 10, 9, 5, 4, 1];
+      var syms = ['M', 'CM', 'D', 'CD', 'C', 'XC', 'L', 'XL', 'X', 'IX', 'V', 'IV', 'I'];
+      var out = '';
+      for (var i = 0; i < vals.length; i++) { while (n >= vals[i]) { out += syms[i]; n -= vals[i]; } }
+      return out;
+    }
+    function skillFromRoman37(s) {
+      s = String(s).toUpperCase();
+      var map = { I: 1, V: 5, X: 10, L: 50, C: 100, D: 500, M: 1000 };
+      var total = 0;
+      for (var i = 0; i < s.length; i++) {
+        var v = map[s[i]];
+        if (!v) return NaN;
+        var nv = map[s[i + 1]];
+        total += (nv && nv > v) ? -v : v;
+      }
+      return total;
+    }
+    function skillFmt37(n) {
+      if (!isFinite(n)) return '—';
+      return (Math.round(n * 100) / 100).toString().replace('.', ',');
+    }
+
+    /* ---- даты ---- */
+    var SKILL_DOW37 = ['воскресенье', 'понедельник', 'вторник', 'среда', 'четверг', 'пятница', 'суббота'];
+    var SKILL_MONTHS37 = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
+    function skillParseDate37(t) {
+      var m = String(t).match(/(\d{1,2})[.\/](\d{1,2})[.\/](\d{4})/);
+      if (m) return new Date(Date.UTC(+m[3], +m[2] - 1, +m[1]));
+      m = String(t).match(/(\d{4})-(\d{2})-(\d{2})/);
+      if (m) return new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]));
+      return null;
+    }
+    function skillMskUtc37() {
+      var d = skillMsk37();
+      return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate());
+    }
+    function skillDaysTo37(y, mo, d) {
+      var target = Date.UTC(y, mo, d);
+      var now = skillMskUtc37();
+      while (target < now) target = Date.UTC(new Date(target).getUTCFullYear() + 1, mo, d);
+      return Math.round((target - now) / 86400000);
+    }
+    function skillIsLeap37(y) { return (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0; }
+    function skillMoon37() {
+      var syn = 29.53058867;
+      var ref = Date.UTC(2000, 0, 6, 18, 14);
+      var phase = ((Date.now() - ref) / 86400000) % syn;
+      if (phase < 0) phase += syn;
+      var idx = Math.floor(phase / syn * 8 + 0.5) % 8;
+      var names = ['🌑 новолуние', '🌒 растущий серп', '🌓 первая четверть', '🌔 растущая луна', '🌕 полнолуние', '🌖 убывающая луна', '🌗 последняя четверть', '🌘 убывающий серп'];
+      return names[idx] + ' (возраст луны ~' + Math.round(phase) + ' ' + skillPlural37(Math.round(phase), 'день', 'дня', 'дней') + ')';
+    }
+
+    /* ---- контент-паки ---- */
+    var SKILL_JOKES37 = [
+      'Учитель: — Вовочка, назови два местоимения. — Кто, я? — Правильно, садись, пять! 😄',
+      '— Папа, а что такое прямоугольник? — Это квадрат, который ходил в спортзал. 🏋️',
+      'Учительница: — Дети, кто съел яблоко с моего стола? Голос с задней парты: — Мы всем классом решили, что это анонимный подарок! 🍎',
+      '— Сколько будет два плюс два? — Четыре! — Видишь, а говорил, что нет мотивации: четвёрка уже есть. 📈',
+      'Ученик: — Марья Ивановна, поставьте двойку просто так, чтобы вы не переживали. 😅',
+      '— Зачем ты списываешь у отличника? — Это не списывание, это доступ к коллективному разуму. 🧠',
+      'Учитель: — Сегодня изучаем Солнечную систему. — А практикум будет? — Какой? — Ну, подольше погулять на перемене. 🚀',
+      'Домашнее задание на каникулы: отдохнуть так, чтобы к сентябрю вспомнить, как это было. 🏖️'
+    ];
+    var SKILL_FACTS37 = [
+      'Мёд не портится: в египетских пирамидах находили мёд, которому больше 3000 лет, и он был съедобен. 🍯',
+      'У осьминога три сердца, а кровь — голубая. 🐙',
+      'Банан — это не дерево, а гигантская трава. 🍌',
+      'Молния разогревает воздух до ~30 000 °C — в пять раз горячее поверхности Солнца. ⚡',
+      'Слово «школа» пришло из греческого: « schole» означало «досуг». 🏛️',
+      'Сердце человека за день перекачивает около 7000 литров крови. ❤️',
+      'Первый в мире сайт до сих пор работает — его сделал Тим Бернерс-Ли в 1991 году. 🌐',
+      'Самая длинная река России — Лена, около 4400 км. 🏞️',
+      'Пчёлы умеют узнавать человеческие лица. 🐝',
+      'В атмосфере Юпитера и Сатурна, предположительно, идут дожди из алмазов. 💎',
+      'Улитка способна спать до трёх лет подряд. 🐌',
+      'Первый электронный компьютер ЭНИАК весил 27 тонн и занимал целую комнату. 💻'
+    ];
+    var SKILL_QUOTES37 = [
+      'Не бойся идти медленно — бойся стоять на месте. 💪',
+      'Ошибки — это доказательство, что ты пробовал. ✨',
+      'Маленький шаг каждый день — большой путь за год. 🛤️',
+      'Сложное — это просто несделанное простое. 🔑',
+      'Талант — это терпение, доведённое до привычки. ⏳',
+      'Лучшее время начать было вчера. Второе лучшее — сейчас. 🚀',
+      'Кто спрашивает — глупец пять минут, кто не спрашивает — глупец всю жизнь. 🤔',
+      'Победа над собой — самая трудная и самая славная победа. 🏆',
+      'Знания, которые не используют, ржавеют. Применяй! 🛠️',
+      'Учись так, будто это пригодится всю жизнь, — потому что так и будет. 📚'
+    ];
+    var SKILL_RIDDLES37 = [
+      ['Висит груша — нельзя скушать.', 'лампочка'],
+      ['Зимой и летом одним цветом.', 'ель'],
+      ['Не лает, не кусает, а в дом не пускает.', 'замок'],
+      ['Идут, идут, а с места не сойдут.', 'часы'],
+      ['Сто одёжек, и все без застёжек.', 'капуста'],
+      ['Что можно увидеть с закрытыми глазами?', 'сон'],
+      ['Чем больше из неё берёшь, тем больше она становится.', 'яма'],
+      ['Без окон, без дверей — полна горница людей.', 'огурец']
+    ];
+    var SKILL_TONGUE37 = [
+      'Карл у Клары украл кораллы.',
+      'Шла Саша по шоссе и сосала сушку.',
+      'На дворе трава, на траве дрова.',
+      'Ехал грека через реку, видит грека — в реке рак.',
+      'Ткёт ткач ткани на платки Тане.',
+      'Бык тупогуб, тупогубенький бычок, у быка бела губа была тупа.',
+      'В четверг четвёртого числа в четыре с четвертью часа четыре чёрненьких чумазеньких чертёнка чертили чёрными чернилами чертёж.',
+      'Сшит колпак не по-колпаковски, вылит колокол не по-колоколовски.'
+    ];
+    var SKILL_PROVERBS37 = [
+      'Без труда не вытащишь и рыбку из пруда.',
+      'Семь раз отмерь — один отрежь.',
+      'Слово не воробей: вылетит — не поймаешь.',
+      'Не имей сто рублей, а имей сто друзей.',
+      'Тише едешь — дальше будешь.',
+      'Один в поле не воин.',
+      'Дело мастера боится.',
+      'Повторенье — мать ученья.',
+      'Ученье — свет, а неученье — тьма.',
+      'Что написано пером, того не вырубишь топором.',
+      'Друзья познаются в беде.',
+      'Кто рано встаёт, тому Бог подаёт.'
+    ];
+    var SKILL_ORPH37 = {
+      'звонит': 'звонИт', 'договор': 'договОр', 'каталог': 'каталОг', 'торты': 'тОрты',
+      'банты': 'бАнты', 'шофер': 'шофЁр', 'свекла': 'свЁкла', 'крала': 'кралА',
+      'клала': 'клалА', 'красивее': 'красИвее', 'щавель': 'щавЕль', 'столяр': 'столЯр',
+      'портфель': 'портфЕль', 'туфля': 'тУфля', 'алфавит': 'алфавИт'
+    };
+    var SKILL_CAPITALS37 = {
+      'франции': 'Париж', 'германии': 'Берлин', 'италии': 'Рим', 'испании': 'Мадрид',
+      'британии': 'Лондон', 'англии': 'Лондон', 'японии': 'Токио', 'китая': 'Пекин',
+      'турции': 'Анкара', 'египта': 'Каир', 'бразилии': 'Бразилиа', 'сша': 'Вашингтон',
+      'канады': 'Оттава', 'австралии': 'Канберра', 'индии': 'Нью-Дели', 'казахстана': 'Астана',
+      'армении': 'Ереван', 'беларуси': 'Минск', 'узбекистана': 'Ташкент', 'греции': 'Афины'
+    };
+    var SKILL_ELEMENTS37 = {
+      1: 'Водород (H)', 2: 'Гелий (He)', 3: 'Литий (Li)', 4: 'Бериллий (Be)',
+      5: 'Бор (B)', 6: 'Углерод (C)', 7: 'Азот (N)', 8: 'Кислород (O)',
+      9: 'Фтор (F)', 10: 'Неон (Ne)', 11: 'Натрий (Na)', 12: 'Магний (Mg)',
+      13: 'Алюминий (Al)', 14: 'Кремний (Si)', 15: 'Фосфор (P)', 16: 'Сера (S)',
+      17: 'Хлор (Cl)', 18: 'Аргон (Ar)', 19: 'Калий (K)', 20: 'Кальций (Ca)'
+    };
+    var SKILL_PLANETS37 = 'Планеты Солнечной системы по порядку от Солнца:\n1. Меркурий — самый быстрый, год длится 88 дней\n2. Венера — самая горячая (~460 °C)\n3. Земля — наш дом 🌍\n4. Марс — красная планета\n5. Юпитер — самая большая, гигант\n6. Сатурн — знаменитые кольца\n7. Уран — вращается «лёжа на боку»\n8. Нептун — самые сильные ветра';
+    var SKILL_ADVICE37 = [
+      'Пей воду в течение дня маленькими глотками — мозг любит гидратацию. 💧',
+      'Делай уроки по принципу «сначала сложное»: пока голова свежая. 🧠',
+      'Каждые 30–40 минут занятий делай 5-минутную разминку для глаз и спины. 👀',
+      'Клади телефон в другую комнату, когда делаешь домашку — концентрация вырастет вдвое. 📵',
+      'Ложись спать до 23:00 — во сне мозг «сохраняет» всё, что выучил днём. 😴',
+      'Повторяй материал перед сном и утром — так он переходит в долговременную память. 🌙',
+      'Заведи привычку записывать задания сразу в дневник — память подводит. 📔',
+      'Прогулка 20 минут перед учёбой повышает внимание лучше, чем энергетик. 🚶'
+    ];
+    var SKILL_TR37 = { 'а': 'a', 'б': 'b', 'в': 'v', 'г': 'g', 'д': 'd', 'е': 'e', 'ж': 'zh', 'з': 'z', 'и': 'i', 'й': 'y', 'к': 'k', 'л': 'l', 'м': 'm', 'н': 'n', 'о': 'o', 'п': 'p', 'р': 'r', 'с': 's', 'т': 't', 'у': 'u', 'ф': 'f', 'х': 'kh', 'ц': 'ts', 'ч': 'ch', 'ш': 'sh', 'щ': 'shch', 'ъ': '', 'ы': 'y', 'ь': '', 'э': 'e', 'ю': 'yu', 'я': 'ya' };
+
+    function skillToast37(msg) {
+      try {
+        var d = document.createElement('div');
+        d.textContent = msg;
+        d.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);bottom:90px;background:#1f2937;color:#fff;padding:12px 18px;border-radius:12px;z-index:99999;font-size:14px;box-shadow:0 8px 24px rgba(0,0,0,.35);max-width:90vw;text-align:center;transition:opacity .5s';
+        document.body.appendChild(d);
+        setTimeout(function () { d.style.opacity = '0'; }, 4500);
+        setTimeout(function () { if (d.parentNode) d.parentNode.removeChild(d); }, 5200);
+      } catch (eT37) {}
+    }
+    function skillOpenTab37(tab, label) {
+      try {
+        var btn = document.querySelector('#main-nav button[data-tab="' + tab + '"]');
+        if (!btn) return 'Раздел «' + label + '» не нашёлся 😅 Но он точно есть в меню сверху!';
+        btn.click();
+        return 'Открываю «' + label + '»! 👉';
+      } catch (eO37) { return 'Не получилось открыть раздел 😅'; }
+    }
+    function skillHwSubject37(t) {
+      for (var i = 0; i < SKILL_SUBJ37.length; i++) {
+        if (t.indexOf(SKILL_SUBJ37[i].stem) !== -1) return SKILL_SUBJ37[i].name;
+      }
+      return null;
+    }
+
+    /* ============================================================
+       ТАБЛИЦА УМЕНИЙ (проверяется по порядку; fn(t, m) -> строка или '')
+       ============================================================ */
+    var AI_SKILLS37 = [
+      /* --- игра «угадай число»: старт и сдача --- */
+      { re: /угадай число|загад(ай|ывай) число|играть в угадай/, fn: function () {
+        aiSkillGuess37 = { n: skillRnd37(1, 100), tries: 0 };
+        return '🎮 Игра «Угадай число»! Я загадал(а) число от 1 до 100.\nПиши свои варианты числом, я подскажу «больше» или «меньше».\nСдаться — скажи «сдаюсь». Поехали, ' + aiName() + '!'; } },
+      { re: /сдаюсь|сдаться|не буду играть|стоп игра/, fn: function () {
+        if (!aiSkillGuess37) return '';
+        var n = aiSkillGuess37.n;
+        aiSkillGuess37 = null;
+        return 'Ничего, бывает! 😊 Я загадал(а) **' + n + '**. Сыграем ещё — просто скажи «угадай число».'; } },
+      /* --- звонки и уроки --- */
+      { re: /расписание звонков|звонки/, fn: function () {
+        var lines = SKILL_BELL37.map(function (l) { return '**' + l.n + '-й урок:** ' + l.s + '–' + l.e; });
+        return '🔔 Расписание звонков Лицея №37:\n' + lines.join('\n'); } },
+      { re: /какой (сейчас )?урок|что сейчас (идет|идёт|на расписание)|сейчас урок/, fn: function () {
+        var st = skillBellState37();
+        if (st.type === 'weekend') return 'Сегодня выходной — уроков нет! Отдыхай 😎';
+        if (st.type === 'early') return 'Уроки ещё не начались: первый звонок в **08:00** ⏰';
+        if (st.type === 'after') return 'Уроки уже закончились (в 15:45). Завтра первый урок в 08:00 🌆';
+        return 'Сейчас идёт **' + st.l.n + '-й урок** (' + st.l.s + '–' + st.l.e + ' МСК).\nДо конца: ' + skillMmss37(st.left); } },
+      { re: /когда (звонок|кончится урок|конец урока)|до конца урока|скоро звонок/, fn: function () {
+        var st = skillBellState37();
+        if (st.type === 'weekend') return 'Сегодня выходной — звонки отдыхают 😴';
+        if (st.type === 'early') return 'До первого звонка ещё рано: уроки начинаются в 08:00 ⏰';
+        if (st.type === 'after') return 'Уроки закончились в 15:45 — свободное время! 🎉';
+        if (st.type === 'lesson') return 'До конца ' + st.l.n + '-го урока: **' + skillMmss37(st.left) + '** ⏳';
+        return 'Идёт перемена! До звонка на ' + st.next.n + '-й урок: **' + skillMmss37(st.left) + '** 🔔'; } },
+      { re: /перемена/, fn: function () {
+        var st = skillBellState37();
+        if (st.type !== 'brk') return 'Сейчас не перемена 😉 Спроси «какой сейчас урок» — подскажу!';
+        return 'Идёт перемена — до звонка **' + skillMmss37(st.left) + '**. Успей отдохнуть! ☕'; } },
+      { re: /во сколько (начина|первый урок|заканчив)|когда (начина|заканчив).*школа/, fn: function () {
+        return 'Уроки начинаются в **08:00**, а заканчиваются в **15:45** (после 9-го урока) 🏫'; } },
+      { re: /сколько уроков/, fn: function () {
+        return 'В учебном дне **9 уроков**: с 08:00 до 15:45 📚'; } },
+      /* --- домашка --- */
+      { re: /домашк|домашек|что задали|что на завтра|сколько задал|задание на дом/, fn: function (t) {
+        var data = skillHwAll37();
+        if (!data.cls) return skillHwNeedLogin37();
+        if (t.indexOf('завтра') !== -1) {
+          var list = data.hw.filter(function (h) { return !h.dueDate || String(h.dueDate) >= skillTomorrow37(); });
+          if (!list.length) return 'На ближайшие дни заданий не нашлось 🎉';
+          return '📚 Домашка для **' + data.cls + '**:\n' + skillHwText37(list);
+        }
+        var subj = skillHwSubject37(t);
+        var mine = subj ? data.hw.filter(function (h) { return String(h.subject || '').toLowerCase().indexOf(subj.toLowerCase()) !== -1; }) : data.hw;
+        if (subj && !mine.length) return 'По предмету **' + subj + '** заданий не нашлось 🎉';
+        if (!mine.length) return 'Домашних заданий для **' + data.cls + '** не нашлось — либо всё сделано, либо пока пусто! 🎉';
+        return '📚 Домашка для **' + data.cls + '** (' + mine.length + ' ' + skillPlural37(mine.length, 'задание', 'задания', 'заданий') + '):\n' + skillHwText37(mine); } },
+      { re: /(невыполнен|не сделан|что не сдел|что осталось)/, fn: function () {
+        var data = skillHwAll37();
+        if (!data.cls) return skillHwNeedLogin37();
+        var me = skillMy37();
+        var todo = data.hw.filter(function (h) { return !(me && Array.isArray(h.doneBy) && h.doneBy.indexOf(me.id) !== -1); });
+        if (!todo.length) return 'Всё выполнено! Ты молодец, ' + aiName() + '! 🏆';
+        return 'Осталось сделать (' + todo.length + '):\n' + skillHwText37(todo); } },
+      { re: /сколько домашк|сколько задани/, fn: function () {
+        var data = skillHwAll37();
+        if (!data.cls) return skillHwNeedLogin37();
+        return 'Для класса **' + data.cls + '** в дневнике **' + data.hw.length + '** ' + skillPlural37(data.hw.length, 'задание', 'задания', 'заданий') + ' 📚'; } },
+      /* --- класс и профиль --- */
+      { re: /сколько (человек|ученик).*класс|размер класса/, fn: function () {
+        var cls = skillMyClass37();
+        var users = skillLs37('users', []);
+        var n = users.filter(function (u) { return u && String(u.grade) + String(u.letter || '').toUpperCase() === cls; }).length;
+        if (!cls || !n) return 'Пока не вижу твоего класса — войди на портал, и я посчитаю одноклассников 👥';
+        return 'В классе **' + cls + '** — **' + n + '** ' + skillPlural37(n, 'человек', 'человека', 'человек') + ' 👥'; } },
+      { re: /кто.*(в моем класс|из моего класса)|список класса/, fn: function () {
+        var cls = skillMyClass37();
+        var users = skillLs37('users', []);
+        var names = users.filter(function (u) { return u && String(u.grade) + String(u.letter || '').toUpperCase() === cls; }).map(function (u) { return u.name; });
+        if (!names.length) return 'Пока не вижу одноклассников — войди на портал 👥';
+        return '👥 **Класс ' + cls + '** (' + names.length + '):\n' + names.map(function (x) { return '- ' + x; }).join('\n'); } },
+      { re: /случайн.*(однокласс|ученик|человек)|жребий|дежурн/, fn: function () {
+        var cls = skillMyClass37();
+        var users = skillLs37('users', []);
+        var names = users.filter(function (u) { return u && String(u.grade) + String(u.letter || '').toUpperCase() === cls; }).map(function (u) { return u.name; });
+        if (!names.length) return 'Нужен список класса — войди на портал 👥';
+        return '🎲 Случайный выбор пал на: **' + names[skillRnd37(0, names.length - 1)] + '**!'; } },
+      { re: /(кто такой|кто такая|найди ученика)/, fn: function (t) {
+        var users = skillLs37('users', []);
+        var m = String(t).match(/(?:кто так(?:ой|ая)|найди(?:те)? ученика)\s+([а-яa-z]{3,})/);
+        if (!m) return 'Напиши так: «кто такой Иванов» — найду ученика в списках 👤';
+        var hits = users.filter(function (u) { return u && String(u.name || '').toLowerCase().indexOf(m[1]) !== -1; });
+        if (!hits.length) return 'Ученика с именем на «' + m[1] + '» в списках не нашлось 🤷';
+        return hits.slice(0, 5).map(function (u) {
+          return '👤 **' + u.name + '** — ' + String(u.grade) + String(u.letter || '').toUpperCase() + ' класс';
+        }).join('\n'); } },
+      { re: /мой профиль|мои данные|мое имя|моя фамилия/, fn: function () {
+        var me = skillMy37();
+        if (!me) return 'Ты пока не вошёл(ла) на портал — поэтому я тебя не узнаю 🙈';
+        return '👤 **' + me.name + '**' + (me.grade ? ' — ' + String(me.grade) + String(me.letter || '').toUpperCase() + ' класс' : '') + '\nID: `' + me.id + '`'; } },
+      /* --- математика: теория чисел --- */
+      { re: /нод|наибольший общий делитель/, fn: function (t) {
+        var n = skillNums37(t);
+        if (n.length < 2) return 'Напиши так: «НОД 12 и 18» — и я посчитаю 🧮';
+        var g = n[0]; for (var i = 1; i < n.length; i++) g = skillGcd37(g, n[i]);
+        return '🧮 НОД(' + n.slice(0, 3).map(skillFmt37).join(', ') + ') = **' + g + '**'; } },
+      { re: /нок( |$)|наименьшее общее кратное/, fn: function (t) {
+        var n = skillNums37(t);
+        if (n.length < 2) return 'Напиши так: «НОК 4 и 6» — и я посчитаю 🧮';
+        var l = n[0]; for (var i = 1; i < n.length; i++) l = (l * n[i]) / skillGcd37(l, n[i]);
+        return '🧮 НОК(' + n.slice(0, 3).map(skillFmt37).join(', ') + ') = **' + skillFmt37(l) + '**'; } },
+      { re: /делители/, fn: function (t) {
+        var n = skillNums37(t)[0];
+        if (!n || n !== Math.floor(n)) return 'Напиши так: «делители числа 36» 🔢';
+        var out = [];
+        for (var i = 1; i <= n; i++) { if (n % i === 0) out.push(i); }
+        return 'Делители числа **' + n + '** (' + out.length + '): ' + out.join(', '); } },
+      { re: /простое ли|составное ли|число \d+ простое/, fn: function (t) {
+        var n = skillNums37(t)[0];
+        if (!n || n !== Math.floor(n)) return 'Напиши так: «число 17 простое?» 🔢';
+        return skillIsPrime37(n)
+          ? '**' + n + '** — простое число ✅'
+          : '**' + n + '** — не простое. Разложение: ' + skillFactors37(n).join(' × '); } },
+      { re: /(разложить|разложи).*множител/, fn: function (t) {
+        var n = skillNums37(t)[0];
+        if (!n || n < 2) return 'Напиши так: «разложи 360 на простые множители» 🔢';
+        return '**' + n + '** = ' + skillFactors37(n).join(' × '); } },
+      { re: /факториал/, fn: function (t) {
+        var n = skillNums37(t)[0];
+        if (!n || n < 0 || n > 170 || n !== Math.floor(n)) return 'Напиши так: «факториал 5» (целое число от 0 до 170) 🔢';
+        return n + '! = **' + skillFact37(n) + '**'; } },
+      { re: /прописью/, fn: function (t) {
+        var nums = skillNums37(t);
+        if (!nums.length) return 'Напиши так: «число 1253 прописью» 🔤';
+        var w = skillWords37(nums[nums.length - 1]);
+        return '**' + skillFmt37(nums[nums.length - 1]) + '** прописью: ' + (w ? '«' + w + '»' : 'слишком большое число 😅'); } },
+      { re: /римск|\b[ivxlcdm]{2,}\b/, fn: function (t) {
+        var roman = String(t).match(/\b[ivxlcdm]+\b/);
+        var nums = skillNums37(t);
+        if (roman && !nums.length) {
+          var v = skillFromRoman37(roman[0]);
+          return isNaN(v) ? 'Не смог(ла) прочитать римскую запись 😅' : '**' + roman[0].toUpperCase() + '** = ' + v;
+        }
+        if (!nums.length) return 'Напиши так: «2024 римскими» или «XIV это сколько» 🏛️';
+        var r = skillToRoman37(nums[0]);
+        return r ? '**' + skillFmt37(nums[0]) + '** = ' + r : 'Число должно быть от 1 до 3999 🏛️'; } },
+      { re: /(в двоичн|в шестнадцатеричн|в восьмеричн|двоичный код)/, fn: function (t) {
+        var n = skillNums37(t)[0];
+        if (isNaN(n) || n !== Math.floor(n)) return 'Напиши так: «число 25 в двоичную» 🔢';
+        var base = /шестнадцат|hex/.test(t) ? 16 : /восьмер/.test(t) ? 8 : 2;
+        return '**' + n + '** в системе с основанием ' + base + ' = **' + n.toString(base).toUpperCase() + '**' + (base === 2 ? '' : ' (двоичное: ' + n.toString(2) + ')'); } },
+      { re: /(из двоичной|двоичное число)/, fn: function (t) {
+        var bits = String(t).match(/\b[01]{2,}\b/);
+        if (!bits) return 'Напиши так: «из двоичной 1011» 🔢';
+        var v = parseInt(bits[0], 2);
+        return '**' + bits[0] + '**₂ = ' + v + ' (шестнадцатеричное: ' + v.toString(16).toUpperCase() + ')'; } },
+      { re: /(в степени|возведи|в квадрате|в кубе)/, fn: function (t) {
+        var n = skillNums37(t);
+        if (!n.length) return 'Напиши так: «2 в степени 10» 🧮';
+        var p = n.length > 1 ? n[n.length - 1] : (t.indexOf('квадрат') !== -1 ? 2 : t.indexOf('куб') !== -1 ? 3 : NaN);
+        if (isNaN(p)) return 'Укажи степень: «5 в степени 3» 🧮';
+        return '**' + skillFmt37(n[0]) + '^' + skillFmt37(p) + '** = **' + skillFmt37(Math.pow(n[0], p)) + '**'; } },
+      { re: /(корень|sqrt)/, fn: function (t) {
+        var n = skillNums37(t);
+        if (!n.length) return 'Напиши так: «корень из 144» √';
+        var isCbr = /куб/.test(t);
+        var r = isCbr ? Math.cbrt(n[0]) : Math.sqrt(n[0]);
+        return (isCbr ? '∛' + skillFmt37(n[0]) : '√' + skillFmt37(n[0])) + ' = **' + skillFmt37(r) + '**'; } },
+      /* --- геометрия --- */
+      { re: /площад.*круга/, fn: function (t) {
+        var r = skillNums37(t)[0];
+        if (!r) return 'Напиши так: «площадь круга радиус 5» ⭕';
+        return 'Площадь круга с радиусом ' + r + ': S = πr² = **' + skillFmt37(Math.PI * r * r) + '**'; } },
+      { re: /(длина|длину).*окружн/, fn: function (t) {
+        var r = skillNums37(t)[0];
+        if (!r) return 'Напиши так: «длина окружности радиус 3» ⭕';
+        return 'Длина окружности: C = 2πr = **' + skillFmt37(2 * Math.PI * r) + '**'; } },
+      { re: /площад.*треугольник/, fn: function (t) {
+        var n = skillNums37(t);
+        if (n.length < 3) return 'Напиши так: «площадь треугольника 3 4 5» (три стороны) 📐';
+        var a = n[0], b = n[1], c = n[2], p = (a + b + c) / 2;
+        if (p <= Math.max(a, b, c)) return 'Такого треугольника не существует (стороны не сходятся) 📐';
+        return 'По формуле Герона: S = **' + skillFmt37(Math.sqrt(p * (p - a) * (p - b) * (p - c))) + '** (полупериметр p = ' + skillFmt37(p) + ')'; } },
+      { re: /площад.*(прямоугольник|квадрат)/, fn: function (t) {
+        var n = skillNums37(t);
+        if (!n.length) return 'Напиши так: «площадь прямоугольника 4 6» 📐';
+        return 'S = **' + skillFmt37(n.length > 1 ? n[0] * n[1] : n[0] * n[0]) + '**'; } },
+      { re: /пифагор|гипотенуз/, fn: function (t) {
+        var n = skillNums37(t);
+        if (n.length < 2) return 'Напиши так: «гипотенуза при катетах 3 и 4» 📐';
+        return 'c = √(a² + b²) = **' + skillFmt37(Math.hypot(n[0], n[1])) + '**'; } },
+      { re: /объем куба|объём куба/, fn: function (t) {
+        var n = skillNums37(t)[0];
+        if (!n) return 'Напиши так: «объем куба 3» 🧊';
+        return 'V = a³ = **' + skillFmt37(n * n * n) + '**'; } },
+      { re: /объем шара|объём шара/, fn: function (t) {
+        var r = skillNums37(t)[0];
+        if (!r) return 'Напиши так: «объем шара радиус 2» ⚽';
+        return 'V = (4/3)πr³ = **' + skillFmt37(4 / 3 * Math.PI * r * r * r) + '**'; } },
+      { re: /площад.*трапеци/, fn: function (t) {
+        var n = skillNums37(t);
+        if (n.length < 3) return 'Напиши так: «площадь трапеции основания 4 и 6 высота 3» 📐';
+        return 'S = (a + b)/2 × h = **' + skillFmt37((n[0] + n[1]) / 2 * n[n.length - 1]) + '**'; } },
+      { re: /градус.*радиан|радиан.*градус/, fn: function (t) {
+        var n = skillNums37(t)[0];
+        if (isNaN(n)) return 'Напиши так: «180 градусов в радианы» 📐';
+        return /радиан.*градус/.test(t)
+          ? '**' + skillFmt37(n) + '** рад = **' + skillFmt37(n * 180 / Math.PI) + '°**'
+          : '**' + skillFmt37(n) + '°** = **' + skillFmt37(n * Math.PI / 180) + '** рад'; } },
+      { re: /площад.*(параллелограмм|ромб)/, fn: function (t) {
+        var n = skillNums37(t);
+        if (n.length < 2) return 'Напиши так: «площадь параллелограмма основание 5 высота 3» 📐';
+        return 'S = a × h = **' + skillFmt37(n[0] * n[1]) + '**'; } },
+
+      /* --- физика и величины --- */
+      { re: /скорость.*\d+.*\d+/, fn: function (t) {
+        var n = skillNums37(t);
+        if (n.length < 2) return '';
+        return 'v = s/t = ' + skillFmt37(n[0]) + ' / ' + skillFmt37(n[1]) + ' = **' + skillFmt37(n[0] / n[1]) + '** (единицы: [длина]/[время])'; } },
+      { re: /км\/ч в м\/с/, fn: function (t) {
+        var v = skillNums37(t)[0];
+        if (isNaN(v)) return 'Напиши так: «36 км/ч в м/с» 🚗';
+        return '**' + v + ' км/ч** = **' + skillFmt37(v / 3.6) + ' м/с**'; } },
+      { re: /м\/с в км\/ч/, fn: function (t) {
+        var v = skillNums37(t)[0];
+        if (isNaN(v)) return 'Напиши так: «10 м/с в км/ч» 🚗';
+        return '**' + v + ' м/с** = **' + skillFmt37(v * 3.6) + ' км/ч**'; } },
+      { re: /(цельс|градус).*фаренгейт/, fn: function (t) {
+        var n = skillNums37(t)[0];
+        if (isNaN(n)) return 'Напиши так: «25 градусов в Фаренгейты» 🌡️';
+        return '**' + skillFmt37(n) + ' °C** = **' + skillFmt37(n * 9 / 5 + 32) + ' °F**'; } },
+      { re: /фаренгейт.*(цельс|градус)/, fn: function (t) {
+        var n = skillNums37(t)[0];
+        if (isNaN(n)) return 'Напиши так: «100 Фаренгейтов в Цельсии» 🌡️';
+        return '**' + skillFmt37(n) + ' °F** = **' + skillFmt37((n - 32) * 5 / 9) + ' °C**'; } },
+      { re: /кельвин/, fn: function (t) {
+        var n = skillNums37(t)[0];
+        if (isNaN(n)) return 'Напиши так: «20 градусов в Кельвины» 🌡️';
+        return /кельвин.*(цельс|градус)/.test(t) ? '**' + skillFmt37(n) + ' K** = **' + skillFmt37(n - 273.15) + ' °C**' : '**' + skillFmt37(n) + ' °C** = **' + skillFmt37(n + 273.15) + ' K**'; } },
+      { re: /(км|километр).*мил|мил.*(км|километр)/, fn: function (t) {
+        var n = skillNums37(t)[0];
+        if (isNaN(n)) return 'Напиши так: «5 км в мили» 🛣️';
+        return /мил.*(км|километр)/.test(t) ? '**' + skillFmt37(n) + ' миль** = **' + skillFmt37(n * 1.60934) + ' км**' : '**' + skillFmt37(n) + ' км** = **' + skillFmt37(n / 1.60934) + ' миль**'; } },
+      { re: /(кг|килограмм).*фунт|фунт.*(кг|килограмм)/, fn: function (t) {
+        var n = skillNums37(t)[0];
+        if (isNaN(n)) return 'Напиши так: «70 кг в фунтах» ⚖️';
+        return /фунт.*(кг|килограмм)/.test(t) ? '**' + skillFmt37(n) + ' фунтов** = **' + skillFmt37(n * 0.453592) + ' кг**' : '**' + skillFmt37(n) + ' кг** = **' + skillFmt37(n / 0.453592) + ' фунтов**'; } },
+      { re: /метр.*фут|фут.*метр/, fn: function (t) {
+        var n = skillNums37(t)[0];
+        if (isNaN(n)) return 'Напиши так: «2 метра в футах» 📏';
+        return /фут.*метр/.test(t) ? '**' + skillFmt37(n) + ' футов** = **' + skillFmt37(n * 0.3048) + ' м**' : '**' + skillFmt37(n) + ' м** = **' + skillFmt37(n / 0.3048) + ' футов**'; } },
+      { re: /(см|сантиметр).*дюйм|дюйм.*(см|сантиметр)/, fn: function (t) {
+        var n = skillNums37(t)[0];
+        if (isNaN(n)) return 'Напиши так: «30 см в дюймах» 📏';
+        return /дюйм.*(см|сантиметр)/.test(t) ? '**' + skillFmt37(n) + ' дюймов** = **' + skillFmt37(n * 2.54) + ' см**' : '**' + skillFmt37(n) + ' см** = **' + skillFmt37(n / 2.54) + ' дюймов**'; } },
+      { re: /литр.*галлон|галлон.*литр/, fn: function (t) {
+        var n = skillNums37(t)[0];
+        if (isNaN(n)) return 'Напиши так: «10 литров в галлонах» 🥤';
+        return /галлон.*литр/.test(t) ? '**' + skillFmt37(n) + ' галлонов** = **' + skillFmt37(n * 3.78541) + ' л**' : '**' + skillFmt37(n) + ' л** = **' + skillFmt37(n / 3.78541) + ' галлонов**'; } },
+      { re: /(байт|килобайт|мегабайт|гигабайт|кб|мб|гб)/, fn: function (t) {
+        var n = skillNums37(t)[0];
+        if (isNaN(n)) return 'Напиши так: «2048 килобайт в мегабайтах» 💾';
+        var units = [['байт', 1], ['килобайт', 1024], ['кб', 1024], ['мегабайт', 1048576], ['мб', 1048576], ['гигабайт', 1073741824], ['гб', 1073741824]];
+        for (var i = 0; i < units.length; i++) {
+          if (t.indexOf(units[i][0]) !== -1) {
+            var f = units[i][1];
+            return '💾 ' + skillFmt37(n) + ' ' + units[i][0] + ' — это:\n- байт: ' + skillFmt37(n * f) + '\n- КБ: ' + skillFmt37(n * f / 1024) + '\n- МБ: ' + skillFmt37(n * f / 1048576) + '\n- ГБ: ' + skillFmt37(n * f / 1073741824);
+          }
+        }
+        return 'Укажи единицу: байты, КБ, МБ или ГБ 💾'; } },
+      { re: /(км|километр).*(в метры|в метрах)/, fn: function (t) {
+        var n = skillNums37(t)[0];
+        if (isNaN(n)) return 'Напиши так: «переведи 3 км в метры» 📏';
+        return '**' + skillFmt37(n) + ' км** = **' + skillFmt37(n * 1000) + ' м** = **' + skillFmt37(n * 100000) + ' см**'; } },
+      /* --- здоровье --- */
+      { re: /имт( |$)|индекс массы|bmi/, fn: function (t) {
+        var n = skillNums37(t);
+        if (n.length < 2) return 'Напиши так: «ИМТ рост 170 вес 60» — посчитаю индекс массы тела ⚖️';
+        var h = n[0] > 60 ? n[0] : n[1];
+        var w = h === n[0] ? n[1] : n[0];
+        if (h < 60) return 'Рост укажи в сантиметрах (например, 170) 📏';
+        var bmi = w / Math.pow(h / 100, 2);
+        var cat = bmi < 18.5 ? 'ниже нормы' : bmi < 25 ? 'норма ✅' : bmi < 30 ? 'избыточный вес' : 'ожирение';
+        return '⚖️ ИМТ = **' + skillFmt37(bmi) + '** (' + cat + '). Рост ' + skillFmt37(h) + ' см, вес ' + skillFmt37(w) + ' кг.'; } },
+      { re: /(норма|сколько).*(воды|пить)/, fn: function (t) {
+        var w = skillNums37(t)[0];
+        if (!w || w > 300) return 'Напиши свой вес в кг: «норма воды при весе 55» 💧';
+        var ml = Math.round(w * 30);
+        return '💧 Примерная норма воды: **' + (ml / 1000).toString().replace('.', ',') + ' л** в день (~' + ml + ' мл) при весе ' + skillFmt37(w) + ' кг.'; } },
+      { re: /норма калор|калорий в день|сколько калорий/, fn: function () {
+        return '🔥 Норма калорий (формула Миффлина — Сан Жеора):\n- Девушки 12–15 лет: примерно **1900–2200 ккал/день**\n- Юноши 12–15 лет: примерно **2200–2600 ккал/день**\nТочнее зависит от роста, веса и активности. Главное — регулярные приёмы пищи и завтрак! 🥣'; } },
+      { re: /пульс/, fn: function (t) {
+        var age = skillNums37(t)[0];
+        if (!age || age < 5 || age > 90) return 'Напиши свой возраст: «зоны пульса 14» ❤️';
+        var max = 220 - age;
+        return '❤️ Максимальный пульс: **' + max + ' уд/мин** (220 − возраст).\nЗоны:\n- Разминка: ' + Math.round(max * 0.5) + '–' + Math.round(max * 0.6) + '\n- Активность: ' + Math.round(max * 0.6) + '–' + Math.round(max * 0.7) + '\n- Кардио: ' + Math.round(max * 0.7) + '–' + Math.round(max * 0.8); } },
+      /* --- даты --- */
+      { re: /до нового года|до нг( |$)/, fn: function () {
+        var d = skillMsk37();
+        var n = skillDaysTo37(d.getUTCFullYear(), 11, 31);
+        return '🎄 До Нового года — **' + n + '** ' + skillPlural37(n, 'день', 'дня', 'дней') + '!'; } },
+      { re: /до (лета|каникул|последнего звонка)/, fn: function (t) {
+        var d = skillMsk37();
+        if (/каникул|звонка/.test(t)) {
+          var n2 = skillDaysTo37(d.getUTCFullYear(), 4, 25);
+          return '🔔 До последнего звонка (25 мая) — **' + n2 + '** ' + skillPlural37(n2, 'день', 'дня', 'дней') + '.';
+        }
+        var n = skillDaysTo37(d.getUTCFullYear(), 5, 1);
+        return '☀️ До лета (1 июня) — **' + n + '** ' + skillPlural37(n, 'день', 'дня', 'дней') + '!'; } },
+      { re: /какой (сегодня )?день недели|что за день сегодня/, fn: function () {
+        var d = skillMsk37();
+        return '📅 Сегодня **' + SKILL_DOW37[d.getUTCDay()] + '**, ' + d.getUTCDate() + ' ' + SKILL_MONTHS37[d.getUTCMonth()] + ' ' + d.getUTCFullYear() + ' (МСК).'; } },
+      { re: /день недели.*\d{1,2}[.\/]\d{1,2}|день недели.*\d{4}-\d{2}-\d{2}/, fn: function (t) {
+        var d = skillParseDate37(t);
+        if (!d) return 'Напиши дату: «какой день недели 01.09.2026» 📅';
+        return '📅 ' + d.getUTCDate() + ' ' + SKILL_MONTHS37[d.getUTCMonth()] + ' ' + d.getUTCFullYear() + ' — это **' + SKILL_DOW37[d.getUTCDay()] + '**.'; } },
+      { re: /високосн/, fn: function (t) {
+        var y = skillNums37(t)[0] || skillMsk37().getUTCFullYear();
+        return skillIsLeap37(y) ? '**' + y + '** — високосный год (366 дней) 🗓️' : '**' + y + '** — обычный год (365 дней) 🗓️'; } },
+      { re: /дней в месяце/, fn: function (t) {
+        var m = skillNums37(t)[0];
+        var now = skillMsk37();
+        var mo = m && m >= 1 && m <= 12 ? m - 1 : now.getUTCMonth();
+        var y = now.getUTCFullYear();
+        var days = new Date(Date.UTC(y, mo + 1, 0)).getUTCDate();
+        return '🗓️ В ' + ['январе', 'феврале', 'марте', 'апреле', 'мае', 'июне', 'июле', 'августе', 'сентябре', 'октябре', 'ноябре', 'декабре'][mo] + ' ' + y + ' — **' + days + '** ' + skillPlural37(days, 'день', 'дня', 'дней') + '.'; } },
+      { re: /(мой возраст|сколько мне лет|моя дата рождения)/, fn: function (t) {
+        var d = skillParseDate37(t);
+        if (!d) return 'Напиши дату рождения: «моя дата рождения 15.03.2011» 🎂';
+        var now = skillMsk37();
+        var y = now.getUTCFullYear() - d.getUTCFullYear();
+        var m = now.getUTCMonth() - d.getUTCMonth();
+        if (m < 0 || (m === 0 && now.getUTCDate() < d.getUTCDate())) y--;
+        return y >= 0 && y < 120 ? '🎂 Тебе **' + y + '** ' + skillPlural37(y, 'год', 'года', 'лет') + '.' : 'Проверь дату — что-то не так 😅'; } },
+      { re: /(день недели|какой день).*(через|спустя)/, fn: function (t) {
+        var n = skillNums37(t)[0];
+        if (isNaN(n)) return 'Напиши так: «какой день будет через 100 дней» 📅';
+        var d = new Date(skillMskUtc37() + n * 86400000);
+        return '📅 Через ' + n + ' ' + skillPlural37(n, 'день', 'дня', 'дней') + ' будет **' + SKILL_DOW37[d.getUTCDay()] + '** (' + d.getUTCDate() + ' ' + SKILL_MONTHS37[d.getUTCMonth()] + ').'; } },
+      { re: /фаза луны|какая луна/, fn: function () {
+        return '🌙 Сейчас: **' + skillMoon37() + '**.'; } },
+      { re: /сколько дней (до|прошло)/, fn: function (t) {
+        var d = skillParseDate37(t);
+        if (!d) return 'Напиши дату: «сколько дней до 01.09.2026» 📅';
+        var n = Math.round((d.getTime() - skillMskUtc37()) / 86400000);
+        if (n >= 0) return '📅 До ' + d.getUTCDate() + ' ' + SKILL_MONTHS37[d.getUTCMonth()] + ' ' + d.getUTCFullYear() + ' — **' + n + '** ' + skillPlural37(n, 'день', 'дня', 'дней') + '.';
+        return '📅 С ' + d.getUTCDate() + ' ' + SKILL_MONTHS37[d.getUTCMonth()] + ' ' + d.getUTCFullYear() + ' прошло **' + (-n) + '** ' + skillPlural37(-n, 'день', 'дня', 'дней') + '.'; } },
+
+      /* --- игры и генераторы --- */
+      { re: /монет|орел или решка/, fn: function () {
+        return '🪙 Монетка подброшена... **' + (Math.random() < 0.5 ? 'Орёл!' : 'Решка!') + '**'; } },
+      { re: /кубик/, fn: function (t) {
+        var n = skillNums37(t)[0];
+        var cnt = n && n <= 10 ? Math.floor(n) : 1;
+        var rolls = [];
+        for (var i = 0; i < cnt; i++) rolls.push(skillRnd37(1, 6));
+        return cnt > 1 ? '🎲 Кубики: **' + rolls.join(', ') + '** (сумма ' + rolls.reduce(function (a, b) { return a + b; }, 0) + ')' : '🎲 Кубик: **' + rolls[0] + '**'; } },
+      { re: /случайное число|рандом/, fn: function (t) {
+        var n = skillNums37(t);
+        var a = n.length > 1 ? Math.floor(n[0]) : 1;
+        var b = n.length > 1 ? Math.floor(n[1]) : 100;
+        if (a > b) { var tmp = a; a = b; b = tmp; }
+        return '🎯 Случайное число от ' + a + ' до ' + b + ': **' + skillRnd37(a, b) + '**'; } },
+      { re: /камень|ножниц/, fn: function (t) {
+        var opts = ['камень 🪨', 'ножницы ✂️', 'бумага 📄'];
+        var ai = skillRnd37(0, 2);
+        var you = /камень/.test(t) ? 0 : /ножниц/.test(t) ? 1 : /бумаг/.test(t) ? 2 : -1;
+        if (you === -1) return '✊✌️✋ Пиши «камень», «ножницы» или «бумага» — сыграем!';
+        var verdict = you === ai ? 'Ничья! 🤝' : (you === 0 && ai === 1) || (you === 1 && ai === 2) || (you === 2 && ai === 0) ? 'Ты победил(а)! 🎉' : 'Я победил(а)! 😎';
+        return 'Ты: ' + opts[you] + ' → Я: ' + opts[ai] + '\n' + verdict; } },
+      { re: /да или нет|оракул/, fn: function () {
+        return '🔮 Мой ответ: **' + (Math.random() < 0.5 ? 'ДА' : 'НЕТ') + '**.'; } },
+      { re: /(дай|скажи).*(совет|рекомендация)/, fn: function () {
+        return '💡 ' + SKILL_ADVICE37[skillRnd37(0, SKILL_ADVICE37.length - 1)]; } },
+      { re: /пароль/, fn: function (t) {
+        var len = skillNums37(t)[0] || 12;
+        len = Math.min(Math.max(Math.floor(len), 6), 32);
+        var abc = 'abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789!@#$%^&*';
+        var out = '';
+        for (var i = 0; i < len; i++) out += abc[skillRnd37(0, abc.length - 1)];
+        return '🔐 Пароль из ' + len + ' символов:\n`' + out + '`\nСохрани в надёжном месте и никому не показывай!'; } },
+      { re: /пин-код|пин код|pin\b/, fn: function (t) {
+        var len = skillNums37(t)[0] || 4;
+        len = Math.min(Math.max(Math.floor(len), 3), 8);
+        var out = '';
+        for (var i = 0; i < len; i++) out += skillRnd37(0, 9);
+        return '🔢 PIN-код: `' + out + '`'; } },
+      { re: /(ник|придумай имя)/, fn: function () {
+        var a = ['Быстрый', 'Ночной', 'Лунный', 'Огненный', 'Турбо', 'Космический', 'Тихий', 'Умный', 'Смешной', 'Стальной'];
+        var b = ['Ёжик', 'Тигр', 'Сокол', 'Пингвин', 'Дракон', 'Лис', 'Кот', 'Волк', 'Панда', 'Феникс'];
+        return '🎮 Вариант ника: **' + a[skillRnd37(0, 9)] + b[skillRnd37(0, 9)] + skillRnd37(1, 99) + '**'; } },
+      { re: /случайный цвет/, fn: function () {
+        var c = '#' + ('000000' + skillRnd37(0, 16777215).toString(16)).slice(-6).toUpperCase();
+        return '🎨 Случайный цвет: **' + c + '**'; } },
+      /* --- контент-паки --- */
+      { re: /анекдот|шутк|пошути|рассмеши/, fn: function () {
+        return '😄 ' + SKILL_JOKES37[skillRnd37(0, SKILL_JOKES37.length - 1)]; } },
+      { re: /факт|интересное/, fn: function () {
+        return '🤓 ' + SKILL_FACTS37[skillRnd37(0, SKILL_FACTS37.length - 1)]; } },
+      { re: /мотивац|цитат|вдохнов|подбодри/, fn: function () {
+        return '💪 ' + SKILL_QUOTES37[skillRnd37(0, SKILL_QUOTES37.length - 1)]; } },
+      { re: /загадк/, fn: function () {
+        var r = SKILL_RIDDLES37[skillRnd37(0, SKILL_RIDDLES37.length - 1)];
+        return '🧩 Загадка: ' + r[0] + '\n\nПодумал(а)? Ответ: || ' + r[1] + ' ||'; } },
+      { re: /скороговорк/, fn: function () {
+        return '🗣️ ' + SKILL_TONGUE37[skillRnd37(0, SKILL_TONGUE37.length - 1)] + '\nПовтори три раза быстро!'; } },
+      { re: /пословиц|поговорк/, fn: function () {
+        return '📖 ' + SKILL_PROVERBS37[skillRnd37(0, SKILL_PROVERBS37.length - 1)]; } },
+      { re: /(задай вопрос|проверь меня)/, fn: function () {
+        var qs = [
+          ['Столица Австралии?', 'Канберра'],
+          ['Сколько минут в сутках?', '1440'],
+          ['Кто написал «Муму»?', 'И. С. Тургенев'],
+          ['Химический символ золота?', 'Au'],
+          ['Самая длинная река России?', 'Лена'],
+          ['Сколько костей у взрослого человека?', '206'],
+          ['В каком году человек впервые полетел в космос?', '1961'],
+          ['Сколько сторон у гептагона?', '7']
+        ];
+        var q = qs[skillRnd37(0, qs.length - 1)];
+        return '❓ ' + q[0] + '\n\nОтвет: || ' + q[1] + ' ||'; } },
+      { re: /орфоэпи|ударение/, fn: function (t) {
+        var found = [];
+        for (var w in SKILL_ORPH37) { if (t.indexOf(w) !== -1) found.push('**' + SKILL_ORPH37[w] + '**'); }
+        if (!found.length) {
+          return '🗣️ Словарик ударений — спроси про любое слово:\n' + Object.keys(SKILL_ORPH37).map(function (k) { return '- ' + SKILL_ORPH37[k]; }).join('\n');
+        }
+        return '🗣️ Правильно: ' + found.join(', '); } },
+      { re: /столиц/, fn: function (t) {
+        for (var c in SKILL_CAPITALS37) {
+          if (t.indexOf(c) !== -1) return '🏛️ Столица: **' + SKILL_CAPITALS37[c] + '**.';
+        }
+        return '🏛️ Спроси «столица Франции» — знаю 20 стран: ' + Object.keys(SKILL_CAPITALS37).join(', '); } },
+      { re: /химическ|элемент номер/, fn: function (t) {
+        var n = skillNums37(t)[0];
+        if (n >= 1 && n <= 20) return '⚗️ Элемент №' + Math.floor(n) + ': **' + SKILL_ELEMENTS37[Math.floor(n)] + '**.';
+        return '⚗️ Первые 20 элементов:\n' + Object.keys(SKILL_ELEMENTS37).map(function (k) { return k + '. ' + SKILL_ELEMENTS37[k]; }).join(', '); } },
+      { re: /планет/, fn: function () { return SKILL_PLANETS37; } },
+      { re: /тся или ться/, fn: function () {
+        return '✍️ Правило «-тся / -ться»: задай вопрос.\n- Что делает? → пишем **-тся** (он учит*ся*)\n- Что делать? → пишем **-ться** (он хочет учит*ь*ся)\nПример: «Он смеётся» (что делает?) — без мягкого знака; «Хочет смеяться» (что делать?) — с мягким знаком.'; } },
+      { re: /жи[- ]ши|ча[- ]ща|чу[- ]щу/, fn: function () {
+        return '✍️ Правила:\n- **ЖИ-ШИ** пиши с И: жизнь, машина, шина.\n- **ЧА-ЩА** пиши с А: чай, площадь, чаща.\n- **ЧУ-ЩУ** пиши с У: чудо, щука, чулан.'; } },
+      { re: /транслит/, fn: function (t) {
+        var m = String(t).match(/[«"]([^»"]{2,60})[»"]/);
+        if (!m) return 'Напиши так: транслит «Привет мир» — переведу в латиницу 🔤';
+        var src = m[1].toLowerCase(), out = '';
+        for (var i = 0; i < src.length; i++) out += (SKILL_TR37[src[i]] !== undefined ? SKILL_TR37[src[i]] : src[i]);
+        return '🔤 ' + out; } },
+      { re: /таблиц[аыу] умножени/, fn: function (t) {
+        var n = skillNums37(t)[0];
+        if (!n || n < 1 || n > 10) return 'Напиши так: «таблица умножения на 7» ✖️';
+        var lines = [];
+        for (var i = 1; i <= 10; i++) lines.push(n + ' × ' + i + ' = ' + n * i);
+        return '✖️ Таблица умножения на ' + n + ':\n' + lines.join('\n'); } },
+      /* --- время и таймеры --- */
+      { re: /сколько времени|который час/, fn: function () {
+        var d = skillMsk37();
+        return '🕐 Сейчас **' + skillPad2_37(d.getUTCHours()) + ':' + skillPad2_37(d.getUTCMinutes()) + '** по Москве (МСК).'; } },
+      { re: /какое сегодня число|какая дата/, fn: function () {
+        var d = skillMsk37();
+        return '📅 Сегодня ' + d.getUTCDate() + ' ' + SKILL_MONTHS37[d.getUTCMonth()] + ' ' + d.getUTCFullYear() + ' года, ' + SKILL_DOW37[d.getUTCDay()] + '.'; } },
+      { re: /таймер|напомни/, fn: function (t) {
+        var m = String(t).match(/(\d+)\s*(сек|мин|час)/);
+        if (!m) return 'Напиши так: «таймер на 10 минут» или «напомни через 5 минут» ⏲️';
+        var mult = m[2] === 'сек' ? 1000 : m[2] === 'мин' ? 60000 : 3600000;
+        var ms = Math.min(+m[1] * mult, 6 * 3600000);
+        var label = String(t).replace(/таймер на|напомни( мне)?( через)?|поставь|включи/g, '').replace(/\d+\s*(секунд|сек|минут|мин|час)/, '').trim();
+        if (aiSkillTimer37) clearTimeout(aiSkillTimer37);
+        aiSkillTimer37 = setTimeout(function () {
+          skillToast37('⏰ Время! Таймер от ИИ-Наставника' + (label ? ': ' + label : ''));
+        }, ms);
+        return '⏲️ Таймер на ' + m[1] + ' ' + m[2] + ' запущен! Я напомню сообщением на экране.' + (label ? ' Тема: «' + label + '»' : ''); } },
+      /* --- навигация по порталу --- */
+      { re: /открой (мой )?класс/, fn: function () { return skillOpenTab37('class', 'Мой класс'); } },
+      { re: /открой (маркет|магазин)/, fn: function () { return skillOpenTab37('market', 'Лицей-Маркет'); } },
+      { re: /открой (соцсеть|соц|чат|посты|ленту)/, fn: function () { return skillOpenTab37('social', 'Соцсеть'); } },
+      { re: /открой (профиль|аккаунт)/, fn: function () { return skillOpenTab37('profile', 'Профиль'); } },
+      { re: /открой (игры|игровую|викторину)/, fn: function () { return skillOpenTab37('games', 'Игровая Лицей 37'); } },
+      { re: /открой (главную|домой|дом\b)/, fn: function () { return skillOpenTab37('home', 'Главная'); } },
+      /* --- утилиты чата --- */
+      { re: /очисти (чат|историю)|сотри (чат|историю|переписку)/, fn: function () {
+        aiChat.length = 0;
+        renderAiMsgs();
+        aiPushMsg('bot', '🧹 Чат очищен! Начинаем с чистого листа. Чем займёмся, ' + aiName() + '?');
+        return ''; } },
+      { re: /сохрани (чат|переписку)|экспорт чата|скачать чат/, fn: function () {
+        var plain = aiChat.map(function (m) { return (m.who === 'user' ? 'Я: ' : 'ИИ: ') + aiPlain37(m.t); }).join('\n\n');
+        if (!plain) return 'Чат пока пустой — нечего сохранять 😅';
+        return 'Готово! Файл с перепиской 📎\n[[file:чат-наставника.txt|' + plain.replace(/\]\]/g, ']]') + ']]'; } },
+
+      { re: /что ты умеешь|список команд|какие фишки|все команды|помощь|help\b/, fn: function () {
+        return '🤖 Я умею очень много! Основные группы команд:\n\n' +
+          '🔔 **Школа:** «расписание звонков», «какой сейчас урок», «до конца урока», «домашка», «домашка по алгебре», «сколько человек в классе», «случайный одноклассник», «мой профиль»\n' +
+          '🧮 **Математика:** «НОД 12 и 18», «НОК 4 и 6», «делители 36», «число 17 простое?», «разложи 360», «факториал 5», «1253 прописью», «2024 римскими», «в двоичную», «корень из 144», «2 в степени 10»\n' +
+          '📐 **Геометрия:** «площадь круга радиус 5», «длина окружности 3», «площадь треугольника 3 4 5», «гипотенуза 3 и 4», «объем куба 3», «объем шара 2», «трапеция 4 6 3», «180 градусов в радианы»\n' +
+          '🚗 **Физика/величины:** «скорость 100 м 20 с», «36 км/ч в м/с», «10 м/с в км/ч», «25°C в Фаренгейты», «100°F в Цельсии», «Кельвины», «5 км в мили», «70 кг в фунты», «2 метра в футы», «30 см в дюймы», «10 литров в галлоны», «2048 мб в гб», «3 км в метры»\n' +
+          '⚖️ **Здоровье:** «ИМТ рост 170 вес 60», «норма воды при весе 55», «норма калорий», «зоны пульса 14»\n' +
+          '📅 **Даты:** «до Нового года», «до лета», «до каникул», «какой сегодня день недели», «день недели 01.09.2026», «високосный 2028», «дней в месяце», «моя дата рождения 15.03.2011», «день недели через 100 дней», «фаза луны», «сколько дней до 01.09.2026»\n' +
+          '🎲 **Игры:** «монетка», «кубик», «2 кубика», «случайное число 1 50», «камень», «да или нет», «дай совет», «угадай число»\n' +
+          '🔐 **Генераторы:** «сгенерируй пароль 16», «пин-код», «придумай ник», «случайный цвет»\n' +
+          '📚 **Контент:** «анекдот», «факт», «цитата», «загадка», «скороговорка», «пословица», «задай вопрос», «ударение звонит», «столица Франции», «химический элемент 6», «планеты», «тся или ться», «жи-ши», «транслит «Привет»», «таблица умножения на 7»\n' +
+          '⏰ **Утилиты:** «сколько времени», «какая дата», «таймер на 10 минут», «открой маркет», «открой профиль», «очисти чат», «сохрани чат»\n\n' +
+          'И это не всё — просто задавай вопросы! 😊'; } },
+      { re: /спасибо|благодар|спс( |$)/, fn: function () {
+        return 'Всегда рад(а) помочь, ' + aiName() + '! 😊 Обращайся ещё.'; } },
+      { re: /(^| )пока( |$)|до свидания|до встречи/, fn: function () {
+        return 'Пока, ' + aiName() + '! Возвращайся — тут всегда интересно! 👋'; } },
+      /* --- игра «угадай число»: проверка варианта (в самом конце) --- */
+      { re: /\d+/, fn: function (t) {
+        if (!aiSkillGuess37) return '';
+        if (/случайн|кубик|монет|степен|корень|дней|градус|делител|факториал/.test(t)) return '';
+        var v = parseInt(t.match(/\d+/)[0], 10);
+        aiSkillGuess37.tries++;
+        if (v === aiSkillGuess37.n) {
+          var tr = aiSkillGuess37.tries;
+          aiSkillGuess37 = null;
+          return '🎉 Угадал(а)! Это было **' + v + '**. Попыток: ' + tr + '. Скажешь «угадай число» — сыграем ещё!';
+        }
+        return v < aiSkillGuess37.n ? '⬆️ Больше! Попытка №' + aiSkillGuess37.tries : '⬇️ Меньше! Попытка №' + aiSkillGuess37.tries; } }
+    ];
+    window.AI_SKILLS37_COUNT37 = AI_SKILLS37.length;
+
+    function aiTrySkills37(text) {
+      var t = String(text || '').toLowerCase().replace(/ё/g, 'е').replace(/\s+/g, ' ').trim();
+      if (!t || t.length > 200) return '';
+      for (var i = 0; i < AI_SKILLS37.length; i++) {
+        var s = AI_SKILLS37[i];
+        try {
+          if (s.re.test(t)) {
+            var r = s.fn(t, t.match(s.re));
+            if (r) return r;
+          }
+        } catch (eSk37) {}
+      }
+      return '';
+    }
+
+    function skillTomorrow37() {
+      var d = skillMsk37();
+      return d.getUTCFullYear() + '-' + skillPad2_37(d.getUTCMonth() + 1) + '-' + skillPad2_37(d.getUTCDate() + 1);
+    }
+
     async function aiAnswer(text) {
       const origQ37 = text;
       try { const fx37 = aiLayoutFix37(text); if (fx37) text = fx37; } catch (eFx37) {}
@@ -1396,6 +2268,8 @@
       if (calc37) { aiLastAnswer37 = calc37; aiLastFacts37 = []; return calc37; }
       const seq37 = aiTrySequence37(text);
       if (seq37) { aiLastAnswer37 = seq37; aiLastFacts37 = []; return seq37; }
+      const skl37 = aiTrySkills37(text);
+      if (skl37) { aiLastAnswer37 = skl37; aiLastFacts37 = []; return skl37; }
       const talk37 = aiTrySmallTalk37(text);
       if (talk37) { aiLastAnswer37 = talk37; aiLastFacts37 = []; return talk37; }
       if (/викторин/i.test(text)) {
