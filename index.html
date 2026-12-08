@@ -15702,7 +15702,8 @@ try {
     /* ============================================================
        ШАГ 5: СУПЕР-АДМИНКА
        ============================================================ */
-    const ADMIN_DEFAULT_HASH = 'a1cf317655b1b261d990dbe8a65ddd1f7cb4f3435c8eaaa097fdc67d91d56022';
+    const ADMIN_SB_URL37 = atob('aHR0cHM6Ly9la3R5eGJuemtyZWVrZGpyZG5uay5zdXBhYmFzZS5jbw==');
+    const ADMIN_SB_KEY37 = atob('c2JfcHVibGlzaGFibGVfSlBJT1BTdktsQ2ppLW9pZTJLNnEzQV9TOXMxWk5aYg==');
     let adminActive = false;
     let adminAttempts = 0;
     let adminLockUntil = 0;
@@ -15773,8 +15774,15 @@ try {
       return Promise.resolve(sha256HexJs37(str));
     }
 
-    function adminPassHash() {
-      return dbLoad('admin_pass_hash', ADMIN_DEFAULT_HASH);
+    function adminGateLogin37(password) {
+      return fetch(ADMIN_SB_URL37 + '/rest/v1/rpc/admin_login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', apikey: ADMIN_SB_KEY37, Authorization: 'Bearer ' + ADMIN_SB_KEY37 },
+        body: JSON.stringify({ p_password: password })
+      }).then(function (r) {
+        if (r.status === 404) return { status: 404, data: { ok: false, error: 'not_configured' } };
+        return r.json().then(function (ok37) { return { status: 200, data: { ok: ok37 === true } }; });
+      });
     }
 
     function admApplyOffset() {
@@ -15849,16 +15857,23 @@ try {
       const err = document.getElementById('admin-login-error');
       if (!inp || !err) return;
       if (Date.now() < adminLockUntil) { adminLockCountdown37(); return; }
-      Promise.all([Promise.resolve(sha256Hex(inp.value)), Promise.resolve(adminPassHash())]).then(function (res37) {
-        if (String(res37[0]).toLowerCase() === String(res37[1]).toLowerCase()) {
+      adminGateLogin37(inp.value).then(function (res37) {
+        if (res37.status === 200 && res37.data && res37.data.ok) {
           inp.value = '';
           err.textContent = '';
           adminAttempts = 0;
           closeModal('modal-admin-login');
           try { sessionStorage.setItem('lp37_admin_full', '1'); } catch (eFull37) {}
+          try { sessionStorage.setItem('lp37_admin_token', res37.data.token || ''); } catch (eTok37) {}
           setAdminActive(true);
           adminLogAction('access', 'Вход в админ-панель', null);
           toast('👑 Добро пожаловать в админку Лицея №37!', 'success');
+        } else if (res37.status === 429 || (res37.data && res37.data.error === 'locked')) {
+          adminLockUntil = Date.now() + (res37.data.left || 60000);
+          if (!adminLockTimer37) adminLockTimer37 = setInterval(adminLockCountdown37, 500);
+          adminLockCountdown37();
+        } else if (res37.data && res37.data.error === 'not_configured') {
+          err.textContent = 'Защита не настроена: выполни скрипт supabase/admin-security.sql в SQL Editor Supabase.';
         } else {
           adminAttempts++;
           if (adminAttempts >= 5) {
@@ -15871,7 +15886,7 @@ try {
           }
         }
       }).catch(function () {
-        err.textContent = 'Не удалось проверить пароль в этом браузере.';
+        err.textContent = 'Не удалось связаться с базой для проверки пароля.';
       });
     }
 
@@ -16336,20 +16351,33 @@ try {
     function renderAdminPass() {
       const body = document.getElementById('admin-tools-body');
       body.innerHTML =
-        '<p class="info-desc" style="margin-bottom:12px;">Пароль хранится только как SHA-256 хеш. После смены старый пароль перестанет работать.</p>' +
-        '<input type="password" id="adm-new-pass" class="input-field" placeholder="Новый пароль (минимум 4 символа)" style="margin-bottom:10px;">' +
+        '<p class="info-desc" style="margin-bottom:12px;">Пароль администратора хранится и проверяется на сервере Supabase (bcrypt) — на сайте его нет.</p>' +
+        '<input type="password" id="adm-old-pass" class="input-field" placeholder="Текущий пароль" style="margin-bottom:10px;">' +
+        '<input type="password" id="adm-new-pass" class="input-field" placeholder="Новый пароль (минимум 8 символов)" style="margin-bottom:10px;">' +
         '<input type="password" id="adm-new-pass2" class="input-field" placeholder="Повтори новый пароль" style="margin-bottom:12px;">' +
         '<button class="btn btn-primary btn-block" id="adm-pass-save">🔑 Сохранить новый пароль</button>';
       document.getElementById('adm-pass-save').addEventListener('click', function () {
+        const p0 = document.getElementById('adm-old-pass').value;
         const p1 = document.getElementById('adm-new-pass').value;
         const p2 = document.getElementById('adm-new-pass2').value;
-        if (p1.length < 4) { toast('Пароль слишком короткий.', 'error'); return; }
+        if (p1.length < 8) { toast('Новый пароль слишком короткий — минимум 8 символов.', 'error'); return; }
         if (p1 !== p2) { toast('Пароли не совпадают.', 'error'); return; }
-        Promise.resolve(sha256Hex(p1)).then(function (h37) {
-          dbSave('admin_pass_hash', h37);
-          adminLogAction('pass', 'Смена пароля администратора', null);
-          toast('🔑 Пароль админа обновлён!', 'success');
-          closeModal('modal-admin-tools');
+        fetch(ADMIN_SB_URL37 + '/rest/v1/rpc/admin_setpass', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', apikey: ADMIN_SB_KEY37, Authorization: 'Bearer ' + ADMIN_SB_KEY37 },
+          body: JSON.stringify({ p_old: p0, p_new: p1 })
+        }).then(function (r) {
+          return r.json().then(function (ok37) { return { status: r.status, ok: ok37 === true }; });
+        }).then(function (res) {
+          if (res.ok) {
+            adminLogAction('pass', 'Смена пароля администратора', null);
+            toast('🔑 Пароль админа обновлён!', 'success');
+            closeModal('modal-admin-tools');
+          } else if (res.status === 404) {
+            toast('Защита не настроена — выполни supabase/admin-security.sql в SQL Editor.', 'error');
+          } else {
+            toast('Текущий пароль неверен.', 'error');
+          }
         }).catch(function () {
           toast('Не удалось сохранить пароль — попробуй ещё раз.', 'error');
         });
@@ -22771,16 +22799,19 @@ try {
             const err = zone.querySelector('#l37-maint-err37');
             const val = (inp.value || '').trim();
             if (!val) { err.textContent = 'Введите мастер-пароль.'; return; }
-            Promise.resolve(sha256Hex(val)).then(function (h) {
-              if (h === adminPassHash()) {
+            adminGateLogin37(val).then(function (res) {
+              if (res.status === 200 && res.data && res.data.ok) {
                 try { sessionStorage.setItem('lp37_admin_full', '1'); } catch (eS37) { /* тихо */ }
+                try { sessionStorage.setItem('lp37_admin_token', res.data.token || ''); } catch (eT37) { /* тихо */ }
                 l37MaintRemoveGate37();
                 toast('👑 Супер-Админ допущен. Не забудь выключить тех. работы в панели!', 'success');
               } else {
-                err.textContent = '❌ Неверный мастер-пароль.';
+                err.textContent = (res.data && res.data.error === 'not_configured')
+                  ? '❌ Защита не настроена: выполни supabase/admin-security.sql в SQL Editor.'
+                  : '❌ Неверный мастер-пароль.';
               }
             }).catch(function () {
-              err.textContent = '❌ Не удалось проверить пароль в этом браузере.';
+              err.textContent = '❌ Нет связи с базой для проверки пароля.';
             });
           }
           zone.querySelector('#l37-maint-go37').addEventListener('click', tryLogin37);

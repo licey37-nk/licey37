@@ -361,7 +361,6 @@ console.log('Переводов Квантов:', QUANT_TXS.length);</textarea>
   /* ==== Supabase REST (та же база site_content, что и портал) ==== */
   var SB_URL = atob('aHR0cHM6Ly9la3R5eGJuemtyZWVrZGpyZG5uay5zdXBhYmFzZS5jbw==');
   var SB_KEY = atob('c2JfcHVibGlzaGFibGVfSlBJT1BTdktsQ2ppLW9pZTJLNnEzQV9TOXMxWk5aYg==');
-  var DEFAULT_HASH = 'a1cf317655b1b261d990dbe8a65ddd1f7cb4f3435c8eaaa097fdc67d91d56022';
   var DB = {};
 
   function parseCloudVal(raw) {
@@ -479,17 +478,14 @@ console.log('Переводов Квантов:', QUANT_TXS.length);</textarea>
     } catch (e) { /* тихо */ }
     return Promise.resolve(sha256HexJs37(s));
   }
-  function adminHash() {
-    try {
-      var v = parseCloudVal(localStorage.getItem('lp37_admin_pass_hash'));
-      if (typeof v === 'string' && /^[0-9a-f]{64}$/.test(v)) return Promise.resolve(v);
-    } catch (e) {}
-    return rest('/site_content?select=value&key=eq.admin_pass_hash').then(function (r) { return r.json(); })
-      .then(function (rows) {
-        var v = parseCloudVal(rows && rows[0] && rows[0].value);
-        if (typeof v === 'string' && /^[0-9a-f]{64}$/.test(v)) return v;
-        return DEFAULT_HASH;
-      }).catch(function () { return DEFAULT_HASH; });
+  function gateLogin37(password) {
+    return rest('/rpc/admin_login', {
+      method: 'POST',
+      body: JSON.stringify({ p_password: password })
+    }).then(function (r) {
+      if (r.status === 404) return { status: 404, data: { ok: false, error: 'not_configured' } };
+      return r.json().then(function (ok37) { return { status: 200, data: { ok: ok37 === true } }; });
+    });
   }
   function gateFail(msg) {
     document.getElementById('gate-err').textContent = msg;
@@ -518,24 +514,35 @@ console.log('Переводов Квантов:', QUANT_TXS.length);</textarea>
     if (Date.now() < gateLockUntil) { gateCountdown37(); return; }
     if (!val) { gateFail('Введите мастер-пароль.'); return; }
     btn.disabled = true; btn.innerHTML = '<span class="spin"></span> Проверка…';
-    Promise.all([sha256Hex(val), adminHash()]).then(function (res) {
-      if (String(res[0]).toLowerCase() === String(res[1]).toLowerCase()) {
+    gateLogin37(val).then(function (res) {
+      if (res.status === 200 && res.data && res.data.ok) {
         gateAttempts = 0;
         try { sessionStorage.setItem('lp37_admin_full', '1'); } catch (e) {}
+        try { sessionStorage.setItem('lp37_admin_token', res.data.token || ''); } catch (eT37) {}
         inp.value = '';
         enter();
-      } else {
-        gateAttempts++;
-        if (gateAttempts >= 5) {
-          gateLockUntil = Date.now() + 60000;
-          gateAttempts = 0;
-          if (!gateLockTimer37) gateLockTimer37 = setInterval(gateCountdown37, 500);
-          gateCountdown37();
-        } else {
-          gateFail('❌ Неверный мастер-пароль Супер-Админа. Осталось попыток: ' + (5 - gateAttempts) + '.');
-        }
+        return;
       }
-    }).catch(function () { gateFail('Ошибка проверки — нет доступа к базе.'); })
+      if (res.status === 429 || (res.data && res.data.error === 'locked')) {
+        gateLockUntil = Date.now() + (res.data.left || 60000);
+        if (!gateLockTimer37) gateLockTimer37 = setInterval(gateCountdown37, 500);
+        gateCountdown37();
+        return;
+      }
+      gateAttempts++;
+      if (res.data && res.data.error === 'not_configured') {
+        gateFail('❌ Защита не настроена: выполни скрипт supabase/admin-security.sql в SQL Editor Supabase.');
+      } else if (gateAttempts >= 5) {
+        gateLockUntil = Date.now() + 60000;
+        gateAttempts = 0;
+        if (!gateLockTimer37) gateLockTimer37 = setInterval(gateCountdown37, 500);
+        gateCountdown37();
+      } else {
+        gateFail('❌ Неверный мастер-пароль Супер-Админа. Осталось попыток: ' + (5 - gateAttempts) + '.');
+      }
+    }).catch(function () {
+      gateFail('Ошибка проверки — нет связи с базой.');
+    })
       .then(function () { if (btn && Date.now() >= gateLockUntil) { btn.disabled = false; btn.textContent = '🔓 Войти в студию'; } });
   }
   function enter() {
@@ -1592,8 +1599,7 @@ console.log('Переводов Квантов:', QUANT_TXS.length);</textarea>
     renderCompl: renderCompl,
     renderJson: renderJson,
     serial37: serial37,
-    sha256Hex: sha256Hex,
-    adminHash: adminHash
+    sha256Hex: sha256Hex
   };
 })();
 </script>
