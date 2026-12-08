@@ -8390,7 +8390,11 @@
 
           if (sb37) {
             const regBirth37 = ((document.getElementById('reg-birth') || {}).value || '').trim() || null;
-            const regRpc37 = await l37UserRpc37('user_register', { p_name: name, p_password: password, p_birth: regBirth37 });
+            let regRpc37 = await l37UserRpc37('user_register', { p_name: name, p_password: password, p_birth: regBirth37 });
+            if (regRpc37.error) {
+              await new Promise(function (r37) { setTimeout(r37, 1200); });
+              regRpc37 = await l37UserRpc37('user_register', { p_name: name, p_password: password, p_birth: regBirth37 });
+            }
             if (regRpc37.not_configured) {
               showFormError('register-error', '🛡 Защита не настроена: выполни скрипт supabase/user-security.sql в SQL Editor Supabase.');
               return;
@@ -8402,7 +8406,7 @@
                 ? (dupClash37
                   ? '🚫 Ученик с таким именем и фамилией уже зарегистрирован. Введи имя и фамилию полностью или придумай уникальный никнейм.'
                   : 'Это имя уже занято — придумай другой никнейм.')
-                : '🌐 Сервер не принял регистрацию — проверь интернет и попробуй ещё раз через минуту.');
+                : '🙃 Сервер не принял регистрацию. Обычно это значит, что такое имя (или очень похожее) уже занято — попробуй другой никнейм или напиши имя и фамилию полностью. Если уверен, что имя свободно — попробуй ещё раз через минуту.');
               return;
             }
             try {
