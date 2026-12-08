@@ -415,7 +415,9 @@ function loadVal(key) {
     return r.json();
   }).then(function (rows) {
     var v = rows && rows.length ? parseVal(rows[0].value) : null;
-    try { localStorage.setItem('lp37_' + key, JSON.stringify(v === null ? (key === 'quantum_ledger' ? {} : []) : v)); } catch (eLs) { /* тихо */ }
+    if (v !== null) {
+      try { localStorage.setItem('lp37_' + key, JSON.stringify(v)); } catch (eLs) { /* тихо */ }
+    }
     return v;
   }).catch(function (eLd) {
     try { return JSON.parse(localStorage.getItem('lp37_' + key)); } catch (eLs2) { return null; }
@@ -4563,6 +4565,10 @@ document.addEventListener('visibilitychange', function () {
     TR.blurs++;
     toast('👁 Мы заметили переключение вкладки — вернитесь к заданию 🙂', true);
   }
+  if (!document.hidden && !ME) { try { identify().then(renderWho).catch(function () {}); } catch (eId37) { /* тихо */ } }
+});
+window.addEventListener('focus', function () {
+  if (!ME) { try { identify().then(renderWho).catch(function () {}); } catch (eId38) { /* тихо */ } }
 });
 
 /* ============ МАТРИЦА, КАРТОЧКА УЧЕНИКА, РУЧНАЯ ПРОВЕРКА ============ */
@@ -5242,7 +5248,6 @@ function boot() {
     VIEW = (ME && ME.role === 'teacher') ? 'teacher' : 'entry';
     render();
   }).catch(function () {
-    ME = null;
     renderWho();
     render();
   });
