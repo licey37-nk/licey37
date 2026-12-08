@@ -404,6 +404,7 @@ console.log('Переводов Квантов:', QUANT_TXS.length);</textarea>
         var c = Object.assign({}, u);
         delete c.passwordHash;
         delete c.birthDate;
+        delete c.recoveryHint;
         return c;
       });
     }

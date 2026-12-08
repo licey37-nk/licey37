@@ -5782,9 +5782,75 @@
       <div class="modal-footer-link">
         Нет аккаунта? <a id="go-to-register">Зарегистрируйся</a>
       </div>
+      <div class="modal-footer-link" style="margin-top:-6px;">
+        <a id="go-to-recovery37">Забыли пароль? Восстановить</a>
+      </div>
       <div class="modal-divider">или</div>
       <div class="admin-row">
         <button class="btn btn-admin btn-block" id="admin-login-btn">👑 Админ</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- МОДАЛКА: СМЕНА ПАРОЛЯ УЧЕНИКА -->
+  <div class="modal" id="modal-pass37" aria-modal="true" role="dialog">
+    <div class="modal-content">
+      <button class="modal-close" data-close-modal="modal-pass37">✕</button>
+      <div class="modal-head">
+        <div class="modal-icon">🔐</div>
+        <h3>Сменить пароль</h3>
+        <p>Сначала старый пароль, потом новый.</p>
+      </div>
+      <div class="form-error" id="pass37-error"></div>
+      <form id="pass37-form">
+        <div class="field">
+          <label for="pass37-old">Старый пароль</label>
+          <input type="password" id="pass37-old" placeholder="Твой текущий пароль" autocomplete="current-password" required>
+        </div>
+        <div class="field">
+          <label for="pass37-new">Новый пароль (минимум 4 символа)</label>
+          <input type="password" id="pass37-new" placeholder="Придумай новый пароль" autocomplete="new-password" required>
+        </div>
+        <div class="field">
+          <label for="pass37-new2">Повтори новый пароль</label>
+          <input type="password" id="pass37-new2" placeholder="Ещё раз новый пароль" autocomplete="new-password" required>
+        </div>
+        <button type="submit" class="btn btn-primary btn-block">🔐 Сменить пароль</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- МОДАЛКА: ВОССТАНОВЛЕНИЕ ПАРОЛЯ (заявка Админу) -->
+  <div class="modal" id="modal-recovery37" aria-modal="true" role="dialog">
+    <div class="modal-content">
+      <button class="modal-close" data-close-modal="modal-recovery37">✕</button>
+      <div class="modal-head">
+        <div class="modal-icon">🛟</div>
+        <h3>Восстановить пароль</h3>
+        <p>Укажи кодовую фразу из профиля и новый пароль. Админ одобрит заявку — и пароль сменится сам, прямо в этом окне.</p>
+      </div>
+      <div class="form-error" id="recovery37-error"></div>
+      <form id="recovery37-form">
+        <div class="field">
+          <label for="recovery37-name">Имя и фамилия (как в профиле)</label>
+          <input type="text" id="recovery37-name" placeholder="Например: Иван Петров" autocomplete="username" required>
+        </div>
+        <div class="field">
+          <label for="recovery37-hint">Кодовая фраза (та, что ты указал в профиле)</label>
+          <input type="text" id="recovery37-hint" maxlength="200" placeholder="Например: у меня есть кот" required>
+        </div>
+        <div class="field">
+          <label for="recovery37-new">Новый пароль (минимум 4 символа)</label>
+          <input type="password" id="recovery37-new" placeholder="Придумай новый пароль" autocomplete="new-password" required>
+        </div>
+        <div class="field">
+          <label for="recovery37-new2">Повтори новый пароль</label>
+          <input type="password" id="recovery37-new2" placeholder="Ещё раз новый пароль" autocomplete="new-password" required>
+        </div>
+        <button type="submit" class="btn btn-primary btn-block">🛟 Отправить заявку Админу</button>
+      </form>
+      <div id="recovery37-wait" style="display:none; text-align:center; padding:6px 0 2px;">
+        <p class="field-hint">⏳ Заявка отправлена. Как только Админ нажмёт «Вернуть», пароль сменится автоматически — окно можно не закрывать.</p>
       </div>
     </div>
   </div>
@@ -6835,6 +6901,7 @@
           const clean37 = Object.assign({}, u37);
           delete clean37.passwordHash;
           delete clean37.birthDate;
+          delete clean37.recoveryHint;
           return clean37;
         });
       }
@@ -8053,6 +8120,10 @@
             if (loginRpc37.data.token) {
               try { localStorage.setItem(LS_PREFIX + 'user_token', loginRpc37.data.token); } catch (eTk37) { /* тихо */ }
             }
+            if (typeof loginRpc37.data.hint === 'string' && loginRpc37.data.hint && user.recoveryHint !== loginRpc37.data.hint) {
+              user.recoveryHint = loginRpc37.data.hint;
+              try { writeLs('users', users); } catch (eHn37) { /* тихо */ }
+            }
           } else {
             const hash = await hashPassword(password);
             if (user.passwordHash !== hash) {
@@ -8079,6 +8150,153 @@
           showFormError('login-error', 'Что-то пошло не так. Попробуй ещё раз.');
         } finally {
           submitBtn.disabled = false;
+        }
+      });
+} catch (errInit37) { try { console.error("Инициализация модуля:", errInit37); } catch (eI37) {} }
+
+    /* ============ СМЕНА И ВОССТАНОВЛЕНИЕ ПАРОЛЯ ============ */
+    let l37RecoveryPoll37 = null;
+
+    function stopRecoveryPoll37() {
+      if (l37RecoveryPoll37) { clearInterval(l37RecoveryPoll37); l37RecoveryPoll37 = null; }
+    }
+
+    function openPassModal37() {
+      showFormError('pass37-error', '');
+      const f37 = document.getElementById('pass37-form');
+      if (f37) f37.reset();
+      openModal('modal-pass37');
+    }
+
+    function openRecoveryModal37() {
+      stopRecoveryPoll37();
+      showFormError('recovery37-error', '');
+      const wait37 = document.getElementById('recovery37-wait');
+      if (wait37) {
+        wait37.style.display = 'none';
+        wait37.innerHTML = '<p class="field-hint">⏳ Заявка отправлена. Как только Админ нажмёт «Вернуть», пароль сменится автоматически — окно можно не закрывать.</p>';
+      }
+      const f37 = document.getElementById('recovery37-form');
+      if (f37) f37.reset();
+      const nm37 = document.getElementById('login-name');
+      const inf37 = document.getElementById('recovery37-name');
+      if (nm37 && inf37 && nm37.value.trim()) inf37.value = nm37.value.trim();
+      closeModal('modal-login');
+      openModal('modal-recovery37');
+    }
+
+    function startRecoveryPoll37(name37, pass37) {
+      stopRecoveryPoll37();
+      const started37 = Date.now();
+      l37RecoveryPoll37 = setInterval(async function () {
+        const m37 = document.getElementById('modal-recovery37');
+        if (!m37 || !m37.classList.contains('open') || Date.now() - started37 > 10 * 60 * 1000) { stopRecoveryPoll37(); return; }
+        try {
+          const res37 = await l37UserRpc37('user_recovery_result', { p_name: name37, p_new_password: pass37 });
+          const st37 = res37 && res37.data && res37.data.state;
+          if (st37 === 'approved') {
+            stopRecoveryPoll37();
+            const wait37 = document.getElementById('recovery37-wait');
+            if (wait37) wait37.innerHTML = '<p class="field-hint">✅ Админ вернул доступ — пароль изменён! Закрой окно и нажми «Войти» с новым паролем.</p>';
+            const f37 = document.getElementById('recovery37-form');
+            if (f37) f37.reset();
+            toast('✅ Пароль изменён! Жми «Войти».', 'success');
+          } else if (st37 === 'denied') {
+            stopRecoveryPoll37();
+            const wait37 = document.getElementById('recovery37-wait');
+            if (wait37) wait37.innerHTML = '<p class="field-hint">❌ Админ отклонил заявку. Попроси Админа портала сбросить пароль лично.</p>';
+            toast('Админ отклонил заявку.', 'error');
+          }
+        } catch (ePl37) { /* тихо */ }
+      }, 5000);
+    }
+
+    try {
+      document.getElementById('go-to-recovery37').addEventListener('click', openRecoveryModal37);
+} catch (errInit37) { try { console.error("Инициализация модуля:", errInit37); } catch (eI37) {} }
+
+    try {
+      document.querySelectorAll('[data-close-modal="modal-recovery37"]').forEach(function (b37) {
+        b37.addEventListener('click', stopRecoveryPoll37);
+      });
+      window.addEventListener('beforeunload', stopRecoveryPoll37);
+} catch (errInit37) { try { console.error("Инициализация модуля:", errInit37); } catch (eI37) {} }
+
+    try {
+      document.getElementById('pass37-form').addEventListener('submit', async function (e37) {
+        e37.preventDefault();
+        const form37 = this;
+        const btn37 = form37.querySelector('button[type="submit"]');
+        const old37 = document.getElementById('pass37-old').value;
+        const p137 = document.getElementById('pass37-new').value;
+        const p237 = document.getElementById('pass37-new2').value;
+        if (p137.length < 4) { showFormError('pass37-error', 'Новый пароль — минимум 4 символа.'); return; }
+        if (p137 !== p237) { showFormError('pass37-error', 'Новые пароли не совпадают.'); return; }
+        let tok37 = null;
+        try { tok37 = localStorage.getItem(LS_PREFIX + 'user_token'); } catch (eT37) { /* тихо */ }
+        if (!sb37) { showFormError('pass37-error', 'Нет соединения с базой. Попробуй позже.'); return; }
+        if (!tok37) { showFormError('pass37-error', 'Сессия устарела — выйди и зайди в аккаунт заново, затем повтори.'); return; }
+        btn37.disabled = true;
+        try {
+          const ch37 = await l37UserRpc37('user_changepass', { p_token: tok37, p_old: old37, p_new: p137 });
+          if (ch37.not_configured) {
+            showFormError('pass37-error', '🛡 Защита ещё не настроена: выполни скрипт supabase/user-security.sql в SQL Editor Supabase.');
+            return;
+          }
+          if (ch37.error || ch37.data !== true) {
+            showFormError('pass37-error', 'Старый пароль неверный (или сессия устарела — зайди заново).');
+            return;
+          }
+          showFormError('pass37-error', '');
+          closeModal('modal-pass37');
+          form37.reset();
+          toast('🔐 Пароль изменён!', 'success');
+        } catch (eCp37) {
+          showFormError('pass37-error', 'Что-то пошло не так. Попробуй ещё раз.');
+        } finally {
+          btn37.disabled = false;
+        }
+      });
+} catch (errInit37) { try { console.error("Инициализация модуля:", errInit37); } catch (eI37) {} }
+
+    try {
+      document.getElementById('recovery37-form').addEventListener('submit', async function (e37) {
+        e37.preventDefault();
+        const btn37 = this.querySelector('button[type="submit"]');
+        const name37 = document.getElementById('recovery37-name').value.trim();
+        const hint37 = document.getElementById('recovery37-hint').value.trim();
+        const p137 = document.getElementById('recovery37-new').value;
+        const p237 = document.getElementById('recovery37-new2').value;
+        if (!name37 || !hint37) { showFormError('recovery37-error', 'Заполни имя и кодовую фразу.'); return; }
+        if (p137.length < 4) { showFormError('recovery37-error', 'Новый пароль — минимум 4 символа.'); return; }
+        if (p137 !== p237) { showFormError('recovery37-error', 'Пароли не совпадают.'); return; }
+        if (!sb37) { showFormError('recovery37-error', 'Нет соединения с базой. Попробуй позже.'); return; }
+        btn37.disabled = true;
+        try {
+          const req37 = await l37UserRpc37('user_recovery_request', { p_name: name37, p_hint: hint37, p_new_password: p137 });
+          if (req37.not_configured) {
+            showFormError('recovery37-error', '🛡 Защита ещё не настроена: выполни скрипт supabase/user-security.sql в SQL Editor Supabase.');
+            return;
+          }
+          if (req37.error || !req37.data || req37.data.ok !== true) {
+            const rsn37 = req37.data && req37.data.reason;
+            showFormError('recovery37-error',
+              rsn37 === 'no_user' ? 'Ученик с таким именем не найден.' :
+              rsn37 === 'no_hint' ? 'Кодовая фраза ещё не задана — сначала зайди и укажи её в профиле.' :
+              rsn37 === 'wrong_hint' ? 'Кодовая фраза не совпадает с той, что в профиле.' :
+              rsn37 === 'short_pass' ? 'Новый пароль — минимум 4 символа.' :
+              rsn37 === 'too_many' ? 'Слишком много заявок — подожди, пока Админ разберёт старые.' :
+              rsn37 === 'wait' ? 'Ты только что отправлял заявку — подожди пару минут.' :
+              'Не удалось отправить заявку. Проверь данные и попробуй ещё раз.');
+            return;
+          }
+          showFormError('recovery37-error', '');
+          document.getElementById('recovery37-wait').style.display = '';
+          startRecoveryPoll37(name37, p137);
+        } catch (eRq37) {
+          showFormError('recovery37-error', 'Что-то пошло не так. Попробуй ещё раз.');
+        } finally {
+          btn37.disabled = false;
         }
       });
 } catch (errInit37) { try { console.error("Инициализация модуля:", errInit37); } catch (eI37) {} }
@@ -8237,12 +8455,14 @@
             '<div class="field"><label for="pf-mood">🎵 Статус-настроение (видно под ником и в чатах)</label><input type="text" id="pf-mood" maxlength="80" placeholder="Например: Готовлюсь к контрольной 💻" value="' + esc(user.mood || '') + '"></div>' +
             '<div class="field"><label for="pf-bday">🎂 День рождения (ДД.ММ — увидят одноклассники)</label><input type="text" id="pf-bday" maxlength="5" placeholder="Например: 14.03" value="' + esc(user.bday || '') + '"></div>' +
             '<div class="field"><label for="pf-birth37">🎂 Дата рождения (полная — для Цифрового паспорта)</label><input type="date" id="pf-birth37" style="font-size:16px;" value="' + esc(user.birthDate || '') + '"></div>' +
+            '<div class="field"><label for="pf-recovery37">🛟 Кодовая фраза для восстановления пароля (до 200 символов)</label><input type="text" id="pf-recovery37" maxlength="200" placeholder="Например: у меня есть кот" value="' + esc(user.recoveryHint || '') + '"><p class="field-hint">Понадобится, если забудешь пароль. Её увидит только Админ — в заявке на восстановление.</p></div>' +
             '<div class="field"><label>🎨 Обложка профиля (градиент)</label><div class="pf-cover-picker" id="pf-covers37"></div></div>' +
             '<label class="toggle-row"><input type="checkbox" id="pf-hidestatus"' + (user.hideStatus ? ' checked' : '') + '> 🕵️ Скрывать статус «В сети» и «Печатает...» от других</label>' +
             '<label class="toggle-row"><input type="checkbox" id="pf-hideread"' + (user.hideReadMarks ? ' checked' : '') + '> 🕵️ Скрывать отметку о прочтении (у других всегда остаётся 1 галочка ✓)</label>' +
             '<div class="field"><label>🏷️ Теги интересов (до 3)</label><div class="itags-row" id="pf-itags"></div><p class="field-hint">Будут видны в профиле и в поиске одноклассников.</p></div>' +
             '<label class="toggle-row"><input type="checkbox" id="pf-vol"' + (user.volunteer ? ' checked' : '') + '> 🤝 Готов помогать с предметами в Банке взаимопомощи</label>' +
             '<button class="btn btn-primary btn-block" id="pf-save" style="margin-top:12px;">💾 Сохранить изменения</button>' +
+            '<button type="button" class="btn btn-outline btn-block" id="pf-pass-btn37" style="margin-top:8px;">🔐 Сменить пароль</button>' +
           '</div>' +
           '<div class="card" id="pf-privacy-card37">' +
             '<h3 class="info-title">🔒 Настройки приватности — кто может мне писать</h3>' +
@@ -8694,6 +8914,14 @@
           if (tok37 && sb37) sb37.rpc('user_setbirth', { p_token: tok37, p_birth: u.birthDate });
         } catch (eSb37) { /* тихо */ }
       }
+      const hintEl37 = document.getElementById('pf-recovery37');
+      if (hintEl37) {
+        u.recoveryHint = hintEl37.value.trim().slice(0, 200) || null;
+        try {
+          const tokH37 = localStorage.getItem(LS_PREFIX + 'user_token');
+          if (tokH37 && sb37) sb37.rpc('user_sethint', { p_token: tokH37, p_hint: u.recoveryHint || '' });
+        } catch (eSh37) { /* тихо */ }
+      }
       const hideVal = document.getElementById('pf-hidestatus');
       u.hideStatus = !!(hideVal && hideVal.checked);
       const hideReadVal = document.getElementById('pf-hideread');
@@ -8761,6 +8989,7 @@
         if (cuseBtn37) { const cv37 = (cuseBtn37.getAttribute('data-cuse37') || '').split('|'); if (cv37.length === 2) useCaseReward37(cv37[0], cv37[1]); return; }
         if (e.target.closest('#pf-delete-btn')) { deleteMyAccount(); return; }
         if (e.target.closest('#pf-photo-btn')) { document.getElementById('pf-photo').click(); return; }
+        if (e.target.closest('#pf-pass-btn37')) { openPassModal37(); return; }
         const avaBtn = e.target.closest('[data-pf-emoji]');
         if (avaBtn) { applyAvatar({ type: 'emoji', value: avaBtn.dataset.pfEmoji }); return; }
         if (e.target.closest('#pf-save')) { saveProfileChanges(); }
@@ -15773,6 +16002,7 @@ try {
     let adminActive = false;
     let adminAttempts = 0;
     let adminLockUntil = 0;
+    let l37AdminPass37 = '';
     let liveEditOn = false;
 
     function sha256HexJs37(str) {
@@ -15925,6 +16155,7 @@ try {
       if (Date.now() < adminLockUntil) { adminLockCountdown37(); return; }
       adminGateLogin37(inp.value).then(function (res37) {
         if (res37.status === 200 && res37.data && res37.data.ok) {
+          try { l37AdminPass37 = String(inp.value || ''); } catch (eAp37) { l37AdminPass37 = ''; }
           inp.value = '';
           err.textContent = '';
           adminAttempts = 0;
@@ -16209,7 +16440,7 @@ try {
     /* ---- Инструменты админки (Журнал / Права / Призы / Пароль) ---- */
     function openAdminTool(mode) {
       adminToolsMode = mode;
-      const titles = { log: '📜 Журнал действий', rights: '👥 Управление правами', rewards: '🎁 Призы Магазина', pets: '🐾 Талисманы классов', classreset: '🗑 Очистка данных класса', pass: '🔑 Смена пароля админа', ticker: '📰 Плашка новостей', aictx: '🧠 Контекст ИИ-Наставника', verified: '☑️ Верификация', broadcast: '📣 Срочная рассылка', points: '⚡ Кванты ученикам и опыт классам', analytics: '📊 Аналитика портала', backup: '💾 Бэкап и восстановление', complaints: '🚨 Жалобы учеников', director: '🏛️ Статус Директора Лицея №37', users: '👥 Пользователи портала' };
+      const titles = { log: '📜 Журнал действий', rights: '👥 Управление правами', rewards: '🎁 Призы Магазина', pets: '🐾 Талисманы классов', classreset: '🗑 Очистка данных класса', pass: '🔑 Смена пароля админа', ticker: '📰 Плашка новостей', aictx: '🧠 Контекст ИИ-Наставника', verified: '☑️ Верификация', broadcast: '📣 Срочная рассылка', points: '⚡ Кванты ученикам и опыт классам', analytics: '📊 Аналитика портала', backup: '💾 Бэкап и восстановление', complaints: '🚨 Жалобы учеников', director: '🏛️ Статус Директора Лицея №37', users: '👥 Пользователи портала', recovery: '🔁 Заявки на восстановление пароля' };
       document.getElementById('admin-tools-title').textContent = titles[mode] || 'Администрирование';
       openModal('modal-admin-tools');
       if (mode === 'log') renderAdminLog();
@@ -16227,6 +16458,7 @@ try {
       if (mode === 'backup') renderAdminBackup();
       if (mode === 'complaints' && typeof renderAdminComplaints === 'function') renderAdminComplaints();
       if (mode === 'director' && typeof renderAdminDirector === 'function') renderAdminDirector();
+      if (mode === 'recovery') renderAdminRecovery();
       if (mode === 'users' && typeof renderAdminUsers === 'function') {
         renderAdminUsers('');
         try {
@@ -16238,6 +16470,70 @@ try {
           }).catch(function () {});
         } catch (eAu37) { /* тихо */ }
       }
+    }
+
+    let admRecoveryTimer37 = null;
+
+    function admRecovBadge37(n37) {
+      const b37 = document.getElementById('adm-recov-badge');
+      if (!b37) return;
+      b37.textContent = String(n37);
+      b37.style.display = n37 > 0 ? '' : 'none';
+    }
+
+    function renderAdminRecovery() {
+      const body = document.getElementById('admin-tools-body');
+      if (!body) return;
+      if (!sb37) { body.innerHTML = '<p class="info-desc">Нет соединения с базой.</p>'; return; }
+      if (!l37AdminPass37) { body.innerHTML = '<p class="info-desc">Сессия без пароля Админа — перевойди в админку (🔑 Пароль), чтобы работать с заявками.</p>'; return; }
+      if (admRecoveryTimer37) { clearInterval(admRecoveryTimer37); admRecoveryTimer37 = null; }
+      body.innerHTML = '<p class="info-desc">Загрузка заявок…</p>';
+      sb37.rpc('admin_recovery_list', { p_admin_password: l37AdminPass37 }).then(function (res37) {
+        if (adminToolsMode !== 'recovery') return;
+        if (res37.error || !res37.data || res37.data.ok === false) {
+          body.innerHTML = '<p class="info-desc">Не удалось получить заявки — неверный пароль Админа или не выполнен скрипт supabase/user-security.sql.</p>';
+          return;
+        }
+        const list37 = Array.isArray(res37.data) ? res37.data : [];
+        admRecovBadge37(list37.length);
+        if (!list37.length) {
+          body.innerHTML = '<p class="info-desc">Пока нет заявок на восстановление пароля. 🎉</p><p class="field-hint">Список обновляется сам каждые 10 секунд, пока открыто это окно.</p>';
+          return;
+        }
+        body.innerHTML = '<p class="field-hint">«Вернуть» — пароль ученика сменится на тот, что он указал в заявке, и его браузер узнает об этом сам. «Отказать» — заявка помечается отклонённой.</p>' +
+          list37.map(function (r37) {
+            const when37 = r37.created_at ? new Date(r37.created_at).toLocaleString('ru-RU') : '';
+            return '<div class="admin-row"><div class="admin-row-main"><b>👤 ' + esc(r37.login || '') + '</b>' +
+              '<small>🛟 Кодовая фраза: «' + esc(r37.hint || '') + '»' + (when37 ? ' · ' + when37 : '') + '</small></div>' +
+              '<div class="admin-row-actions">' +
+              '<button class="btn btn-sm" data-recov37="ok" data-id37="' + Number(r37.id) + '" style="background:#16a34a;color:#fff;">✅ Вернуть</button>' +
+              '<button class="btn btn-sm btn-ghost" data-recov37="no" data-id37="' + Number(r37.id) + '">❌ Отказать</button>' +
+              '</div></div>';
+          }).join('') +
+          '<p class="field-hint">Список обновляется сам каждые 10 секунд, пока открыто это окно.</p>';
+        body.querySelectorAll('[data-recov37]').forEach(function (b37) {
+          b37.addEventListener('click', function () {
+            const id37 = Number(b37.getAttribute('data-id37'));
+            const ok37 = b37.getAttribute('data-recov37') === 'ok';
+            b37.disabled = true;
+            sb37.rpc('admin_recovery_resolve', { p_admin_password: l37AdminPass37, p_id: id37, p_approve: ok37 }).then(function (r2) {
+              if (!r2.error) adminLogAction(ok37 ? 'access' : 'moderation', (ok37 ? 'Одобрено восстановление пароля (заявка ' : 'Отклонена заявка на восстановление (заявка ') + id37 + ')', null);
+              toast((r2.data && typeof r2.data === 'string') ? r2.data : (r2.error ? 'Ошибка.' : 'Готово.'), r2.error ? 'error' : 'success');
+              renderAdminRecovery();
+            }).catch(function () { b37.disabled = false; toast('Ошибка связи с базой.', 'error'); });
+          });
+        });
+      }).catch(function () {
+        if (adminToolsMode === 'recovery') body.innerHTML = '<p class="info-desc">Ошибка связи с базой.</p>';
+      });
+      admRecoveryTimer37 = setInterval(function () {
+        const m37 = document.getElementById('modal-admin-tools');
+        if (adminToolsMode !== 'recovery' || !m37 || !m37.classList.contains('open')) {
+          if (admRecoveryTimer37) { clearInterval(admRecoveryTimer37); admRecoveryTimer37 = null; }
+          return;
+        }
+        renderAdminRecovery();
+      }, 10000);
     }
 
     function renderAdminClassReset() {
@@ -16641,6 +16937,7 @@ try {
         if (t === 'log') openAdminTool('log');
         if (t === 'rights') openAdminTool('rights');
         if (t === 'users') openAdminTool('users');
+        if (t === 'recovery') openAdminTool('recovery');
         if (t === 'scripts') toggleAdminDrawer(true);
         if (t === 'rewards') openAdminTool('rewards');
         if (t === 'verified') openAdminTool('verified');

@@ -15,9 +15,15 @@
 --   • перебор пароля блокируется: 10 неудач за 2 минуты → пауза;
 --   • вход по старым паролям работает: база сама поймёт старый формат
 --     и незаметно обновит его до bcrypt;
---   • все закрытые таблицы невидимы для сайта (RLS без политик).
+--   • все закрытые таблицы невидимы для сайта (RLS без политик);
+--   • смена пароля в профиле (user_changepass) и кодовая фраза для
+--     восстановления (user_sethint) — тоже по токену входа;
+--   • «Забыл пароль»: ученик оставляет заявку (user_recovery_request),
+--     Админ видит её в админке и выбирает «Вернуть» или «Отказать»
+--     (admin_recovery_list / admin_recovery_resolve), а браузер ученика
+--     сам узнаёт об одобрении за несколько секунд (user_recovery_result).
 --
--- Если ученик забыл пароль — Супер-Админ в SQL Editor выполняет:
+-- Если ученик забыл пароль и кодовой фразы нет — Супер-Админ в SQL Editor выполняет:
 --   select public.user_reset_password('Имя ученика', 'новый_пароль');
 -- ============================================================
 
@@ -31,9 +37,11 @@ create table if not exists public.user_credentials (
   pass_hash text,
   legacy_hash text,
   birth_date text,
+  recovery_hint text,
   updated_at timestamptz not null default now()
 );
 alter table public.user_credentials enable row level security;
+alter table public.user_credentials add column if not exists recovery_hint text;
 
 -- Секрет для входных токенов (нужен сайту, чтобы база знала, кто вошёл).
 create table if not exists public.app_secrets (
@@ -53,10 +61,24 @@ create table if not exists public.user_login_log (
 );
 alter table public.user_login_log enable row level security;
 
+-- Заявки на восстановление пароля: ученик присылает кодовую фразу и новый
+-- пароль, Админ одобряет или отклоняет. Таблица невидима для сайта напрямую.
+create table if not exists public.user_recovery (
+  id bigserial primary key,
+  login text not null,
+  hint text not null,
+  new_pass text not null,
+  status text not null default 'pending',
+  created_at timestamptz not null default now()
+);
+alter table public.user_recovery enable row level security;
+create index if not exists user_recovery_login_idx on public.user_recovery (login, status);
+
 -- Сайт не должен видеть эти таблицы напрямую — только через функции.
 revoke all on public.user_credentials from anon, authenticated;
 revoke all on public.app_secrets from anon, authenticated;
 revoke all on public.user_login_log from anon, authenticated;
+revoke all on public.user_recovery from anon, authenticated;
 
 -- ---------- 2. Переезд данных из публичного списка users ----------
 -- Читаем site_content.key='users' (value бывает jsonb или текстом — скрипт
@@ -80,21 +102,23 @@ begin
   if v_users is not null and jsonb_typeof(v_users) = 'array' then
     -- Копируем пароли и даты рождения в закрытую таблицу.
     -- Строка создаётся для КАЖДОГО имени, чтобы чужое имя нельзя было занять.
-    insert into public.user_credentials (login, pass_hash, legacy_hash, birth_date)
+    insert into public.user_credentials (login, pass_hash, legacy_hash, birth_date, recovery_hint)
     select lower(trim(e ->> 'name')),
            null,
            nullif(e ->> 'passwordHash', ''),
-           nullif(e ->> 'birthDate', '')
+           nullif(e ->> 'birthDate', ''),
+           nullif(e ->> 'recoveryHint', '')
     from jsonb_array_elements(v_users) e
     where jsonb_typeof(e) = 'object' and coalesce(e ->> 'name', '') <> ''
     on conflict (login) do update
       set legacy_hash = coalesce(public.user_credentials.legacy_hash, excluded.legacy_hash),
-          birth_date = coalesce(public.user_credentials.birth_date, excluded.birth_date);
+          birth_date = coalesce(public.user_credentials.birth_date, excluded.birth_date),
+          recovery_hint = coalesce(public.user_credentials.recovery_hint, excluded.recovery_hint);
 
     -- Вырезаем личные поля из публичной копии.
     v_users := (
       select jsonb_agg(
-        case when jsonb_typeof(e) = 'object' then e - 'passwordHash' - 'birthDate' else e end
+        case when jsonb_typeof(e) = 'object' then e - 'passwordHash' - 'birthDate' - 'recoveryHint' else e end
       )
       from jsonb_array_elements(v_users) e
     );
@@ -136,7 +160,7 @@ begin
   if v_new is null or jsonb_typeof(v_new) is distinct from 'array' then return new; end if;
   v_new := (
     select jsonb_agg(
-      case when jsonb_typeof(e) = 'object' then e - 'passwordHash' - 'birthDate' else e end
+      case when jsonb_typeof(e) = 'object' then e - 'passwordHash' - 'birthDate' - 'recoveryHint' else e end
     )
     from jsonb_array_elements(v_new) e
   );
@@ -254,7 +278,7 @@ begin
     if v_row.pass_hash = crypt(p_password, v_row.pass_hash) then
       insert into public.user_login_log (login, ok) values (v_login, true);
       delete from public.user_login_log where ts < now() - interval '1 day';
-      return jsonb_build_object('ok', true, 'birth', v_row.birth_date, 'token', public.user_token_make(v_login));
+      return jsonb_build_object('ok', true, 'birth', v_row.birth_date, 'hint', v_row.recovery_hint, 'token', public.user_token_make(v_login));
     end if;
     insert into public.user_login_log (login, ok) values (v_login, false);
     return jsonb_build_object('ok', false);
@@ -268,7 +292,7 @@ begin
     where login = v_login;
     insert into public.user_login_log (login, ok) values (v_login, true);
     delete from public.user_login_log where ts < now() - interval '1 day';
-    return jsonb_build_object('ok', true, 'birth', v_row.birth_date, 'token', public.user_token_make(v_login));
+    return jsonb_build_object('ok', true, 'birth', v_row.birth_date, 'hint', v_row.recovery_hint, 'token', public.user_token_make(v_login));
   end if;
 
   insert into public.user_login_log (login, ok) values (v_login, false);
@@ -289,6 +313,195 @@ begin
   set birth_date = nullif(trim(coalesce(p_birth, '')), ''), updated_at = now()
   where login = v_login;
   return found;
+end $f$;
+
+-- Смена пароля в профиле: проверяем старый пароль, ставим новый bcrypt.
+create or replace function public.user_changepass(p_token text, p_old text, p_new text)
+returns boolean
+language plpgsql security definer set search_path = public, extensions
+as $f$
+declare
+  v_login text;
+  v_row public.user_credentials;
+begin
+  v_login := public.user_token_check(p_token);
+  if v_login is null then return false; end if;
+  if coalesce(p_new, '') = '' or char_length(p_new) < 4 then return false; end if;
+  select * into v_row from public.user_credentials where login = v_login;
+  if not found then return false; end if;
+  if v_row.pass_hash is not null then
+    if v_row.pass_hash <> crypt(coalesce(p_old, ''), v_row.pass_hash) then return false; end if;
+  elsif v_row.legacy_hash is not null then
+    if v_row.legacy_hash <> encode(digest('lp37::' || coalesce(p_old, ''), 'sha256'), 'hex') then return false; end if;
+  else
+    return false;
+  end if;
+  update public.user_credentials
+  set pass_hash = crypt(p_new, gen_salt('bf', 10)), legacy_hash = null, updated_at = now()
+  where login = v_login;
+  return true;
+end $f$;
+
+-- Кодовая фраза для восстановления (хранится только в закрытой таблице).
+create or replace function public.user_sethint(p_token text, p_hint text)
+returns boolean
+language plpgsql security definer set search_path = public, extensions
+as $f$
+declare
+  v_login text;
+  v_hint text;
+begin
+  v_login := public.user_token_check(p_token);
+  if v_login is null then return false; end if;
+  v_hint := left(trim(coalesce(p_hint, '')), 200);
+  update public.user_credentials
+  set recovery_hint = nullif(v_hint, ''), updated_at = now()
+  where login = v_login;
+  return found;
+end $f$;
+
+-- Заявка «Забыл пароль»: сверяем кодовую фразу и ставим заявку в очередь Админу.
+create or replace function public.user_recovery_request(p_name text, p_hint text, p_new_password text)
+returns jsonb
+language plpgsql security definer set search_path = public, extensions
+as $f$
+declare
+  v_login text;
+  v_hint text;
+  v_stored text;
+  v_pending int;
+  v_last timestamptz;
+begin
+  v_login := lower(trim(coalesce(p_name, '')));
+  v_hint := trim(coalesce(p_hint, ''));
+  if v_login = '' or v_hint = '' then
+    return jsonb_build_object('ok', false, 'reason', 'fill');
+  end if;
+  if p_new_password is null or char_length(p_new_password) < 4 then
+    return jsonb_build_object('ok', false, 'reason', 'short_pass');
+  end if;
+  if char_length(v_hint) > 200 or char_length(p_new_password) > 100 then
+    return jsonb_build_object('ok', false, 'reason', 'too_long');
+  end if;
+  select recovery_hint into v_stored from public.user_credentials where login = v_login;
+  if not found then
+    return jsonb_build_object('ok', false, 'reason', 'no_user');
+  end if;
+  if coalesce(v_stored, '') = '' then
+    return jsonb_build_object('ok', false, 'reason', 'no_hint');
+  end if;
+  if lower(v_stored) <> lower(v_hint) then
+    return jsonb_build_object('ok', false, 'reason', 'wrong_hint');
+  end if;
+  delete from public.user_recovery where created_at < now() - interval '1 day';
+  select count(*) into v_pending from public.user_recovery
+  where login = v_login and status = 'pending';
+  if v_pending >= 3 then
+    return jsonb_build_object('ok', false, 'reason', 'too_many');
+  end if;
+  select max(created_at) into v_last from public.user_recovery where login = v_login;
+  if v_last is not null and v_last > now() - interval '2 minutes' then
+    return jsonb_build_object('ok', false, 'reason', 'wait');
+  end if;
+  insert into public.user_recovery (login, hint, new_pass)
+  values (v_login, left(v_hint, 200), p_new_password);
+  return jsonb_build_object('ok', true);
+end $f$;
+
+-- Проверка результата: что решила Админ по заявке ЭТОГО ученика с ЭТИМ новым
+-- паролем. Понятно только автору заявки — нужно знать имя и указанный пароль.
+create or replace function public.user_recovery_result(p_name text, p_new_password text)
+returns jsonb
+language plpgsql security definer set search_path = public, extensions
+as $f$
+declare
+  v_login text;
+  v_id bigint;
+  v_status text;
+begin
+  v_login := lower(trim(coalesce(p_name, '')));
+  if v_login = '' or coalesce(p_new_password, '') = '' then
+    return jsonb_build_object('state', 'none');
+  end if;
+  select id, status into v_id, v_status from public.user_recovery
+  where login = v_login and new_pass = p_new_password and status in ('pending', 'approved', 'denied')
+  order by id desc limit 1;
+  if v_id is null then
+    return jsonb_build_object('state', 'none');
+  end if;
+  if v_status = 'approved' then
+    delete from public.user_recovery where id = v_id;
+    return jsonb_build_object('state', 'approved');
+  end if;
+  return jsonb_build_object('state', v_status);
+end $f$;
+
+-- Проверка пароля Админа (bcrypt из admin-security.sql). Ставит неудачные
+-- попытки в журнал входа — перебор блокируется тем же лимитом.
+create or replace function public.admin_gate_check(p_password text)
+returns boolean
+language plpgsql security definer set search_path = public, extensions
+as $f$
+declare
+  v_hash text;
+  v_fails int;
+begin
+  if coalesce(p_password, '') = '' then return false; end if;
+  select count(*) into v_fails from public.user_login_log
+  where login = '#admin#' and ok = false and ts > now() - interval '2 minutes';
+  if v_fails >= 10 then return false; end if;
+  begin
+    select pass_hash into v_hash from public.admin_auth where id = 1;
+  exception when others then
+    return false;
+  end;
+  if v_hash is null or v_hash = crypt(p_password, v_hash) then
+    return v_hash is not null;
+  end if;
+  insert into public.user_login_log (login, ok) values ('#admin#', false);
+  return false;
+end $f$;
+
+-- Админ: список заявок на восстановление (без самих новых паролей).
+create or replace function public.admin_recovery_list(p_admin_password text)
+returns jsonb
+language plpgsql security definer set search_path = public, extensions
+as $f$
+begin
+  if not public.admin_gate_check(p_admin_password) then
+    return jsonb_build_object('ok', false);
+  end if;
+  return coalesce(jsonb_agg(jsonb_build_object(
+    'id', r.id, 'login', r.login, 'hint', r.hint, 'created_at', r.created_at
+  ) order by r.id), '[]'::jsonb)
+  from public.user_recovery r where r.status = 'pending';
+end $f$;
+
+-- Админ: «Вернуть» (меняем пароль) или «Отказать» (удаляем заявку).
+create or replace function public.admin_recovery_resolve(p_admin_password text, p_id bigint, p_approve boolean)
+returns text
+language plpgsql security definer set search_path = public, extensions
+as $f$
+declare
+  v_login text;
+  v_new_pass text;
+begin
+  if not public.admin_gate_check(p_admin_password) then
+    return 'Неверный пароль админа';
+  end if;
+  select login, new_pass into v_login, v_new_pass
+  from public.user_recovery where id = p_id and status = 'pending';
+  if not found then return 'Заявка не найдена (уже обработана)'; end if;
+  if coalesce(p_approve, false) then
+    update public.user_credentials
+    set pass_hash = crypt(v_new_pass, gen_salt('bf', 10)), legacy_hash = null, updated_at = now()
+    where login = v_login;
+    delete from public.user_login_log where login = v_login;
+    update public.user_recovery set status = 'approved' where id = p_id;
+    return 'OK — пароль для «' || v_login || '» изменён';
+  end if;
+  update public.user_recovery set status = 'denied' where id = p_id;
+  return 'OK — заявка отклонена';
 end $f$;
 
 -- Только для Супер-Админа (в SQL Editor): сброс пароля ученика.
@@ -314,15 +527,25 @@ begin
   return 'OK — пароль для «' || v_login || '» установлен';
 end $f$;
 
--- Сайт может: регистрироваться, входить, обновлять свою дату рождения.
+-- Сайт может: регистрироваться, входить, обновлять свою дату рождения,
+-- менять пароль, задавать кодовую фразу, отправлять/проверять заявку на восстановление.
 grant execute on function public.user_register(text, text, text) to anon, authenticated;
 grant execute on function public.user_login(text, text) to anon, authenticated;
 grant execute on function public.user_setbirth(text, text) to anon, authenticated;
--- Сброс пароля — только Супер-Админ в SQL Editor:
+grant execute on function public.user_changepass(text, text, text) to anon, authenticated;
+grant execute on function public.user_sethint(text, text) to anon, authenticated;
+grant execute on function public.user_recovery_request(text, text, text) to anon, authenticated;
+grant execute on function public.user_recovery_result(text, text) to anon, authenticated;
+-- Админ-функции заявок доступны анонимно, но требуют пароль Админа внутри
+-- (как admin_login в admin-security.sql). Сброс пароля — только Супер-Админ:
+grant execute on function public.admin_recovery_list(text) to anon, authenticated;
+grant execute on function public.admin_recovery_resolve(text, bigint, boolean) to anon, authenticated;
 revoke execute on function public.user_reset_password(text, text) from public, anon, authenticated;
 
 -- ---------- Самопроверка ----------
 select
   (select count(*) from public.user_credentials) as учеников_в_закрытой_таблице,
   (select count(*) from public.user_credentials where pass_hash is not null) as с_bcrypt_паролем,
-  (select count(*) from public.user_credentials where legacy_hash is not null) as со_старым_хэшем_до_первого_входа;
+  (select count(*) from public.user_credentials where legacy_hash is not null) as со_старым_хэшем_до_первого_входа,
+  (select count(*) from public.user_credentials where recovery_hint is not null) as с_кодовой_фразой,
+  (select count(*) from public.user_recovery where status = 'pending') as заявок_на_восстановление;
