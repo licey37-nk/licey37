@@ -12605,8 +12605,9 @@
             }).catch(function () {});
           }
         } else {
+          const classOpen37 = (typeof panels !== 'undefined' && panels && panels.class) ? panels.class.classList.contains('active') : false;
           const socialOpen37 = (typeof panels !== 'undefined' && panels && panels.social) ? panels.social.classList.contains('active') : false;
-          if (socialOpen37) { try { chatSyncTick(); } catch (eCt37) {} }
+          if (classOpen37 || socialOpen37) { try { chatSyncTick(); } catch (eCt37) {} }
           if (tick37 % 120 === 0) dmSyncTick();
         }
       }, 500);
