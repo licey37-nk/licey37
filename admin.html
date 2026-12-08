@@ -361,7 +361,7 @@ console.log('Переводов Квантов:', QUANT_TXS.length);</textarea>
   /* ==== Supabase REST (та же база site_content, что и портал) ==== */
   var SB_URL = atob('aHR0cHM6Ly9la3R5eGJuemtyZWVrZGpyZG5uay5zdXBhYmFzZS5jbw==');
   var SB_KEY = atob('c2JfcHVibGlzaGFibGVfSlBJT1BTdktsQ2ppLW9pZTJLNnEzQV9TOXMxWk5aYg==');
-  var DEFAULT_HASH = 'a1cf317655b1b261d990dbe8a65ddd1f7cb4f3435c8eaaa097fdc67d91d56022';
+  var ADMIN_GATE37 = 'PASTE_WORKER_URL_HERE'; /* URL воркера l37-admin-gate — см. cloudflare/README.md */
   var DB = {};
 
   function parseCloudVal(raw) {
@@ -479,17 +479,17 @@ console.log('Переводов Квантов:', QUANT_TXS.length);</textarea>
     } catch (e) { /* тихо */ }
     return Promise.resolve(sha256HexJs37(s));
   }
-  function adminHash() {
-    try {
-      var v = parseCloudVal(localStorage.getItem('lp37_admin_pass_hash'));
-      if (typeof v === 'string' && /^[0-9a-f]{64}$/.test(v)) return Promise.resolve(v);
-    } catch (e) {}
-    return rest('/site_content?select=value&key=eq.admin_pass_hash').then(function (r) { return r.json(); })
-      .then(function (rows) {
-        var v = parseCloudVal(rows && rows[0] && rows[0].value);
-        if (typeof v === 'string' && /^[0-9a-f]{64}$/.test(v)) return v;
-        return DEFAULT_HASH;
-      }).catch(function () { return DEFAULT_HASH; });
+  function gateLogin37(password) {
+    if (!ADMIN_GATE37 || ADMIN_GATE37 === 'PASTE_WORKER_URL_HERE') {
+      return Promise.reject(new Error('gate-not-configured'));
+    }
+    return fetch(ADMIN_GATE37 + '/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ password: password })
+    }).then(function (r) {
+      return r.json().then(function (j) { return { status: r.status, data: j }; });
+    });
   }
   function gateFail(msg) {
     document.getElementById('gate-err').textContent = msg;
@@ -518,24 +518,39 @@ console.log('Переводов Квантов:', QUANT_TXS.length);</textarea>
     if (Date.now() < gateLockUntil) { gateCountdown37(); return; }
     if (!val) { gateFail('Введите мастер-пароль.'); return; }
     btn.disabled = true; btn.innerHTML = '<span class="spin"></span> Проверка…';
-    Promise.all([sha256Hex(val), adminHash()]).then(function (res) {
-      if (String(res[0]).toLowerCase() === String(res[1]).toLowerCase()) {
+    gateLogin37(val).then(function (res) {
+      if (res.status === 200 && res.data && res.data.ok) {
         gateAttempts = 0;
         try { sessionStorage.setItem('lp37_admin_full', '1'); } catch (e) {}
+        try { sessionStorage.setItem('lp37_admin_token', res.data.token || ''); } catch (eT37) {}
         inp.value = '';
         enter();
-      } else {
-        gateAttempts++;
-        if (gateAttempts >= 5) {
-          gateLockUntil = Date.now() + 60000;
-          gateAttempts = 0;
-          if (!gateLockTimer37) gateLockTimer37 = setInterval(gateCountdown37, 500);
-          gateCountdown37();
-        } else {
-          gateFail('❌ Неверный мастер-пароль Супер-Админа. Осталось попыток: ' + (5 - gateAttempts) + '.');
-        }
+        return;
       }
-    }).catch(function () { gateFail('Ошибка проверки — нет доступа к базе.'); })
+      if (res.status === 429 || (res.data && res.data.error === 'locked')) {
+        gateLockUntil = Date.now() + (res.data.left || 60000);
+        if (!gateLockTimer37) gateLockTimer37 = setInterval(gateCountdown37, 500);
+        gateCountdown37();
+        return;
+      }
+      gateAttempts++;
+      if (res.data && res.data.error === 'not_configured') {
+        gateFail('❌ Сервис проверки не настроен: задай ADMIN_PASSWORD в воркере (см. cloudflare/README.md).');
+      } else if (gateAttempts >= 5) {
+        gateLockUntil = Date.now() + 60000;
+        gateAttempts = 0;
+        if (!gateLockTimer37) gateLockTimer37 = setInterval(gateCountdown37, 500);
+        gateCountdown37();
+      } else {
+        gateFail('❌ Неверный мастер-пароль Супер-Админа. Осталось попыток: ' + (5 - gateAttempts) + '.');
+      }
+    }).catch(function (e) {
+      if (e && e.message === 'gate-not-configured') {
+        gateFail('❌ Вход отключён: впиши URL воркера в ADMIN_GATE37 (см. cloudflare/README.md).');
+      } else {
+        gateFail('Ошибка проверки — нет связи с сервисом входа.');
+      }
+    })
       .then(function () { if (btn && Date.now() >= gateLockUntil) { btn.disabled = false; btn.textContent = '🔓 Войти в студию'; } });
   }
   function enter() {
@@ -1592,8 +1607,7 @@ console.log('Переводов Квантов:', QUANT_TXS.length);</textarea>
     renderCompl: renderCompl,
     renderJson: renderJson,
     serial37: serial37,
-    sha256Hex: sha256Hex,
-    adminHash: adminHash
+    sha256Hex: sha256Hex
   };
 })();
 </script>

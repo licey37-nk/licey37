@@ -15702,7 +15702,7 @@ try {
     /* ============================================================
        ШАГ 5: СУПЕР-АДМИНКА
        ============================================================ */
-    const ADMIN_DEFAULT_HASH = 'a1cf317655b1b261d990dbe8a65ddd1f7cb4f3435c8eaaa097fdc67d91d56022';
+    const ADMIN_GATE37 = 'PASTE_WORKER_URL_HERE';
     let adminActive = false;
     let adminAttempts = 0;
     let adminLockUntil = 0;
@@ -15773,8 +15773,17 @@ try {
       return Promise.resolve(sha256HexJs37(str));
     }
 
-    function adminPassHash() {
-      return dbLoad('admin_pass_hash', ADMIN_DEFAULT_HASH);
+    function adminGateLogin37(password) {
+      if (!ADMIN_GATE37 || ADMIN_GATE37 === 'PASTE_WORKER_URL_HERE') {
+        return Promise.reject(new Error('gate-not-configured'));
+      }
+      return fetch(ADMIN_GATE37 + '/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ password: password })
+      }).then(function (r) {
+        return r.json().then(function (j) { return { status: r.status, data: j }; });
+      });
     }
 
     function admApplyOffset() {
@@ -15849,16 +15858,23 @@ try {
       const err = document.getElementById('admin-login-error');
       if (!inp || !err) return;
       if (Date.now() < adminLockUntil) { adminLockCountdown37(); return; }
-      Promise.all([Promise.resolve(sha256Hex(inp.value)), Promise.resolve(adminPassHash())]).then(function (res37) {
-        if (String(res37[0]).toLowerCase() === String(res37[1]).toLowerCase()) {
+      adminGateLogin37(inp.value).then(function (res37) {
+        if (res37.status === 200 && res37.data && res37.data.ok) {
           inp.value = '';
           err.textContent = '';
           adminAttempts = 0;
           closeModal('modal-admin-login');
           try { sessionStorage.setItem('lp37_admin_full', '1'); } catch (eFull37) {}
+          try { sessionStorage.setItem('lp37_admin_token', res37.data.token || ''); } catch (eTok37) {}
           setAdminActive(true);
           adminLogAction('access', 'Вход в админ-панель', null);
           toast('👑 Добро пожаловать в админку Лицея №37!', 'success');
+        } else if (res37.status === 429 || (res37.data && res37.data.error === 'locked')) {
+          adminLockUntil = Date.now() + (res37.data.left || 60000);
+          if (!adminLockTimer37) adminLockTimer37 = setInterval(adminLockCountdown37, 500);
+          adminLockCountdown37();
+        } else if (res37.data && res37.data.error === 'not_configured') {
+          err.textContent = 'Сервис проверки не настроен: задай ADMIN_PASSWORD в воркере (см. cloudflare/README.md).';
         } else {
           adminAttempts++;
           if (adminAttempts >= 5) {
@@ -15870,8 +15886,10 @@ try {
             err.textContent = 'Неверный пароль. Осталось попыток: ' + (5 - adminAttempts) + '.';
           }
         }
-      }).catch(function () {
-        err.textContent = 'Не удалось проверить пароль в этом браузере.';
+      }).catch(function (eG37) {
+        err.textContent = (eG37 && eG37.message === 'gate-not-configured')
+          ? 'Вход отключён: впиши URL воркера в ADMIN_GATE37 (см. cloudflare/README.md).'
+          : 'Не удалось связаться с сервисом проверки пароля.';
       });
     }
 
@@ -16336,24 +16354,9 @@ try {
     function renderAdminPass() {
       const body = document.getElementById('admin-tools-body');
       body.innerHTML =
-        '<p class="info-desc" style="margin-bottom:12px;">Пароль хранится только как SHA-256 хеш. После смены старый пароль перестанет работать.</p>' +
-        '<input type="password" id="adm-new-pass" class="input-field" placeholder="Новый пароль (минимум 4 символа)" style="margin-bottom:10px;">' +
-        '<input type="password" id="adm-new-pass2" class="input-field" placeholder="Повтори новый пароль" style="margin-bottom:12px;">' +
-        '<button class="btn btn-primary btn-block" id="adm-pass-save">🔑 Сохранить новый пароль</button>';
-      document.getElementById('adm-pass-save').addEventListener('click', function () {
-        const p1 = document.getElementById('adm-new-pass').value;
-        const p2 = document.getElementById('adm-new-pass2').value;
-        if (p1.length < 4) { toast('Пароль слишком короткий.', 'error'); return; }
-        if (p1 !== p2) { toast('Пароли не совпадают.', 'error'); return; }
-        Promise.resolve(sha256Hex(p1)).then(function (h37) {
-          dbSave('admin_pass_hash', h37);
-          adminLogAction('pass', 'Смена пароля администратора', null);
-          toast('🔑 Пароль админа обновлён!', 'success');
-          closeModal('modal-admin-tools');
-        }).catch(function () {
-          toast('Не удалось сохранить пароль — попробуй ещё раз.', 'error');
-        });
-      });
+        '<p class="info-desc" style="margin-bottom:12px;">Пароль администратора теперь проверяется на сервере (Cloudflare Worker) и на сайте не хранится.</p>' +
+        '<p class="info-desc" style="margin-bottom:12px;">Смена пароля: Cloudflare Dashboard → Workers &amp; Pages → <b>l37-admin-gate</b> → Settings → Variables and Secrets → <b>ADMIN_PASSWORD</b> → Edit → Deploy. Новый пароль действует сразу и в админке портала, и в студии admin.html.</p>' +
+        '<p class="info-desc">Подробная инструкция — в файле <b>cloudflare/README.md</b> репозитория.</p>';
     }
 
     /* ---- Библиотека скриптов (Drawer) ---- */
@@ -22771,16 +22774,21 @@ try {
             const err = zone.querySelector('#l37-maint-err37');
             const val = (inp.value || '').trim();
             if (!val) { err.textContent = 'Введите мастер-пароль.'; return; }
-            Promise.resolve(sha256Hex(val)).then(function (h) {
-              if (h === adminPassHash()) {
+            adminGateLogin37(val).then(function (res) {
+              if (res.status === 200 && res.data && res.data.ok) {
                 try { sessionStorage.setItem('lp37_admin_full', '1'); } catch (eS37) { /* тихо */ }
+                try { sessionStorage.setItem('lp37_admin_token', res.data.token || ''); } catch (eT37) { /* тихо */ }
                 l37MaintRemoveGate37();
                 toast('👑 Супер-Админ допущен. Не забудь выключить тех. работы в панели!', 'success');
               } else {
-                err.textContent = '❌ Неверный мастер-пароль.';
+                err.textContent = (res.data && res.data.error === 'not_configured')
+                  ? '❌ Сервис проверки не настроен (см. cloudflare/README.md).'
+                  : '❌ Неверный мастер-пароль.';
               }
-            }).catch(function () {
-              err.textContent = '❌ Не удалось проверить пароль в этом браузере.';
+            }).catch(function (eG37) {
+              err.textContent = (eG37 && eG37.message === 'gate-not-configured')
+                ? '❌ Вход отключён: впиши URL воркера в ADMIN_GATE37.'
+                : '❌ Нет связи с сервисом проверки пароля.';
             });
           }
           zone.querySelector('#l37-maint-go37').addEventListener('click', tryLogin37);
