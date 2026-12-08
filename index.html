@@ -8326,6 +8326,7 @@
               if (autoLogin37 && autoLogin37.data && autoLogin37.data.ok === true && autoLogin37.data.token) {
                 try { localStorage.setItem(LS_PREFIX + 'user_token', autoLogin37.data.token); } catch (eAt37) { /* тихо */ }
                 try { if (typeof l37ClearAesKeys37 === 'function') l37ClearAesKeys37(); } catch (eAk37) { /* тихо */ }
+                try { l37DecryptLocal37(); } catch (eDl39) { /* тихо */ }
               }
             } catch (eAl37) { /* тихо */ }
           }
@@ -8430,6 +8431,8 @@
             }
             if (loginRpc37.data.token) {
               try { localStorage.setItem(LS_PREFIX + 'user_token', loginRpc37.data.token); } catch (eTk37) { /* тихо */ }
+              try { if (typeof l37ClearAesKeys37 === 'function') l37ClearAesKeys37(); } catch (eAk39) { /* тихо */ }
+              try { l37DecryptLocal37(); } catch (eDl38) { /* тихо */ }
             }
             if (typeof loginRpc37.data.hint === 'string' && loginRpc37.data.hint && user.recoveryHint !== loginRpc37.data.hint) {
               user.recoveryHint = loginRpc37.data.hint;
@@ -8688,6 +8691,7 @@
         '</div>';
 
       document.getElementById('logout-btn').addEventListener('click', function () {
+        try { if (typeof l37ClearAesKeys37 === 'function') l37ClearAesKeys37(); } catch (eAk40) { /* тихо */ }
         setSessionUserId(null);
         updateAuthUI();
         updateStats();
@@ -11491,7 +11495,7 @@
               msgAvatarHtml(pu ? pu.avatar : null, 'mini-ava') +
               '<div style="min-width:0; flex:1;">' +
                 '<div style="font-weight:700;">' + esc(pu ? pu.name : 'Пользователь') + (pu ? ' <span class="user-class">' + esc(classIdOf(pu.grade, pu.letter)) + '</span>' : '') + '</div>' +
-                '<div class="field-hint" style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">' + (fromMe ? 'Ты: ' : '') + esc(last.text || '📷 Фото') + '</div>' +
+                '<div class="field-hint" style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">' + (fromMe ? 'Ты: ' : '') + esc(l37ChatShow37(last.text || '📷 Фото')) + '</div>' +
                 (getDmDraft37(user.id, partnerId) ? '<div class="dm-draft-hint">Черновик: ' + esc(getDmDraft37(user.id, partnerId).slice(0, 40)) + '</div>' : '') +
               '</div>' +
               '<button type="button" class="btn btn-outline btn-sm" data-dm-open="' + esc(partnerId) + '">Открыть</button>' +
@@ -12615,7 +12619,7 @@
           const socialOpen37 = (typeof panels !== 'undefined' && panels && panels.social) ? panels.social.classList.contains('active') : false;
           if (classOpen37 || socialOpen37) {
             try { chatSyncTick(); } catch (eCt37) {}
-            if (tick37 % 4 === 0) dmSyncTick();
+            if (tick37 % 2 === 0) dmSyncTick();
           } else if (tick37 % 120 === 0) dmSyncTick();
         }
       }, 500);
@@ -19969,7 +19973,7 @@ try {
               '<div class="ava-online-wrap37">' + msgAvatarHtml(pu ? pu.avatar : null, 'mini-ava ava-ring ' + (pu ? itagRing37(pu) : 'ring-def')) + (pu && dmIsOnline37(pu.id) ? '<span class="ava-online-dot37"></span>' : '') + '</div>' +
               '<div style="min-width:0; flex:1;">' +
                 '<div style="font-weight:700;">' + esc(pu ? pu.name : 'Пользователь') + (pu ? userVerifiedSpan(pu) + roleBadges37(pu, classIdOf(pu.grade, pu.letter)) : '') + (pu ? ' <span class="user-class">' + esc(classIdOf(pu.grade, pu.letter)) + '</span>' : '') + '</div>' +
-                '<div class="field-hint" style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">' + (fromMe ? 'Вы: ' : '') + esc(last.text || '📷 Фото') + '</div>' +
+                '<div class="field-hint" style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">' + (fromMe ? 'Вы: ' : '') + esc(l37ChatShow37(last.text || '📷 Фото')) + '</div>' +
                 (getDmDraft37(user.id, partnerId) ? '<div class="dm-draft-hint">Черновик: ' + esc(getDmDraft37(user.id, partnerId).slice(0, 40)) + '</div>' : '') +
               '</div>' +
               '<div class="dm-meta37">' +
