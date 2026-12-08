@@ -6888,15 +6888,19 @@
     }
 
     /* ============================================================
-       ШИФРОВАНИЕ ПЕРЕПИСКИ (AES-256-GCM).
-       Ключ выдаёт база (RPC chat_key) только вошедшим ученикам.
-       В облако тексты уходят зашифрованными (префикс "enc1:"), при приёме
-       расшифровываются — ученики видят обычный текст. Старые незашифрованные
-       сообщения остаются как есть. Если WebCrypto недоступен или защиты ещё
-       нет (скрипт не запущен) — всё работает по-старому, без шифра.
+       ШИФРОВАНИЕ ПЕРЕПИСКИ (AES-256-GCM). ОДИН ДИАЛОГ — ОДИН КЛЮЧ.
+       Классный чат и маркет — общий ключ (RPC chat_key), личные диалоги
+       (dm__*) — свой ключ у каждой пары (RPC chat_key_for): его выдаёт база
+       только участникам диалога, чужие ЛС расшифровать нельзя. В облако
+       тексты уходят зашифрованными (префикс "enc1:"), при приёме
+       расшифровываются — ученики видят обычный текст. Старые записи ЛС,
+       зашифрованные общим ключом, читаются в последний раз по нему же.
+       Если WebCrypto недоступен или защиты ещё нет (скрипт не запущен) —
+       всё работает по-старому, без шифра.
        ============================================================ */
     const L37_ENC_PREFIX37 = 'enc1:';
-    let l37AesKeyPromise37 = null;
+    const l37AesKeyCache37 = {};
+    function l37ClearAesKeys37() { try { for (const k37 in l37AesKeyCache37) delete l37AesKeyCache37[k37]; } catch (eCk37) {} }
 
     function l37UserToken37() {
       try { return localStorage.getItem(LS_PREFIX + 'user_token') || ''; } catch (eTk37) { return ''; }
@@ -6932,21 +6936,51 @@
       }).catch(function () { return null; });
     }
 
-    function l37GetAesKey37() {
-      if (!(window.crypto && crypto.subtle && typeof TextEncoder !== 'undefined' && typeof TextDecoder !== 'undefined')) return Promise.resolve(null);
-      if (!l37AesKeyPromise37) {
-        l37AesKeyPromise37 = l37ChatKeyRpc37().then(function (k37) {
-          if (!k37) { setTimeout(function () { l37AesKeyPromise37 = null; }, 60000); }
-          return k37;
-        }).catch(function () { l37AesKeyPromise37 = null; return null; });
-      }
-      return l37AesKeyPromise37;
+    /* id собеседника из имени ключа dm__<idA>_<idB>: ищем СВОЙ id внутри */
+    function l37DmPartner37(keyName37) {
+      try {
+        const me37 = (typeof getCurrentUser === 'function') ? getCurrentUser() : null;
+        const myId37 = me37 && me37.id ? String(me37.id).trim().toLowerCase() : '';
+        if (!myId37) return '';
+        const body37 = String(keyName37 || '').slice(4);
+        const low37 = body37.toLowerCase();
+        if (low37.indexOf(myId37 + '_') === 0) return body37.substr(myId37.length + 1);
+        if (low37.indexOf('_' + myId37) === low37.length - myId37.length - 1) return body37.slice(0, body37.length - myId37.length - 1);
+        return '';
+      } catch (eP37) { return ''; }
     }
 
-    async function l37EncText37(text37) {
+    function l37ChatKeyForRpc37(keyName37) {
+      const tok37 = l37UserToken37();
+      const partner37 = l37DmPartner37(keyName37);
+      if (!tok37 || !sb37 || !partner37) return Promise.resolve(null);
+      return sb37.rpc('chat_key_for', { p_key: keyName37, p_partner_id: partner37, p_token: tok37 }).then(function (r37) {
+        if (r37 && r37.error) return null;
+        const hex37 = r37 && r37.data;
+        if (typeof hex37 !== 'string' || !/^[0-9a-f]{64}$/.test(hex37)) return null;
+        const raw37 = new Uint8Array(32);
+        for (let i37 = 0; i37 < 32; i37++) raw37[i37] = parseInt(hex37.substr(i37 * 2, 2), 16);
+        return crypto.subtle.importKey('raw', raw37, { name: 'AES-GCM' }, false, ['encrypt', 'decrypt']);
+      }).catch(function () { return null; });
+    }
+
+    function l37GetAesKey37(keyName37) {
+      if (!(window.crypto && crypto.subtle && typeof TextEncoder !== 'undefined' && typeof TextDecoder !== 'undefined')) return Promise.resolve(null);
+      const name37 = (typeof keyName37 === 'string' && keyName37.indexOf('dm__') === 0) ? keyName37 : '__global__';
+      if (!l37AesKeyCache37[name37]) {
+        l37AesKeyCache37[name37] = (name37 === '__global__' ? l37ChatKeyRpc37() : l37ChatKeyForRpc37(name37))
+          .then(function (k37) {
+            if (!k37) { setTimeout(function () { delete l37AesKeyCache37[name37]; }, 60000); }
+            return k37;
+          }).catch(function () { delete l37AesKeyCache37[name37]; return null; });
+      }
+      return l37AesKeyCache37[name37];
+    }
+
+    async function l37EncText37(text37, keyName37) {
       try {
         if (typeof text37 !== 'string' || text37 === '' || text37.indexOf(L37_ENC_PREFIX37) === 0) return text37;
-        const key37 = await l37GetAesKey37();
+        const key37 = await l37GetAesKey37(keyName37);
         if (!key37) return text37;
         const iv37 = crypto.getRandomValues(new Uint8Array(12));
         const ct37 = await crypto.subtle.encrypt({ name: 'AES-GCM', iv: iv37 }, key37, new TextEncoder().encode(text37));
@@ -6954,54 +6988,67 @@
       } catch (eEn37) { return text37; }
     }
 
-    async function l37DecText37(text37) {
+    async function l37DecText37(text37, keyName37) {
       try {
         if (typeof text37 !== 'string' || text37.indexOf(L37_ENC_PREFIX37) !== 0) return text37;
-        const key37 = await l37GetAesKey37();
-        if (!key37) return text37;
         const parts37 = text37.substr(L37_ENC_PREFIX37.length).split('.');
         if (parts37.length !== 2) return text37;
-        const pt37 = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: l37UnB6437(parts37[0]) }, key37, l37UnB6437(parts37[1]));
-        return new TextDecoder().decode(pt37);
+        const iv37 = l37UnB6437(parts37[0]);
+        const ct37 = l37UnB6437(parts37[1]);
+        const tryKeys37 = [];
+        const main37 = await l37GetAesKey37(keyName37);
+        if (main37) tryKeys37.push(main37);
+        /* Старые записи ЛС были зашифрованы общим ключом — пробуем его вторым */
+        if (typeof keyName37 === 'string' && keyName37.indexOf('dm__') === 0) {
+          const leg37 = await l37GetAesKey37(null);
+          if (leg37) tryKeys37.push(leg37);
+        }
+        for (let i37 = 0; i37 < tryKeys37.length; i37++) {
+          try {
+            const pt37 = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: iv37 }, tryKeys37[i37], ct37);
+            return new TextDecoder().decode(pt37);
+          } catch (eT37) { /* пробуем следующий ключ */ }
+        }
+        return text37;
       } catch (eDe37) { return text37; }
     }
 
-    async function l37EncMsg37(m37) {
+    async function l37EncMsg37(m37, keyName37) {
       try {
         if (!m37 || typeof m37 !== 'object' || Array.isArray(m37)) return m37;
         const out37 = Object.assign({}, m37);
         let changed37 = false;
         if (typeof out37.text === 'string' && out37.text.indexOf(L37_ENC_PREFIX37) !== 0) {
-          const e137 = await l37EncText37(out37.text);
+          const e137 = await l37EncText37(out37.text, keyName37);
           if (e137 !== out37.text) { out37.text = e137; changed37 = true; }
         }
         if (out37.replyTo && typeof out37.replyTo === 'object' && typeof out37.replyTo.text === 'string' && out37.replyTo.text.indexOf(L37_ENC_PREFIX37) !== 0) {
-          const e237 = await l37EncText37(out37.replyTo.text);
+          const e237 = await l37EncText37(out37.replyTo.text, keyName37);
           if (e237 !== out37.replyTo.text) { out37.replyTo = Object.assign({}, out37.replyTo, { text: e237 }); changed37 = true; }
         }
         if (typeof out37.photo === 'string' && out37.photo.indexOf('data:') === 0 && out37.photo.indexOf(L37_ENC_PREFIX37) !== 0) {
-          const e337 = await l37EncText37(out37.photo);
+          const e337 = await l37EncText37(out37.photo, keyName37);
           if (e337 !== out37.photo) { out37.photo = e337; changed37 = true; }
         }
         return changed37 ? out37 : m37;
       } catch (eEm37) { return m37; }
     }
 
-    async function l37DecMsg37(m37) {
+    async function l37DecMsg37(m37, keyName37) {
       try {
         if (!m37 || typeof m37 !== 'object' || Array.isArray(m37)) return m37;
         const out37 = Object.assign({}, m37);
         let changed37 = false;
         if (typeof out37.text === 'string' && out37.text.indexOf(L37_ENC_PREFIX37) === 0) {
-          const d137 = await l37DecText37(out37.text);
+          const d137 = await l37DecText37(out37.text, keyName37);
           if (d137 !== out37.text) { out37.text = d137; changed37 = true; }
         }
         if (out37.replyTo && typeof out37.replyTo === 'object' && typeof out37.replyTo.text === 'string' && out37.replyTo.text.indexOf(L37_ENC_PREFIX37) === 0) {
-          const d237 = await l37DecText37(out37.replyTo.text);
+          const d237 = await l37DecText37(out37.replyTo.text, keyName37);
           if (d237 !== out37.replyTo.text) { out37.replyTo = Object.assign({}, out37.replyTo, { text: d237 }); changed37 = true; }
         }
         if (typeof out37.photo === 'string' && out37.photo.indexOf(L37_ENC_PREFIX37) === 0) {
-          const d337 = await l37DecText37(out37.photo);
+          const d337 = await l37DecText37(out37.photo, keyName37);
           if (d337 !== out37.photo) { out37.photo = d337; changed37 = true; }
         }
         return changed37 ? out37 : m37;
@@ -7013,7 +7060,7 @@
       let changed37 = false;
       const out37 = new Array(arr37.length);
       for (let i37 = 0; i37 < arr37.length; i37++) {
-        out37[i37] = await l37EncMsg37(arr37[i37]);
+        out37[i37] = await l37EncMsg37(arr37[i37], key37);
         if (out37[i37] !== arr37[i37]) changed37 = true;
       }
       return changed37 ? out37 : arr37;
@@ -7024,7 +7071,7 @@
       let changed37 = false;
       const out37 = new Array(val37.length);
       for (let i37 = 0; i37 < val37.length; i37++) {
-        out37[i37] = await l37DecMsg37(val37[i37]);
+        out37[i37] = await l37DecMsg37(val37[i37], key37);
         if (out37[i37] !== val37[i37]) changed37 = true;
       }
       return changed37 ? out37 : val37;
@@ -7136,6 +7183,9 @@
           return payload;
         } catch (e2) {
           l37DiagFail37('UPSERT', key, e2);
+          if (e2 && e2.code === 'SAVE_DENIED' && e2.message === 'too_big' && typeof toast === 'function') {
+            try { toast('📦 Слишком большая запись — максимум 200 КБ на одну отправку в облако.', 'error'); } catch (eTb37) {}
+          }
           try { console.warn('cloudSaveMerged: облако недоступно даже после повтора, работаем локально —', key, e2 && e2.message); } catch (eW2) {}
         }
       }
@@ -8252,7 +8302,7 @@
               const autoLogin37 = await l37UserRpc37('user_login', { p_name: name, p_password: password });
               if (autoLogin37 && autoLogin37.data && autoLogin37.data.ok === true && autoLogin37.data.token) {
                 try { localStorage.setItem(LS_PREFIX + 'user_token', autoLogin37.data.token); } catch (eAt37) { /* тихо */ }
-                try { l37AesKeyPromise37 = null; } catch (eAk37) { /* тихо */ }
+                try { if (typeof l37ClearAesKeys37 === 'function') l37ClearAesKeys37(); } catch (eAk37) { /* тихо */ }
               }
             } catch (eAl37) { /* тихо */ }
           }
@@ -11138,7 +11188,7 @@
       };
       arr.push(newMsg37);
       saveDmMsgs(user.id, currentDmPartner, arr);
-      const encOut37 = await l37EncMsg37(newMsg37);
+      const encOut37 = await l37EncMsg37(newMsg37, dmCloudKey(user.id, currentDmPartner));
       instantSend('msg', { chatKey: dmCloudKey(user.id, currentDmPartner), msg: encOut37 });
       instantSend('row', { key: dmCloudKey(user.id, currentDmPartner) });
       try { if (typeof l37SyncSend === 'function') l37SyncSend('new_dm', { chatKey: dmCloudKey(user.id, currentDmPartner), msg: encOut37, from: user.id, to: currentDmPartner, ts: Date.now() }); } catch (eNdS37) {}
@@ -12423,7 +12473,7 @@
           try {
             const p = msg && msg.payload;
             if (!p || !p.chatKey || !p.msg || !p.msg.id) return;
-            p.msg = await l37DecMsg37(p.msg);
+            p.msg = await l37DecMsg37(p.msg, p.chatKey);
             const arr = readLs(p.chatKey);
             const list = Array.isArray(arr) ? arr : [];
             if (list.some(function (m) { return m && m.id === p.msg.id; })) return;
@@ -12569,7 +12619,7 @@
     async function l37MergeIncomingDm37(p) {
       try {
         if (!p || !p.chatKey || !p.msg || !p.msg.id) return false;
-        p.msg = await l37DecMsg37(p.msg);
+        p.msg = await l37DecMsg37(p.msg, p.chatKey);
         const stored = readLs(p.chatKey);
         const arr = Array.isArray(stored) ? stored : [];
         if (arr.some(function (m) { return m && m.id === p.msg.id; })) return false;

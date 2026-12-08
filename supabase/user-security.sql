@@ -23,13 +23,17 @@
 --     (admin_recovery_list / admin_recovery_resolve), а браузер ученика
 --     сам узнаёт об одобрении за несколько секунд (user_recovery_result);
 --   • ПЕРЕПИСКА ШИФРУЕТСЯ: сообщения чатов и ЛС уходят в облако
---     зашифрованными (AES-GCM), ключ выдаёт база только вошедшим
---     (chat_key) — в таблице site_content лежит шифротекст;
+--     зашифрованными (AES-GCM). У КАЖДОГО личного диалога — СВОЙ ключ
+--     (chat_key_for): его получает только участник диалога, чужие ЛС даже
+--     вошедший ученик расшифровать не сможет. Общие чаты (класс, маркет)
+--     шифруются общим ключом (chat_key). В таблице site_content лежит
+--     только шифротекст;
 --   • ПУБЛИЧНЫЕ ДАННЫЕ НЕЛЬЗЯ ИСПОРТИТЬ: прямая запись в site_content
 --     запрещена (только чтение), сайт пишет через content_save
 --     (по токену входа или паролю Админа), гости могут лишь ДОБАВИТЬ
 --     заявку/идею/комплимент через guest_submit — стереть или подменить
---     ничего нельзя;
+--     ничего нельзя. Размер одной записи ограничен 200 КБ (content_save)
+--     и 16 КБ на элемент для гостей — засорить базу нельзя;
 --   • ЗАЩИТА ОТ ОДИНАКОВЫХ ИМЁН: регистрация отклоняется, если И ИМЯ,
 --     И ФАМИЛИЯ уже заняты другим учеником (проверяет user_register).
 --
@@ -660,6 +664,10 @@ begin
   if not v_is_admin and (btrim(p_key) like 'backup%' or btrim(p_key) like '%_backups') then
     return jsonb_build_object('ok', false, 'reason', 'locked_key');
   end if;
+  -- Анти-замусоривание: одна запись не больше 200 КБ (хватает на несколько фото).
+  if octet_length(p_value::text) > 204800 then
+    return jsonb_build_object('ok', false, 'reason', 'too_big');
+  end if;
   select data_type into v_type
   from information_schema.columns
   where table_schema = 'public' and table_name = 'site_content' and column_name = 'value';
@@ -690,9 +698,13 @@ begin
   return found;
 end $f$;
 
--- ---------- 10. Ключ шифрования переписки ----------
--- Ключ AES-256 генерируется в закрытой таблице app_secrets (id=2) при первом
--- обращении и выдаётся ТОЛЬКО вошедшим ученикам (по токену входа).
+-- ---------- 10. Ключи шифрования переписки ----------
+-- ОБЩИЙ ключ (классный чат, маркет, старые записи) лежит в закрытой таблице
+-- app_secrets (id=2) и выдаётся вошедшим ученикам (chat_key).
+-- ЛИЧНЫЙ диалог: у каждой пары учеников СВОЙ ключ — таблица chat_keys.
+-- Ключ диалога выдаётся ТОЛЬКО его участникам: база сама находит id ученика
+-- по токену (через публичный список users) и сверяет пару с именем ключа.
+-- Админ (по своему паролю) может получить ключ любого диалога.
 create or replace function public.chat_key(p_token text)
 returns text
 language plpgsql security definer set search_path = public, extensions
@@ -706,6 +718,60 @@ begin
   on conflict (id) do nothing;
   select secret into v_secret from public.app_secrets where id = 2;
   return v_secret;
+end $f$;
+
+create table if not exists public.chat_keys (
+  chat_id text primary key,
+  secret text not null,
+  created_at timestamptz not null default now()
+);
+alter table public.chat_keys enable row level security;
+revoke all on public.chat_keys from anon, authenticated;
+
+create or replace function public.chat_key_for(p_key text, p_partner_id text, p_token text default null, p_admin_password text default null)
+returns text
+language plpgsql security definer set search_path = public, extensions
+as $f$
+declare
+  v_login text;
+  v_raw text;
+  v_users jsonb;
+  v_u jsonb;
+  v_expected text;
+  v_ok boolean := false;
+begin
+  if p_key is null or left(p_key, 4) <> 'dm__' or char_length(p_key) > 150 then
+    return null;
+  end if;
+  if p_token is not null and public.user_token_check(p_token) is not null then
+    v_login := public.user_token_check(p_token);
+  elsif public.admin_gate_check(p_admin_password) then
+    v_ok := true;
+  else
+    return null;
+  end if;
+
+  if not v_ok then
+    -- Свой id: ищем СЕБЯ в публичном списке users по имени (оно же логин).
+    select coalesce((select value::text from public.site_content where key = 'users' limit 1), '[]')
+    into v_raw;
+    begin v_users := v_raw::jsonb; exception when others then v_users := '[]'::jsonb; end;
+    if jsonb_typeof(v_users) <> 'array' then return null; end if;
+    for v_u in select * from jsonb_array_elements(v_users)
+    where lower(trim(coalesce(value->>'name', ''))) = v_login
+      and coalesce(value->>'id', '') <> ''
+    loop
+      v_expected := 'dm__' || least(v_u->>'id', coalesce(p_partner_id, ''))
+                          || '_' || greatest(v_u->>'id', coalesce(p_partner_id, ''));
+      if v_expected = p_key then v_ok := true; exit; end if;
+    end loop;
+    if not v_ok then return null; end if;
+  end if;
+
+  insert into public.chat_keys (chat_id, secret)
+  values (p_key, encode(gen_random_bytes(32), 'hex'))
+  on conflict (chat_id) do nothing;
+  return (select secret from public.chat_keys where chat_id = p_key);
 end $f$;
 
 -- ---------- 11. Гостевые заявки (только ДОБАВИТЬ, стереть нельзя) ----------
@@ -820,6 +886,7 @@ end $f$;
 grant execute on function public.content_save(text, jsonb, text, text) to anon, authenticated;
 grant execute on function public.content_delete(text, text) to anon, authenticated;
 grant execute on function public.chat_key(text) to anon, authenticated;
+grant execute on function public.chat_key_for(text, text, text, text) to anon, authenticated;
 grant execute on function public.guest_submit(text, jsonb) to anon, authenticated;
 
 -- ---------- Самопроверка ----------
@@ -830,4 +897,5 @@ select
   (select count(*) from public.user_credentials where recovery_hint is not null) as с_кодовой_фразой,
   (select count(*) from public.user_recovery where status = 'pending') as заявок_на_восстановление,
   (select case when exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'site_content' and policyname = 'l37_anon_read') then 'да' else 'НЕТ — запусти скрипт заново' end) as запись_в_облако_запрещена,
-  (select case when exists (select 1 from public.app_secrets where id = 2) then 'да' else 'пока нет (появится при первом входе)' end) as ключ_шифрования_переписки;
+  (select case when exists (select 1 from public.app_secrets where id = 2) then 'да' else 'пока нет (появится при первом входе)' end) as ключ_шифрования_переписки,
+  (select case when exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'chat_keys') then 'нет (только через chat_key_for)' else 'ДА — таблица видна снаружи!' end) as чужие_личные_ключи_закрыты;
