@@ -7192,13 +7192,8 @@
           return payload;
         } catch (e2) {
           l37DiagFail37('UPSERT', key, e2);
-          if (e2 && e2.code === 'SAVE_DENIED' && e2.message === 'auth' && typeof toast === 'function' && !(typeof l37UserToken37 === 'function' && l37UserToken37())) {
-            try {
-              if (!window.l37AuthHintTs37 || Date.now() - window.l37AuthHintTs37 > 60000) {
-                window.l37AuthHintTs37 = Date.now();
-                toast('🔐 Сессия устарела: выйди из профиля и войди заново — после этого отправка заработает.', 'error');
-              }
-            } catch (eAu37) {}
+          if (e2 && e2.code === 'SAVE_DENIED' && e2.message === 'auth') {
+            try { console.warn('cloudSaveMerged: сохранение отклонено (нет/устарел токен) —', key); } catch (eAu37) {}
           }
           if (e2 && e2.code === 'SAVE_DENIED' && e2.message === 'too_big' && typeof toast === 'function') {
             const chatKey37 = typeof key === 'string' && (key.indexOf('dm__') === 0 || key === 'chat' || key === 'pchat');
