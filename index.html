@@ -7225,13 +7225,77 @@
         }
         if ((isDmList37 || isCollection37) && Array.isArray(cloudValue)) {
           payload = isDmList37
-            ? mergeLists(data, cloudValue).sort(function (x, y) { return (x.ts || 0) - (y.ts || 0); })
+            ? l37DmOverlayLocal37(mergeLists(data, cloudValue), data).sort(function (x, y) { return (x.ts || 0) - (y.ts || 0); })
             : l37TombFilter37(key, l37MergeCollection37(key, data, cloudValue));
           try { writeLs(key, payload); } catch (eWl37) {}
         }
         if (isCollection37) payload = l37TombFilter37(key, payload);
-        return payload;
+        return isDmList37 ? l37StripDmForCloud37(payload) : payload;
       });
+    }
+
+    /* «Чистка прочитанных» в ЛС: в облако dm__* старые прочитанные сообщения уходят
+       «скелетом» (id/автор/время/галочки), полный текст и медиа остаются в localStorage
+       у обоих участников — как это уже работает для фото/голосовых/кружков.
+       Последние L37_DM_CLOUD_KEEP37 сообщений диалога всегда хранятся в базе целиком,
+       чтобы история подтягивалась на новом устройстве. */
+    const L37_DM_CLOUD_KEEP37 = 100;
+    const L37_DM_STRIP_AGE37 = 600000;
+    function l37DmOverlayLocal37(merged, localArr) {
+      try {
+        if (!Array.isArray(merged) || !merged.length || !Array.isArray(localArr) || !localArr.length) return merged;
+        const byId37 = {};
+        localArr.forEach(function (m37) { if (m37 && m37.id !== undefined) byId37[m37.id] = m37; });
+        return merged.map(function (c37) {
+          const l37 = c37 && c37.id !== undefined ? byId37[c37.id] : null;
+          if (!l37) return c37;
+          const out37 = Object.assign({}, c37);
+          if (typeof l37.text === 'string' && l37.text.indexOf(L37_ENC_PREFIX37) !== 0 && (out37.text == null || (typeof out37.text === 'string' && out37.text.indexOf(L37_ENC_PREFIX37) === 0))) out37.text = l37.text;
+          if (typeof l37.photo === 'string' && l37.photo.indexOf('data:') === 0 && (!out37.photo || (typeof out37.photo === 'string' && out37.photo.indexOf(L37_ENC_PREFIX37) === 0))) out37.photo = l37.photo;
+          if (l37.read) out37.read = true;
+          if (l37.edited) { out37.edited = true; if (typeof l37.text === 'string' && l37.text && l37.text.indexOf(L37_ENC_PREFIX37) !== 0) out37.text = l37.text; }
+          if (l37.pinned) out37.pinned = true;
+          if (l37.reactions && typeof l37.reactions === 'object' && !Array.isArray(l37.reactions)) {
+            const rr37 = Object.assign({}, out37.reactions || {});
+            Object.keys(l37.reactions).forEach(function (em37) {
+              const set37 = {};
+              (Array.isArray(rr37[em37]) ? rr37[em37] : []).forEach(function (u37) { set37[u37] = 1; });
+              (Array.isArray(l37.reactions[em37]) ? l37.reactions[em37] : []).forEach(function (u37) { set37[u37] = 1; });
+              rr37[em37] = Object.keys(set37);
+            });
+            out37.reactions = rr37;
+          }
+          return out37;
+        });
+      } catch (e37) { return merged; }
+    }
+    function l37DmSkeleton37(m) {
+      return {
+        id: m.id, key: m.key, from: m.from, name: m.name, avatar: m.avatar, ts: m.ts,
+        read: true, stripped: true, text: null, photo: null,
+        replyTo: m.replyTo ? { id: m.replyTo.id, name: m.replyTo.name, text: '🪶' } : null,
+        voice: m.voice ? { dur: m.voice.dur } : null,
+        circle: m.circle ? { dur: m.circle.dur } : null,
+        reactions: m.reactions || null,
+        deletedFor: Array.isArray(m.deletedFor) ? m.deletedFor : null
+      };
+    }
+    function l37StripDmForCloud37(arr) {
+      try {
+        if (!Array.isArray(arr) || arr.length <= L37_DM_CLOUD_KEEP37) return arr;
+        const sorted37 = arr.slice().sort(function (x, y) { return (x.ts || 0) - (y.ts || 0); });
+        const cut37 = sorted37.length - L37_DM_CLOUD_KEEP37;
+        const now37 = Date.now();
+        let changed37 = false;
+        for (let i = 0; i < cut37; i++) {
+          const m = sorted37[i];
+          if (!m || m.stripped || !m.read || m.pinned) continue;
+          if (now37 - Number(m.ts || 0) < L37_DM_STRIP_AGE37) continue;
+          sorted37[i] = l37DmSkeleton37(m);
+          changed37 = true;
+        }
+        return changed37 ? sorted37 : arr;
+      } catch (e37) { return arr; }
     }
 
     async function pullKey(key) {
@@ -11336,7 +11400,7 @@
 
     function visibleDmMsgs(a, b) {
       return getDmMsgs(a, b).filter(function (m) {
-        return !(Array.isArray(m.deletedFor) && m.deletedFor.indexOf(a) !== -1);
+        return m && !m.stripped && !(Array.isArray(m.deletedFor) && m.deletedFor.indexOf(a) !== -1);
       });
     }
 
