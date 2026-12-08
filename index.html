@@ -6970,7 +6970,7 @@
       if (!l37AesKeyCache37[name37]) {
         l37AesKeyCache37[name37] = (name37 === '__global__' ? l37ChatKeyRpc37() : l37ChatKeyForRpc37(name37))
           .then(function (k37) {
-            if (!k37) { setTimeout(function () { delete l37AesKeyCache37[name37]; }, 60000); }
+            if (!k37) { setTimeout(function () { delete l37AesKeyCache37[name37]; }, 2000); }
             return k37;
           }).catch(function () { delete l37AesKeyCache37[name37]; return null; });
       }
@@ -7011,6 +7011,15 @@
         }
         return text37;
       } catch (eDe37) { return text37; }
+    }
+
+    function l37ChatShow37(t37) {
+      try {
+        if (typeof t37 === 'string' && t37.indexOf(L37_ENC_PREFIX37) === 0) {
+          return '🔒 Зашифрованное сообщение — перевойди в профиль (выйти и войти), чтобы увидеть текст.';
+        }
+      } catch (eSh37) {}
+      return t37;
     }
 
     async function l37EncMsg37(m37, keyName37) {
@@ -7183,6 +7192,14 @@
           return payload;
         } catch (e2) {
           l37DiagFail37('UPSERT', key, e2);
+          if (e2 && e2.code === 'SAVE_DENIED' && e2.message === 'auth' && typeof toast === 'function' && !(typeof l37UserToken37 === 'function' && l37UserToken37())) {
+            try {
+              if (!window.l37AuthHintTs37 || Date.now() - window.l37AuthHintTs37 > 60000) {
+                window.l37AuthHintTs37 = Date.now();
+                toast('🔐 Сессия устарела: выйди из профиля и войди заново — после этого отправка заработает.', 'error');
+              }
+            } catch (eAu37) {}
+          }
           if (e2 && e2.code === 'SAVE_DENIED' && e2.message === 'too_big' && typeof toast === 'function') {
             try { toast('📦 Слишком большая запись — максимум 200 КБ на одну отправку в облако.', 'error'); } catch (eTb37) {}
           }
@@ -7463,7 +7480,7 @@
     let offlineSyncTimer = null;
     let chatSyncBusy = false;
 
-    const CHAT_SYNC_KEYS = ['chat', 'pchat', 'dms', 'dmArchive', 'channels', 'posts', 'broadcasts', 'complaints', 'friends', 'notifications'];
+    const CHAT_SYNC_KEYS = ['chat', 'pchat', 'dms', 'dmArchive', 'channels', 'posts', 'broadcasts', 'complaints', 'friends', 'notifications', 'dm_index'];
 
     function chatSyncSnapshot() {
       let s = '';
@@ -7533,9 +7550,15 @@
         if (!row || row.key === undefined || row.value === undefined) return;
         if (DEVICE_LOCAL_KEYS.indexOf(row.key) !== -1) return;
         const before = liveSyncSnapshot();
+        const isDmKey37 = typeof row.key === 'string' && (row.key.indexOf('dm__') === 0 || row.key === 'dm_index');
+        const dmRawBefore37 = isDmKey37 ? (localStorage.getItem(LS_PREFIX + row.key) || '') : null;
         const rowParsed37 = typeof row.value === 'string' ? parseCloudVal(row.value) : row.value;
         const rowDec37 = await l37DecVal37(row.key, rowParsed37);
         mergeIntoStorage(row.key, rowDec37);
+        if (isDmKey37 && (localStorage.getItem(LS_PREFIX + row.key) || '') !== dmRawBefore37) {
+          try { refreshChatViews(); } catch (eRc37) {}
+          try { renderActiveChatMessages(); } catch (eRa38) {}
+        }
         if (row.key === 'market_hidden') { try { applyMarketVisibility37(); } catch (eMv37) { /* тихо */ } }
         if (row.key === 'ai_hidden') { try { applyAiVisibility37(); } catch (eAv37) { /* тихо */ } }
         if (liveSyncSnapshot() !== before) { refreshActiveViews(); refreshChatViews(); try { l37NotifyKeyChanged37(row.key); } catch (eNk37) { /* тихо */ } }
@@ -7572,7 +7595,7 @@
           if (document.visibilityState === 'visible') liveSyncTick();
         }, 60000);
         document.addEventListener('visibilitychange', function () {
-          if (document.visibilityState === 'visible') { chatSyncTick(); liveSyncTick(); startRealtime(); }
+          if (document.visibilityState === 'visible') { chatSyncTick(); dmSyncTick(); liveSyncTick(); startRealtime(); }
         });
       } catch (e) {}
       try { startRealtime(); } catch (eSr37) { try { console.error('Синхронизация: канал Realtime не запущен —', eSr37); } catch (eSr237) {} }
@@ -8303,6 +8326,7 @@
               if (autoLogin37 && autoLogin37.data && autoLogin37.data.ok === true && autoLogin37.data.token) {
                 try { localStorage.setItem(LS_PREFIX + 'user_token', autoLogin37.data.token); } catch (eAt37) { /* тихо */ }
                 try { if (typeof l37ClearAesKeys37 === 'function') l37ClearAesKeys37(); } catch (eAk37) { /* тихо */ }
+                try { l37DecryptLocal37(); } catch (eDl39) { /* тихо */ }
               }
             } catch (eAl37) { /* тихо */ }
           }
@@ -8407,6 +8431,8 @@
             }
             if (loginRpc37.data.token) {
               try { localStorage.setItem(LS_PREFIX + 'user_token', loginRpc37.data.token); } catch (eTk37) { /* тихо */ }
+              try { if (typeof l37ClearAesKeys37 === 'function') l37ClearAesKeys37(); } catch (eAk39) { /* тихо */ }
+              try { l37DecryptLocal37(); } catch (eDl38) { /* тихо */ }
             }
             if (typeof loginRpc37.data.hint === 'string' && loginRpc37.data.hint && user.recoveryHint !== loginRpc37.data.hint) {
               user.recoveryHint = loginRpc37.data.hint;
@@ -8665,6 +8691,7 @@
         '</div>';
 
       document.getElementById('logout-btn').addEventListener('click', function () {
+        try { if (typeof l37ClearAesKeys37 === 'function') l37ClearAesKeys37(); } catch (eAk40) { /* тихо */ }
         setSessionUserId(null);
         updateAuthUI();
         updateStats();
@@ -10271,7 +10298,7 @@
             chatAvatarHtml(m.avatar) +
             '<div class="chat-bubble">' +
               '<div class="chat-head"><span class="chat-author">' + esc(m.name) + '</span><span class="chat-time">' + fmtDateTime(m.ts) + (m.edited ? ' · изменено' : '') + '</span></div>' +
-              '<div class="chat-text">' + esc(m.text) + '</div>' +
+              '<div class="chat-text">' + esc(l37ChatShow37(m.text)) + '</div>' +
             '</div>' +
             (mine
               ? '<div class="chat-actions">' +
@@ -11403,7 +11430,7 @@
               const on = reacts[em].indexOf(user.id) !== -1;
               return '<button type="button" class="dm-react' + (on ? ' on' : '') + '" data-dm-react="' + esc(m.id) + '|' + em + '">' + em + ' ' + reacts[em].length + '</button>';
             }).join('') + '<button type="button" class="dm-react dm-react-more37" data-dm-react-more="' + esc(m.id) + '" title="Все реакции">➤</button>';
-            const quoteHtml = m.replyTo ? '<div class="dm-quote"><b>↩️ ' + esc(m.replyTo.name) + '</b> · ' + esc(String(m.replyTo.text || '📷 Фото').slice(0, 60)) + '</div>' : '';
+            const quoteHtml = m.replyTo ? '<div class="dm-quote"><b>↩️ ' + esc(m.replyTo.name) + '</b> · ' + esc(l37ChatShow37(String(m.replyTo.text || '📷 Фото')).slice(0, 60)) + '</div>' : '';
             const fwdHtml = m.fwdFrom ? '<div class="dm-fwd">↪️ Переслано от ' + esc(m.fwdFrom) + '</div>' : '';
             return dayPill37 + '<div class="mini-msg' + (mine ? ' own' : '') + '">' +
               msgAvatarHtml(m.avatar, 'mini-ava') +
@@ -11414,7 +11441,7 @@
                 (m.photo ? '<img class="dm-photo" data-dm-photo="' + esc(m.id) + '" src="' + m.photo + '" alt="Фото">' : '') +
                 (m.voice ? voiceBubbleHtml37(m, mine) : '') +
                 (m.circle ? circleBubbleHtml37(m, mine) : '') +
-                (m.text ? '<div class="dm-text">' + esc(m.text) + '</div>' : '') +
+                (m.text ? '<div class="dm-text">' + esc(l37ChatShow37(m.text)) + '</div>' : '') +
                 (reactHtml ? '<div class="dm-reacts">' + reactHtml + '</div>' : '') +
                 (mine ? '<div class="mini-actions"><button type="button" data-dmmsg-edit="' + esc(m.id) + '">✏️</button><button type="button" data-dmmsg-del="' + esc(m.id) + '">🗑️</button></div>' : '') +
               '</div>' +
@@ -11468,7 +11495,7 @@
               msgAvatarHtml(pu ? pu.avatar : null, 'mini-ava') +
               '<div style="min-width:0; flex:1;">' +
                 '<div style="font-weight:700;">' + esc(pu ? pu.name : 'Пользователь') + (pu ? ' <span class="user-class">' + esc(classIdOf(pu.grade, pu.letter)) + '</span>' : '') + '</div>' +
-                '<div class="field-hint" style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">' + (fromMe ? 'Ты: ' : '') + esc(last.text || '📷 Фото') + '</div>' +
+                '<div class="field-hint" style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">' + (fromMe ? 'Ты: ' : '') + esc(l37ChatShow37(last.text || '📷 Фото')) + '</div>' +
                 (getDmDraft37(user.id, partnerId) ? '<div class="dm-draft-hint">Черновик: ' + esc(getDmDraft37(user.id, partnerId).slice(0, 40)) + '</div>' : '') +
               '</div>' +
               '<button type="button" class="btn btn-outline btn-sm" data-dm-open="' + esc(partnerId) + '">Открыть</button>' +
@@ -12588,9 +12615,14 @@
             }).catch(function () {});
           }
         } else {
-          dmSyncTick();
+          const classOpen37 = (typeof panels !== 'undefined' && panels && panels.class) ? panels.class.classList.contains('active') : false;
+          const socialOpen37 = (typeof panels !== 'undefined' && panels && panels.social) ? panels.social.classList.contains('active') : false;
+          if (classOpen37 || socialOpen37) {
+            try { chatSyncTick(); } catch (eCt37) {}
+            if (tick37 % 2 === 0) dmSyncTick();
+          } else if (tick37 % 120 === 0) dmSyncTick();
         }
-      }, 60000);
+      }, 500);
     }
 
     /* ============================================================
@@ -19636,10 +19668,10 @@ try {
               const on = reacts[em].indexOf(user.id) !== -1;
               return '<button type="button" class="dm-react' + (on ? ' on' : '') + '" data-dm-react="' + esc(m.id) + '|' + em + '">' + em + ' ' + reacts[em].length + '</button>';
             }).join('') + '<button type="button" class="dm-react dm-react-more37" data-dm-react-more="' + esc(m.id) + '" title="Все реакции">➤</button>';
-            const quoteHtml = m.replyTo ? '<div class="dm-quote" data-dm-quote="' + esc(m.replyTo.id || '') + '"><b>↩️ ' + esc(m.replyTo.name) + '</b> · ' + esc(String(m.replyTo.text || '📷 Фото').slice(0, 60)) + '</div>' : '';
+            const quoteHtml = m.replyTo ? '<div class="dm-quote" data-dm-quote="' + esc(m.replyTo.id || '') + '"><b>↩️ ' + esc(m.replyTo.name) + '</b> · ' + esc(l37ChatShow37(String(m.replyTo.text || '📷 Фото')).slice(0, 60)) + '</div>' : '';
             const fwdHtml = m.fwdFrom ? '<div class="dm-fwd">↪️ Переслано от ' + esc(m.fwdFrom) + '</div>' : '';
             const contAva = cont ? '' : msgAvatarHtml(m.avatar, 'mini-ava ava-ring ' + itagRing37(getUserById(m.from)));
-            const bodyText = m.text ? highlightSearch37(esc(m.text), q) : '';
+            const bodyText = m.text ? highlightSearch37(esc(l37ChatShow37(m.text)), q) : '';
             return dayPill37 + newDiv37 +
               '<div class="mini-msg' + (mine ? ' own' : '') + cont + '" data-dm-author="' + esc(m.from) + '">' +
               contAva +
@@ -19941,7 +19973,7 @@ try {
               '<div class="ava-online-wrap37">' + msgAvatarHtml(pu ? pu.avatar : null, 'mini-ava ava-ring ' + (pu ? itagRing37(pu) : 'ring-def')) + (pu && dmIsOnline37(pu.id) ? '<span class="ava-online-dot37"></span>' : '') + '</div>' +
               '<div style="min-width:0; flex:1;">' +
                 '<div style="font-weight:700;">' + esc(pu ? pu.name : 'Пользователь') + (pu ? userVerifiedSpan(pu) + roleBadges37(pu, classIdOf(pu.grade, pu.letter)) : '') + (pu ? ' <span class="user-class">' + esc(classIdOf(pu.grade, pu.letter)) + '</span>' : '') + '</div>' +
-                '<div class="field-hint" style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">' + (fromMe ? 'Вы: ' : '') + esc(last.text || '📷 Фото') + '</div>' +
+                '<div class="field-hint" style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">' + (fromMe ? 'Вы: ' : '') + esc(l37ChatShow37(last.text || '📷 Фото')) + '</div>' +
                 (getDmDraft37(user.id, partnerId) ? '<div class="dm-draft-hint">Черновик: ' + esc(getDmDraft37(user.id, partnerId).slice(0, 40)) + '</div>' : '') +
               '</div>' +
               '<div class="dm-meta37">' +
@@ -23877,6 +23909,6 @@ try {
     } catch (eD37) {}
   })();
   </script>
-  <script src="ai-engine.js?v=77"></script>
+  <script src="ai-engine.js?v=79"></script>
 </body>
 </html>
