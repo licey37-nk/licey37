@@ -5827,7 +5827,7 @@
       <div class="modal-head">
         <div class="modal-icon">🛟</div>
         <h3>Восстановить пароль</h3>
-        <p>Укажи кодовую фразу из профиля и новый пароль. Админ одобрит заявку — и пароль сменится сам, прямо в этом окне.</p>
+        <p>Укажи кодовую фразу из профиля и новый пароль. Система сама сверит фразу; заявка в любом случае уйдёт Админу — как только он её одобрит, пароль сменится прямо в этом окне.</p>
       </div>
       <div class="form-error" id="recovery37-error"></div>
       <form id="recovery37-form">
@@ -5836,7 +5836,7 @@
           <input type="text" id="recovery37-name" placeholder="Например: Иван Петров" autocomplete="username" required>
         </div>
         <div class="field">
-          <label for="recovery37-hint">Кодовая фраза (та, что ты указал в профиле)</label>
+          <label for="recovery37-hint">Кодовая фраза (сверяется автоматически; даже если ошибёшься — заявку увидит Админ)</label>
           <input type="text" id="recovery37-hint" maxlength="200" placeholder="Например: у меня есть кот" required>
         </div>
         <div class="field">
@@ -8174,7 +8174,7 @@
       const wait37 = document.getElementById('recovery37-wait');
       if (wait37) {
         wait37.style.display = 'none';
-        wait37.innerHTML = '<p class="field-hint">⏳ Заявка отправлена. Как только Админ нажмёт «Вернуть», пароль сменится автоматически — окно можно не закрывать.</p>';
+        wait37.innerHTML = '<p class="field-hint">⏳ Заявка отправлена. Как только Админ её одобрит, пароль сменится автоматически — окно можно не закрывать.</p>';
       }
       const f37 = document.getElementById('recovery37-form');
       if (f37) f37.reset();
@@ -8282,8 +8282,6 @@
             const rsn37 = req37.data && req37.data.reason;
             showFormError('recovery37-error',
               rsn37 === 'no_user' ? 'Ученик с таким именем не найден.' :
-              rsn37 === 'no_hint' ? 'Кодовая фраза ещё не задана — сначала зайди и укажи её в профиле.' :
-              rsn37 === 'wrong_hint' ? 'Кодовая фраза не совпадает с той, что в профиле.' :
               rsn37 === 'short_pass' ? 'Новый пароль — минимум 4 символа.' :
               rsn37 === 'too_many' ? 'Слишком много заявок — подожди, пока Админ разберёт старые.' :
               rsn37 === 'wait' ? 'Ты только что отправлял заявку — подожди пару минут.' :
@@ -8291,7 +8289,13 @@
             return;
           }
           showFormError('recovery37-error', '');
-          document.getElementById('recovery37-wait').style.display = '';
+          const waitBox37 = document.getElementById('recovery37-wait');
+          if (waitBox37) {
+            waitBox37.innerHTML = '<p class="field-hint">' + (req37.data.auto === true
+              ? '✅ Система сверила кодовую фразу — совпадает с профилем. Как только Админ нажмёт «Вернуть», пароль сменится автоматически — окно можно не закрывать.'
+              : '⏳ Заявка отправлена Админу (фразу он сверит сам). Как только он нажмёт «Вернуть», пароль сменится автоматически — окно можно не закрывать.') + '</p>';
+            waitBox37.style.display = '';
+          }
           startRecoveryPoll37(name37, p137);
         } catch (eRq37) {
           showFormError('recovery37-error', 'Что-то пошло не так. Попробуй ещё раз.');
@@ -16500,11 +16504,15 @@ try {
           body.innerHTML = '<p class="info-desc">Пока нет заявок на восстановление пароля. 🎉</p><p class="field-hint">Список обновляется сам каждые 10 секунд, пока открыто это окно.</p>';
           return;
         }
-        body.innerHTML = '<p class="field-hint">«Вернуть» — пароль ученика сменится на тот, что он указал в заявке, и его браузер узнает об этом сам. «Отказать» — заявка помечается отклонённой.</p>' +
+        body.innerHTML = '<p class="field-hint">Система сама сверяет фразу из заявки с профилем: «✅ совпала» — можно смело возвращать; «⚠ не совпала» — реши сам. «Вернуть» — пароль сменится на указанный в заявке, и браузер ученика узнает об этом сам.</p>' +
           list37.map(function (r37) {
             const when37 = r37.created_at ? new Date(r37.created_at).toLocaleString('ru-RU') : '';
-            return '<div class="admin-row"><div class="admin-row-main"><b>👤 ' + esc(r37.login || '') + '</b>' +
-              '<small>🛟 Кодовая фраза: «' + esc(r37.hint || '') + '»' + (when37 ? ' · ' + when37 : '') + '</small></div>' +
+            const auto37 = r37.auto_ok === true
+              ? '<small style="color:#16a34a;">✅ Фраза совпала — проверила система</small>'
+              : (r37.stored_hint ? '<small style="color:#b45309;">⚠ Фраза не совпала — реши сам</small>' : '<small style="color:#b45309;">⚠ В профиле нет кодовой фразы — реши сам</small>');
+            return '<div class="admin-row"><div class="admin-row-main"><b>👤 ' + esc(r37.login || '') + '</b>' + auto37 +
+              '<small>✍️ Написал в заявке: «' + esc(r37.hint || '') + '»' + (when37 ? ' · ' + when37 : '') + '</small>' +
+              (r37.stored_hint ? '<small>🛟 В профиле: «' + esc(r37.stored_hint) + '»</small>' : '') + '</div>' +
               '<div class="admin-row-actions">' +
               '<button class="btn btn-sm" data-recov37="ok" data-id37="' + Number(r37.id) + '" style="background:#16a34a;color:#fff;">✅ Вернуть</button>' +
               '<button class="btn btn-sm btn-ghost" data-recov37="no" data-id37="' + Number(r37.id) + '">❌ Отказать</button>' +

@@ -61,17 +61,22 @@ create table if not exists public.user_login_log (
 );
 alter table public.user_login_log enable row level security;
 
--- Заявки на восстановление пароля: ученик присылает кодовую фразу и новый
--- пароль, Админ одобряет или отклоняет. Таблица невидима для сайта напрямую.
+-- Заявки на восстановление пароля: система сама сверяет кодовую фразу с той,
+-- что в профиле (с запасом на опечатки); несовпавшие уходят Админу на решение.
+-- Таблица невидима для сайта напрямую.
 create table if not exists public.user_recovery (
   id bigserial primary key,
   login text not null,
   hint text not null,
+  stored_hint text,
+  auto_ok boolean not null default false,
   new_pass text not null,
   status text not null default 'pending',
   created_at timestamptz not null default now()
 );
 alter table public.user_recovery enable row level security;
+alter table public.user_recovery add column if not exists stored_hint text;
+alter table public.user_recovery add column if not exists auto_ok boolean not null default false;
 create index if not exists user_recovery_login_idx on public.user_recovery (login, status);
 
 -- Сайт не должен видеть эти таблицы напрямую — только через функции.
@@ -360,7 +365,69 @@ begin
   return found;
 end $f$;
 
--- Заявка «Забыл пароль»: сверяем кодовую фразу и ставим заявку в очередь Админу.
+-- ---------- Сверка кодовых фраз (без внешних расширений) ----------
+-- Нормализация: нижний регистр, без пунктуации, пробелы схлопнуты.
+create or replace function public.l37_norm_hint(p text)
+returns text
+language sql immutable
+as $f$
+  select trim(regexp_replace(regexp_replace(lower(coalesce(p, '')), '[^а-яёa-z0-9]+', ' ', 'g'), ' +', ' ', 'g'))
+$f$;
+
+-- Расстояние Левенштейна (своё, чтобы не зависеть от fuzzystrmatch).
+create or replace function public.l37_lev37(a text, b text)
+returns int
+language plpgsql immutable
+as $f$
+declare
+  m int;
+  n int;
+  prev int[];
+  cur int[];
+begin
+  m := char_length(coalesce(a, ''));
+  n := char_length(coalesce(b, ''));
+  if m = 0 then return n; end if;
+  if n = 0 then return m; end if;
+  prev := array(select i - 1 from generate_series(1, m + 1) i);
+  for j in 1..n loop
+    cur := array_fill(j, array[m + 1]);
+    for i in 1..m loop
+      cur[i + 1] := least(
+        prev[i + 1] + 1,
+        cur[i] + 1,
+        prev[i] + (case when substr(a, i, 1) = substr(b, j, 1) then 0 else 1 end)
+      );
+    end loop;
+    prev := cur;
+  end loop;
+  return prev[m + 1];
+end $f$;
+
+-- «Система сама определила»: фраза совпала с запасом на опечатки/пунктуацию.
+create or replace function public.l37_hint_match(p_submitted text, p_stored text)
+returns boolean
+language plpgsql immutable
+as $f$
+declare
+  s text;
+  t text;
+  d int;
+  mx int;
+begin
+  s := public.l37_norm_hint(p_submitted);
+  t := public.l37_norm_hint(p_stored);
+  if s = '' or t = '' then return false; end if;
+  if s = t or position(s in t) > 0 or position(t in s) > 0 then return true; end if;
+  d := public.l37_lev37(s, t);
+  mx := greatest(char_length(s), char_length(t));
+  return d::float / mx <= 0.35;
+end $f$;
+
+-- Заявка «Забыл пароль»: система сверяет кодовую фразу с профилем сама.
+-- Совпала — Админ видит пометку «проверено системой». Не совпала — заявка
+-- всё равно уходит Админу (он решает лично). Отклоняются только заявки
+-- несуществующих имён, слишком короткие пароли и антиспам.
 create or replace function public.user_recovery_request(p_name text, p_hint text, p_new_password text)
 returns jsonb
 language plpgsql security definer set search_path = public, extensions
@@ -369,6 +436,7 @@ declare
   v_login text;
   v_hint text;
   v_stored text;
+  v_auto boolean;
   v_pending int;
   v_last timestamptz;
 begin
@@ -387,12 +455,6 @@ begin
   if not found then
     return jsonb_build_object('ok', false, 'reason', 'no_user');
   end if;
-  if coalesce(v_stored, '') = '' then
-    return jsonb_build_object('ok', false, 'reason', 'no_hint');
-  end if;
-  if lower(v_stored) <> lower(v_hint) then
-    return jsonb_build_object('ok', false, 'reason', 'wrong_hint');
-  end if;
   delete from public.user_recovery where created_at < now() - interval '1 day';
   select count(*) into v_pending from public.user_recovery
   where login = v_login and status = 'pending';
@@ -403,9 +465,10 @@ begin
   if v_last is not null and v_last > now() - interval '2 minutes' then
     return jsonb_build_object('ok', false, 'reason', 'wait');
   end if;
-  insert into public.user_recovery (login, hint, new_pass)
-  values (v_login, left(v_hint, 200), p_new_password);
-  return jsonb_build_object('ok', true);
+  v_auto := public.l37_hint_match(v_hint, coalesce(v_stored, ''));
+  insert into public.user_recovery (login, hint, stored_hint, auto_ok, new_pass)
+  values (v_login, left(v_hint, 200), nullif(trim(coalesce(v_stored, '')), ''), v_auto, p_new_password);
+  return jsonb_build_object('ok', true, 'auto', v_auto);
 end $f$;
 
 -- Проверка результата: что решила Админ по заявке ЭТОГО ученика с ЭТИМ новым
@@ -472,7 +535,8 @@ begin
     return jsonb_build_object('ok', false);
   end if;
   return coalesce(jsonb_agg(jsonb_build_object(
-    'id', r.id, 'login', r.login, 'hint', r.hint, 'created_at', r.created_at
+    'id', r.id, 'login', r.login, 'hint', r.hint, 'stored_hint', r.stored_hint,
+    'auto_ok', r.auto_ok, 'created_at', r.created_at
   ) order by r.id), '[]'::jsonb)
   from public.user_recovery r where r.status = 'pending';
 end $f$;
