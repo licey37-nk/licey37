@@ -8399,14 +8399,28 @@
               showFormError('register-error', '🛡 Защита не настроена: выполни скрипт supabase/user-security.sql в SQL Editor Supabase.');
               return;
             }
-            if (regRpc37.error || regRpc37.data !== true) {
+            const regAns37 = regRpc37.data;
+            const regOk37 = regAns37 === true || (regAns37 && typeof regAns37 === 'object' && regAns37.ok === true);
+            if (!regOk37) {
+              const reason37 = regAns37 && typeof regAns37 === 'object' ? String(regAns37.reason || '') : '';
+              const detail37 = regAns37 && typeof regAns37 === 'object' ? String(regAns37.detail || '') : '';
               const dupExact37 = users.some(function (u37) { return String(u37.name || '').trim().toLowerCase() === name.toLowerCase(); });
               const dupClash37 = users.some(function (u37) { return l37NameClash37(name, u37 && u37.name); });
-              showFormError('register-error', (dupExact37 || dupClash37)
-                ? (dupClash37
+              if (reason37 === 'exists') {
+                showFormError('register-error', '🔒 Это имя уже занято. Попробуй нажать «Войти» с этим именем и паролем — аккаунт мог уже создаться. Или возьми другой никнейм.');
+              } else if (reason37 === 'name_conflict') {
+                showFormError('register-error', '🚫 Это имя слишком похоже на уже зарегистрированный аккаунт. Введи имя и фамилию полностью или возьми другой никнейм.');
+              } else if (reason37 === 'bad_input') {
+                showFormError('register-error', '✍️ Проверь имя (до 60 символов) и пароль (от 4 символов).');
+              } else if (reason37 === 'server_error') {
+                showFormError('register-error', '⚠️ Ошибка сервера' + (detail37 ? ': ' + detail37.slice(0, 140) : '') + ' — скинь этот текст Админу.');
+              } else if (dupExact37 || dupClash37) {
+                showFormError('register-error', dupClash37
                   ? '🚫 Ученик с таким именем и фамилией уже зарегистрирован. Введи имя и фамилию полностью или придумай уникальный никнейм.'
-                  : 'Это имя уже занято — придумай другой никнейм.')
-                : '🙃 Сервер не принял регистрацию. Обычно это значит, что такое имя (или очень похожее) уже занято — попробуй другой никнейм или напиши имя и фамилию полностью. Если уверен, что имя свободно — попробуй ещё раз через минуту.');
+                  : 'Это имя уже занято — придумай другой никнейм.');
+              } else {
+                showFormError('register-error', '🙃 Сервер не принял регистрацию. Обычно это значит, что такое имя (или очень похожее) уже занято — попробуй другой никнейм или напиши имя и фамилию полностью. Если уверен, что имя свободно — попробуй ещё раз через минуту.');
+              }
               return;
             }
             try {
