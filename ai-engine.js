@@ -2104,7 +2104,7 @@
         var out = '';
         for (var i = 0; i < len; i++) out += skillRnd37(0, 9);
         return '🔢 PIN-код: `' + out + '`'; } },
-      { re: /(ник|придумай имя)/, fn: function () {
+      { re: /(придумай (ник|имя)|никнейм|( |^)ник( |$))/, fn: function () {
         var a = ['Быстрый', 'Ночной', 'Лунный', 'Огненный', 'Турбо', 'Космический', 'Тихий', 'Умный', 'Смешной', 'Стальной'];
         var b = ['Ёжик', 'Тигр', 'Сокол', 'Пингвин', 'Дракон', 'Лис', 'Кот', 'Волк', 'Панда', 'Феникс'];
         return '🎮 Вариант ника: **' + a[skillRnd37(0, 9)] + b[skillRnd37(0, 9)] + skillRnd37(1, 99) + '**'; } },
@@ -2224,6 +2224,76 @@
         return 'Всегда рад(а) помочь, ' + aiName() + '! 😊 Обращайся ещё.'; } },
       { re: /(^| )пока( |$)|до свидания|до встречи/, fn: function () {
         return 'Пока, ' + aiName() + '! Возвращайся — тут всегда интересно! 👋'; } },
+      /* --- математика: проценты, дроби, уравнения --- */
+      { re: /(\d+(?:[.,]\d+)?)\s*%\s*от\s*(\d+(?:[.,]\d+)?)/, fn: function (t, m) {
+        var p = parseFloat(m[1].replace(',', '.')), v = parseFloat(m[2].replace(',', '.'));
+        return '**' + p + '%** от **' + v + '** = **' + (Math.round(p * v) / 100) + '**'; } },
+      { re: /сколько\s+процентов\s+(\d+(?:[.,]\d+)?)\s+от\s+(\d+(?:[.,]\d+)?)/, fn: function (t, m) {
+        var a = parseFloat(m[1].replace(',', '.')), b = parseFloat(m[2].replace(',', '.'));
+        if (!b) return 'На ноль делить нельзя 😅';
+        return '**' + a + '** от **' + b + '** — это **' + (Math.round(a / b * 1000) / 10) + '%**'; } },
+      { re: /средн(ее|яя)\s+арифмет/, fn: function (t) {
+        var n = skillNums37(t);
+        if (n.length < 2) return 'Напиши хотя бы два числа: «среднее арифметическое 5 7 10».';
+        var s = 0; for (var i = 0; i < n.length; i++) s += n[i];
+        return 'Среднее арифметическое чисел ' + n.join(', ') + ' = **' + (Math.round(s / n.length * 100) / 100) + '**'; } },
+      { re: /округли\s+(\d+(?:[.,]\d+)?)/, fn: function (t, m) {
+        var v = parseFloat(m[1].replace(',', '.'));
+        return '**' + v + '** → до целых: **' + Math.round(v) + '**, до десятых: **' + (Math.round(v * 10) / 10) + '**, до сотых: **' + (Math.round(v * 100) / 100) + '**'; } },
+      { re: /фибоначчи\s+(\d+)/, fn: function (t, m) {
+        var n = Math.min(parseInt(m[1], 10) || 0, 78), a = 0, b = 1, out = [];
+        for (var i = 0; i < n; i++) { out.push(a); var c = a + b; a = b; b = c; }
+        return n ? 'Числа Фибоначчи (' + n + ' шт.): ' + out.join(', ') : 'Сколько чисел вывести? Например: «фибоначчи 10».'; } },
+      { re: /(квадрат|куб)\s+числа\s+(\d+)/, fn: function (t, m) {
+        var v = parseInt(m[2], 10);
+        return m[1] === 'квадрат' ? ('**' + v + '² = ' + (v * v) + '**') : ('**' + v + '³ = ' + (v * v * v) + '**'); } },
+      { re: /сократи\s+дробь\s+(\d+)\s*\/\s*(\d+)/, fn: function (t, m) {
+        var a = parseInt(m[1], 10), b = parseInt(m[2], 10);
+        if (!b) return 'Знаменатель не может быть нулём 😅';
+        var g = function (x, y) { return y ? g(y, x % y) : x; };
+        var d = g(Math.abs(a), Math.abs(b));
+        return 'Дробь **' + a + '/' + b + '** после сокращения: **' + (a / d) + '/' + (b / d) + '**'; } },
+      { re: /сравни\s+дроби\s+(\d+)\s*\/\s*(\d+)\s+и\s+(\d+)\s*\/\s*(\d+)/, fn: function (t, m) {
+        var a = +m[1], b = +m[2], c = +m[3], d = +m[4];
+        if (!b || !d) return 'Знаменатели не могут быть нулём 😅';
+        var l = a * d, r = c * b;
+        return 'Дроби **' + a + '/' + b + '** и **' + c + '/' + d + '**: ' + (l > r ? 'первая больше' : (l < r ? 'вторая больше' : 'они равны')); } },
+      { re: /квадратн[а-я]*\s+уравнение\s+(-?\d+(?:[.,]\d+)?)\s+(-?\d+(?:[.,]\d+)?)\s+(-?\d+(?:[.,]\d+)?)/, fn: function (t, m) {
+        var a = parseFloat(m[1].replace(',', '.')), b = parseFloat(m[2].replace(',', '.')), c = parseFloat(m[3].replace(',', '.'));
+        if (!a) return 'Коэффициент «a» не может быть нулём — тогда это не квадратное уравнение.';
+        var D = b * b - 4 * a * c;
+        if (D < 0) return 'Уравнение **' + a + 'x² + ' + b + 'x + ' + c + ' = 0**: дискриминант D = ' + D + ' < 0 — **действительных корней нет**.';
+        var x1 = (-b + Math.sqrt(D)) / (2 * a), x2 = (-b - Math.sqrt(D)) / (2 * a);
+        return 'Уравнение **' + a + 'x² + ' + b + 'x + ' + c + ' = 0**: D = ' + D + (D === 0 ? ', единственный корень **x = ' + (Math.round(x1 * 1000) / 1000) + '**' : ', корни **x₁ = ' + (Math.round(x1 * 1000) / 1000) + '** и **x₂ = ' + (Math.round(x2 * 1000) / 1000) + '**'); } },
+      { re: /(площадь|периметр)\s+прямоугольник[а-я]*\s+(\d+(?:[.,]\d+)?)\s+(?:и\s+)?(\d+(?:[.,]\d+)?)/, fn: function (t, m) {
+        var a = parseFloat(m[2].replace(',', '.')), b = parseFloat(m[3].replace(',', '.'));
+        return m[1] === 'площадь' ? ('Площадь прямоугольника ' + a + ' × ' + b + ' = **' + (Math.round(a * b * 100) / 100) + '**') : ('Периметр прямоугольника ' + a + ' × ' + b + ' = **' + (Math.round(2 * (a + b) * 100) / 100) + '**'); } },
+      { re: /(\d+(?:[.,]\d+)?)\s*(?:час(?:ов|а)?|ч)\s+в\s+минут|((?:\d+(?:[.,]\d+)?)\s*минут)\s+в\s+секунд/, fn: function (t, m) {
+        if (m[1] !== undefined) { var h = parseFloat(m[1].replace(',', '.')); return '**' + h + '** ч = **' + (h * 60) + '** мин = **' + (h * 3600) + '** с'; }
+        var mi = parseFloat(m[2].replace(',', '.')); return '**' + mi + '** мин = **' + (mi * 60) + '** с'; } },
+      /* --- праздники, пояса, дни жизни --- */
+      { re: /день\s+(программиста|учителя|знаний|космонавтики)/, fn: function (t, m) {
+        var d = skillMsk37(), y = d.getUTCFullYear();
+        var map = { 'программиста': [9, 13], 'учителя': [10, 5], 'знаний': [9, 1], 'космонавтики': [4, 12] };
+        var md = map[m[1]] || [9, 1];
+        var dt = new Date(Date.UTC(y, md[0] - 1, md[1]));
+        if (m[1] === 'программиста') dt = new Date(Date.UTC(y, 0, 256));
+        if (dt < d) dt = new Date(Date.UTC(y + 1, dt.getUTCMonth(), dt.getUTCDate()));
+        var days = Math.ceil((dt - d) / 86400000);
+        return '🎉 До Дня ' + m[1] + ' (' + skillPad2_37(dt.getUTCDate()) + '.' + skillPad2_37(dt.getUTCMonth() + 1) + '.' + dt.getUTCFullYear() + ') осталось **' + days + ' ' + skillPlural37(days, 'день', 'дня', 'дней') + '**'; } },
+      { re: /время\s+в\s+(лондоне|нью-йорке|токио|берлине|парике)/, fn: function (t, m) {
+        var off = { 'лондоне': -3, 'нью-йорке': -8, 'токио': 6, 'берлине': -2, 'парике': -2 }[m[1]];
+        var d = new Date(Date.now() + (3 + off) * 3600000);
+        return '🕒 В городе ' + m[1] + ' сейчас **' + skillPad2_37(d.getUTCHours()) + ':' + skillPad2_37(d.getUTCMinutes()) + '** (разница с мск ' + (off >= 0 ? '+' : '') + off + ' ч)'; } },
+      { re: /(случайная|рандомная)\s+буква/, fn: function () {
+        var abc = 'абвгдежзийклмнопрстуфхцчшщэюя';
+        return '🎲 Случайная буква: **' + abc.charAt(skillRnd37(0, abc.length - 1)).toUpperCase() + '**'; } },
+      { re: /сколько\s+мне\s+дней.{0,20}(\d{2}\.\d{2}\.\d{4})/, fn: function (t, m) {
+        var p = m[1].split('.');
+        var bd = new Date(Date.UTC(+p[2], +p[1] - 1, +p[0]));
+        var days = Math.floor((skillMsk37() - bd) / 86400000);
+        if (isNaN(days) || days < 0) return 'Проверь дату — формат ДД.ММ.ГГГГ.';
+        return 'Со дня рождения ' + m[1] + ' прошло **' + days + ' ' + skillPlural37(days, 'день', 'дня', 'дней') + '** 🎂'; } },
       /* --- игра «угадай число»: проверка варианта (в самом конце) --- */
       { re: /\d+/, fn: function (t) {
         if (!aiSkillGuess37) return '';
