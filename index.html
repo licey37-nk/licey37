@@ -6591,7 +6591,10 @@
     function dbLoad(key, fallback) {
       try {
         const raw = localStorage.getItem(LS_PREFIX + key);
-        if (raw !== null) return JSON.parse(raw);
+        if (raw !== null) {
+          const parsed37 = JSON.parse(raw);
+          return parsed37 === null || parsed37 === undefined ? fallback : parsed37;
+        }
       } catch (e) {
         console.warn('dbLoad: повреждённые локальные данные по ключу', key, e);
       }
@@ -7142,6 +7145,10 @@
       } catch (eM) {
         payload = cloud === undefined ? null : cloud;
         try { console.warn('cloudSaveMerged: ошибка merge —', key, eM); } catch (eMc) {}
+        if ((payload === null || payload === undefined) && (MERGE_COLLECTION_KEYS37.indexOf(key) !== -1 || (typeof key === 'string' && key.indexOf('dm__') === 0))) {
+          l37DiagFail37('UPSERT', key, { code: 'MERGE_FAIL', message: 'сохранение отменено: ошибка слияния — защита от затирания' });
+          throw { code: 'MERGE_FAIL', message: 'merge failed' };
+        }
       }
       if (key === 'users' && Array.isArray(payload)) {
         payload = payload.map(function (u37) {
@@ -7672,7 +7679,10 @@
     }
 
     /* ============ ПОЛЬЗОВАТЕЛИ И СЕССИЯ ============ */
-    function getUsers() { return dbLoad('users', []); }
+    function getUsers() {
+      const list37 = dbLoad('users', []);
+      return Array.isArray(list37) ? list37 : [];
+    }
 
     /* ==== ⚡ КВАНТЫ: журнал транзакций, лимиты, защита от читеров ==== */
     const Q_LIMITS37 = { game: 50, homework: 30 };
@@ -8364,6 +8374,7 @@
         try {
           let users;
           try { users = await refreshUsersFromCloud(); } catch (eRu37) { try { console.warn('Регистрация: список пользователей недоступен —', eRu37); } catch (eLg37) {} users = getUsers(); }
+          if (!Array.isArray(users)) users = [];
           const taken = users.some(function (u) {
             return String(u.name || '').trim().toLowerCase() === name.toLowerCase();
           });
