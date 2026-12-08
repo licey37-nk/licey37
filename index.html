@@ -15702,7 +15702,8 @@ try {
     /* ============================================================
        ШАГ 5: СУПЕР-АДМИНКА
        ============================================================ */
-    const ADMIN_GATE37 = 'PASTE_WORKER_URL_HERE';
+    const ADMIN_SB_URL37 = atob('aHR0cHM6Ly9la3R5eGJuemtyZWVrZGpyZG5uay5zdXBhYmFzZS5jbw==');
+    const ADMIN_SB_KEY37 = atob('c2JfcHVibGlzaGFibGVfSlBJT1BTdktsQ2ppLW9pZTJLNnEzQV9TOXMxWk5aYg==');
     let adminActive = false;
     let adminAttempts = 0;
     let adminLockUntil = 0;
@@ -15774,15 +15775,13 @@ try {
     }
 
     function adminGateLogin37(password) {
-      if (!ADMIN_GATE37 || ADMIN_GATE37 === 'PASTE_WORKER_URL_HERE') {
-        return Promise.reject(new Error('gate-not-configured'));
-      }
-      return fetch(ADMIN_GATE37 + '/login', {
+      return fetch(ADMIN_SB_URL37 + '/rest/v1/rpc/admin_login', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ password: password })
+        headers: { 'Content-Type': 'application/json', apikey: ADMIN_SB_KEY37, Authorization: 'Bearer ' + ADMIN_SB_KEY37 },
+        body: JSON.stringify({ p_password: password })
       }).then(function (r) {
-        return r.json().then(function (j) { return { status: r.status, data: j }; });
+        if (r.status === 404) return { status: 404, data: { ok: false, error: 'not_configured' } };
+        return r.json().then(function (ok37) { return { status: 200, data: { ok: ok37 === true } }; });
       });
     }
 
@@ -15874,7 +15873,7 @@ try {
           if (!adminLockTimer37) adminLockTimer37 = setInterval(adminLockCountdown37, 500);
           adminLockCountdown37();
         } else if (res37.data && res37.data.error === 'not_configured') {
-          err.textContent = 'Сервис проверки не настроен: задай ADMIN_PASSWORD в воркере (см. cloudflare/README.md).';
+          err.textContent = 'Защита не настроена: выполни скрипт supabase/admin-security.sql в SQL Editor Supabase.';
         } else {
           adminAttempts++;
           if (adminAttempts >= 5) {
@@ -15886,10 +15885,8 @@ try {
             err.textContent = 'Неверный пароль. Осталось попыток: ' + (5 - adminAttempts) + '.';
           }
         }
-      }).catch(function (eG37) {
-        err.textContent = (eG37 && eG37.message === 'gate-not-configured')
-          ? 'Вход отключён: впиши URL воркера в ADMIN_GATE37 (см. cloudflare/README.md).'
-          : 'Не удалось связаться с сервисом проверки пароля.';
+      }).catch(function () {
+        err.textContent = 'Не удалось связаться с базой для проверки пароля.';
       });
     }
 
@@ -16354,9 +16351,37 @@ try {
     function renderAdminPass() {
       const body = document.getElementById('admin-tools-body');
       body.innerHTML =
-        '<p class="info-desc" style="margin-bottom:12px;">Пароль администратора теперь проверяется на сервере (Cloudflare Worker) и на сайте не хранится.</p>' +
-        '<p class="info-desc" style="margin-bottom:12px;">Смена пароля: Cloudflare Dashboard → Workers &amp; Pages → <b>l37-admin-gate</b> → Settings → Variables and Secrets → <b>ADMIN_PASSWORD</b> → Edit → Deploy. Новый пароль действует сразу и в админке портала, и в студии admin.html.</p>' +
-        '<p class="info-desc">Подробная инструкция — в файле <b>cloudflare/README.md</b> репозитория.</p>';
+        '<p class="info-desc" style="margin-bottom:12px;">Пароль администратора хранится и проверяется на сервере Supabase (bcrypt) — на сайте его нет.</p>' +
+        '<input type="password" id="adm-old-pass" class="input-field" placeholder="Текущий пароль" style="margin-bottom:10px;">' +
+        '<input type="password" id="adm-new-pass" class="input-field" placeholder="Новый пароль (минимум 8 символов)" style="margin-bottom:10px;">' +
+        '<input type="password" id="adm-new-pass2" class="input-field" placeholder="Повтори новый пароль" style="margin-bottom:12px;">' +
+        '<button class="btn btn-primary btn-block" id="adm-pass-save">🔑 Сохранить новый пароль</button>';
+      document.getElementById('adm-pass-save').addEventListener('click', function () {
+        const p0 = document.getElementById('adm-old-pass').value;
+        const p1 = document.getElementById('adm-new-pass').value;
+        const p2 = document.getElementById('adm-new-pass2').value;
+        if (p1.length < 8) { toast('Новый пароль слишком короткий — минимум 8 символов.', 'error'); return; }
+        if (p1 !== p2) { toast('Пароли не совпадают.', 'error'); return; }
+        fetch(ADMIN_SB_URL37 + '/rest/v1/rpc/admin_setpass', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', apikey: ADMIN_SB_KEY37, Authorization: 'Bearer ' + ADMIN_SB_KEY37 },
+          body: JSON.stringify({ p_old: p0, p_new: p1 })
+        }).then(function (r) {
+          return r.json().then(function (ok37) { return { status: r.status, ok: ok37 === true }; });
+        }).then(function (res) {
+          if (res.ok) {
+            adminLogAction('pass', 'Смена пароля администратора', null);
+            toast('🔑 Пароль админа обновлён!', 'success');
+            closeModal('modal-admin-tools');
+          } else if (res.status === 404) {
+            toast('Защита не настроена — выполни supabase/admin-security.sql в SQL Editor.', 'error');
+          } else {
+            toast('Текущий пароль неверен.', 'error');
+          }
+        }).catch(function () {
+          toast('Не удалось сохранить пароль — попробуй ещё раз.', 'error');
+        });
+      });
     }
 
     /* ---- Библиотека скриптов (Drawer) ---- */
@@ -22782,13 +22807,11 @@ try {
                 toast('👑 Супер-Админ допущен. Не забудь выключить тех. работы в панели!', 'success');
               } else {
                 err.textContent = (res.data && res.data.error === 'not_configured')
-                  ? '❌ Сервис проверки не настроен (см. cloudflare/README.md).'
+                  ? '❌ Защита не настроена: выполни supabase/admin-security.sql в SQL Editor.'
                   : '❌ Неверный мастер-пароль.';
               }
-            }).catch(function (eG37) {
-              err.textContent = (eG37 && eG37.message === 'gate-not-configured')
-                ? '❌ Вход отключён: впиши URL воркера в ADMIN_GATE37.'
-                : '❌ Нет связи с сервисом проверки пароля.';
+            }).catch(function () {
+              err.textContent = '❌ Нет связи с базой для проверки пароля.';
             });
           }
           zone.querySelector('#l37-maint-go37').addEventListener('click', tryLogin37);

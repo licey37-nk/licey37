@@ -361,7 +361,6 @@ console.log('Переводов Квантов:', QUANT_TXS.length);</textarea>
   /* ==== Supabase REST (та же база site_content, что и портал) ==== */
   var SB_URL = atob('aHR0cHM6Ly9la3R5eGJuemtyZWVrZGpyZG5uay5zdXBhYmFzZS5jbw==');
   var SB_KEY = atob('c2JfcHVibGlzaGFibGVfSlBJT1BTdktsQ2ppLW9pZTJLNnEzQV9TOXMxWk5aYg==');
-  var ADMIN_GATE37 = 'PASTE_WORKER_URL_HERE'; /* URL воркера l37-admin-gate — см. cloudflare/README.md */
   var DB = {};
 
   function parseCloudVal(raw) {
@@ -480,15 +479,12 @@ console.log('Переводов Квантов:', QUANT_TXS.length);</textarea>
     return Promise.resolve(sha256HexJs37(s));
   }
   function gateLogin37(password) {
-    if (!ADMIN_GATE37 || ADMIN_GATE37 === 'PASTE_WORKER_URL_HERE') {
-      return Promise.reject(new Error('gate-not-configured'));
-    }
-    return fetch(ADMIN_GATE37 + '/login', {
+    return rest('/rpc/admin_login', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ password: password })
+      body: JSON.stringify({ p_password: password })
     }).then(function (r) {
-      return r.json().then(function (j) { return { status: r.status, data: j }; });
+      if (r.status === 404) return { status: 404, data: { ok: false, error: 'not_configured' } };
+      return r.json().then(function (ok37) { return { status: 200, data: { ok: ok37 === true } }; });
     });
   }
   function gateFail(msg) {
@@ -535,7 +531,7 @@ console.log('Переводов Квантов:', QUANT_TXS.length);</textarea>
       }
       gateAttempts++;
       if (res.data && res.data.error === 'not_configured') {
-        gateFail('❌ Сервис проверки не настроен: задай ADMIN_PASSWORD в воркере (см. cloudflare/README.md).');
+        gateFail('❌ Защита не настроена: выполни скрипт supabase/admin-security.sql в SQL Editor Supabase.');
       } else if (gateAttempts >= 5) {
         gateLockUntil = Date.now() + 60000;
         gateAttempts = 0;
@@ -544,12 +540,8 @@ console.log('Переводов Квантов:', QUANT_TXS.length);</textarea>
       } else {
         gateFail('❌ Неверный мастер-пароль Супер-Админа. Осталось попыток: ' + (5 - gateAttempts) + '.');
       }
-    }).catch(function (e) {
-      if (e && e.message === 'gate-not-configured') {
-        gateFail('❌ Вход отключён: впиши URL воркера в ADMIN_GATE37 (см. cloudflare/README.md).');
-      } else {
-        gateFail('Ошибка проверки — нет связи с сервисом входа.');
-      }
+    }).catch(function () {
+      gateFail('Ошибка проверки — нет связи с базой.');
     })
       .then(function () { if (btn && Date.now() >= gateLockUntil) { btn.disabled = false; btn.textContent = '🔓 Войти в студию'; } });
   }
