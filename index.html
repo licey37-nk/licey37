@@ -6843,13 +6843,33 @@
       let dbErr37 = null;
       try {
         const probe37 = 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
-        const up37 = await sb37.from(TABLE).upsert({ key: DIAG_PROBE_KEY37, value: { ts: Date.now(), probe: probe37 } }, { onConflict: 'key' });
-        if (up37.error) throw up37.error;
-        const back37 = await sb37.from(TABLE).select('value').eq('key', DIAG_PROBE_KEY37).maybeSingle();
-        if (back37.error) throw back37.error;
-        const rawVal37 = back37.data && back37.data.value !== undefined && back37.data.value !== null ? back37.data.value : null;
-        const probeVal = parseCloudVal(rawVal37);
-        if (!((probeVal && typeof probeVal === 'object' && probeVal.probe === probe37) || String(rawVal37 === null ? '' : rawVal37).indexOf(probe37) !== -1)) throw { code: 'MISMATCH', message: 'Записанное значение не совпало с прочитанным: записано ' + probe37 + ', прочитано ' + JSON.stringify(rawVal37) };
+        const tokP37 = (typeof l37UserToken37 === 'function') ? l37UserToken37() : '';
+        const admP37 = (typeof l37AdminPass37 === 'string') ? l37AdminPass37 : '';
+        let wroteProbe37 = false;
+        if (tokP37 || admP37) {
+          const rpcP37 = await sb37.rpc('content_save', { p_key: DIAG_PROBE_KEY37, p_value: { ts: Date.now(), probe: probe37 }, p_token: tokP37, p_admin_password: admP37 });
+          if (rpcP37 && rpcP37.error) throw rpcP37.error;
+          if (rpcP37 && rpcP37.data && rpcP37.data.ok === false) throw { code: 'WRITE_DENIED', message: 'Запись в облако заблокирована — перезайди в аккаунт (токен истёк).' };
+          wroteProbe37 = true;
+        } else {
+          try {
+            const up37 = await sb37.from(TABLE).upsert({ key: DIAG_PROBE_KEY37, value: { ts: Date.now(), probe: probe37 } }, { onConflict: 'key' });
+            if (up37.error) throw up37.error;
+            wroteProbe37 = true;
+          } catch (eGu37) {
+            if (!(eGu37 && (eGu37.code === '42501' || eGu37.code === 'PGRST202'))) throw eGu37;
+          }
+        }
+        if (wroteProbe37) {
+          const back37 = await sb37.from(TABLE).select('value').eq('key', DIAG_PROBE_KEY37).maybeSingle();
+          if (back37.error) throw back37.error;
+          const rawVal37 = back37.data && back37.data.value !== undefined && back37.data.value !== null ? back37.data.value : null;
+          const probeVal = parseCloudVal(rawVal37);
+          if (!((probeVal && typeof probeVal === 'object' && probeVal.probe === probe37) || String(rawVal37 === null ? '' : rawVal37).indexOf(probe37) !== -1)) throw { code: 'MISMATCH', message: 'Записанное значение не совпало с прочитанным: записано ' + probe37 + ', прочитано ' + JSON.stringify(rawVal37) };
+        } else {
+          const rd37 = await sb37.from(TABLE).select('value').eq('key', 'users').limit(1);
+          if (rd37.error) throw rd37.error;
+        }
       } catch (e37) {
         dbErr37 = e37;
       }
@@ -6866,6 +6886,176 @@
         l37DiagOk37('UPSERT+SELECT успешны, Realtime задержан — доставку ведёт HTTP-сверка каждые 1,5 сек', '🟢 Облако OK · синхронизация активна');
       }
     }
+
+    /* ============================================================
+       ШИФРОВАНИЕ ПЕРЕПИСКИ (AES-256-GCM).
+       Ключ выдаёт база (RPC chat_key) только вошедшим ученикам.
+       В облако тексты уходят зашифрованными (префикс "enc1:"), при приёме
+       расшифровываются — ученики видят обычный текст. Старые незашифрованные
+       сообщения остаются как есть. Если WebCrypto недоступен или защиты ещё
+       нет (скрипт не запущен) — всё работает по-старому, без шифра.
+       ============================================================ */
+    const L37_ENC_PREFIX37 = 'enc1:';
+    let l37AesKeyPromise37 = null;
+
+    function l37UserToken37() {
+      try { return localStorage.getItem(LS_PREFIX + 'user_token') || ''; } catch (eTk37) { return ''; }
+    }
+
+    function l37IsChatKey37(key37) {
+      return key37 === 'chat' || key37 === 'pchat' || key37 === 'dms' || (typeof key37 === 'string' && key37.indexOf('dm__') === 0);
+    }
+
+    function l37B6437(bytes37) {
+      let s37 = '';
+      for (let i37 = 0; i37 < bytes37.length; i37++) s37 += String.fromCharCode(bytes37[i37]);
+      return btoa(s37);
+    }
+
+    function l37UnB6437(str37) {
+      const bin37 = atob(str37);
+      const out37 = new Uint8Array(bin37.length);
+      for (let i37 = 0; i37 < bin37.length; i37++) out37[i37] = bin37.charCodeAt(i37);
+      return out37;
+    }
+
+    function l37ChatKeyRpc37() {
+      const tok37 = l37UserToken37();
+      if (!tok37 || !sb37) return Promise.resolve(null);
+      return sb37.rpc('chat_key', { p_token: tok37 }).then(function (r37) {
+        if (r37 && r37.error) return null;
+        const hex37 = r37 && r37.data;
+        if (typeof hex37 !== 'string' || !/^[0-9a-f]{64}$/.test(hex37)) return null;
+        const raw37 = new Uint8Array(32);
+        for (let i37 = 0; i37 < 32; i37++) raw37[i37] = parseInt(hex37.substr(i37 * 2, 2), 16);
+        return crypto.subtle.importKey('raw', raw37, { name: 'AES-GCM' }, false, ['encrypt', 'decrypt']);
+      }).catch(function () { return null; });
+    }
+
+    function l37GetAesKey37() {
+      if (!(window.crypto && crypto.subtle && typeof TextEncoder !== 'undefined' && typeof TextDecoder !== 'undefined')) return Promise.resolve(null);
+      if (!l37AesKeyPromise37) {
+        l37AesKeyPromise37 = l37ChatKeyRpc37().then(function (k37) {
+          if (!k37) { setTimeout(function () { l37AesKeyPromise37 = null; }, 60000); }
+          return k37;
+        }).catch(function () { l37AesKeyPromise37 = null; return null; });
+      }
+      return l37AesKeyPromise37;
+    }
+
+    async function l37EncText37(text37) {
+      try {
+        if (typeof text37 !== 'string' || text37 === '' || text37.indexOf(L37_ENC_PREFIX37) === 0) return text37;
+        const key37 = await l37GetAesKey37();
+        if (!key37) return text37;
+        const iv37 = crypto.getRandomValues(new Uint8Array(12));
+        const ct37 = await crypto.subtle.encrypt({ name: 'AES-GCM', iv: iv37 }, key37, new TextEncoder().encode(text37));
+        return L37_ENC_PREFIX37 + l37B6437(iv37) + '.' + l37B6437(new Uint8Array(ct37));
+      } catch (eEn37) { return text37; }
+    }
+
+    async function l37DecText37(text37) {
+      try {
+        if (typeof text37 !== 'string' || text37.indexOf(L37_ENC_PREFIX37) !== 0) return text37;
+        const key37 = await l37GetAesKey37();
+        if (!key37) return text37;
+        const parts37 = text37.substr(L37_ENC_PREFIX37.length).split('.');
+        if (parts37.length !== 2) return text37;
+        const pt37 = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: l37UnB6437(parts37[0]) }, key37, l37UnB6437(parts37[1]));
+        return new TextDecoder().decode(pt37);
+      } catch (eDe37) { return text37; }
+    }
+
+    async function l37EncMsg37(m37) {
+      try {
+        if (!m37 || typeof m37 !== 'object' || Array.isArray(m37)) return m37;
+        const out37 = Object.assign({}, m37);
+        let changed37 = false;
+        if (typeof out37.text === 'string' && out37.text.indexOf(L37_ENC_PREFIX37) !== 0) {
+          const e137 = await l37EncText37(out37.text);
+          if (e137 !== out37.text) { out37.text = e137; changed37 = true; }
+        }
+        if (out37.replyTo && typeof out37.replyTo === 'object' && typeof out37.replyTo.text === 'string' && out37.replyTo.text.indexOf(L37_ENC_PREFIX37) !== 0) {
+          const e237 = await l37EncText37(out37.replyTo.text);
+          if (e237 !== out37.replyTo.text) { out37.replyTo = Object.assign({}, out37.replyTo, { text: e237 }); changed37 = true; }
+        }
+        if (typeof out37.photo === 'string' && out37.photo.indexOf('data:') === 0 && out37.photo.indexOf(L37_ENC_PREFIX37) !== 0) {
+          const e337 = await l37EncText37(out37.photo);
+          if (e337 !== out37.photo) { out37.photo = e337; changed37 = true; }
+        }
+        return changed37 ? out37 : m37;
+      } catch (eEm37) { return m37; }
+    }
+
+    async function l37DecMsg37(m37) {
+      try {
+        if (!m37 || typeof m37 !== 'object' || Array.isArray(m37)) return m37;
+        const out37 = Object.assign({}, m37);
+        let changed37 = false;
+        if (typeof out37.text === 'string' && out37.text.indexOf(L37_ENC_PREFIX37) === 0) {
+          const d137 = await l37DecText37(out37.text);
+          if (d137 !== out37.text) { out37.text = d137; changed37 = true; }
+        }
+        if (out37.replyTo && typeof out37.replyTo === 'object' && typeof out37.replyTo.text === 'string' && out37.replyTo.text.indexOf(L37_ENC_PREFIX37) === 0) {
+          const d237 = await l37DecText37(out37.replyTo.text);
+          if (d237 !== out37.replyTo.text) { out37.replyTo = Object.assign({}, out37.replyTo, { text: d237 }); changed37 = true; }
+        }
+        if (typeof out37.photo === 'string' && out37.photo.indexOf(L37_ENC_PREFIX37) === 0) {
+          const d337 = await l37DecText37(out37.photo);
+          if (d337 !== out37.photo) { out37.photo = d337; changed37 = true; }
+        }
+        return changed37 ? out37 : m37;
+      } catch (eDm37) { return m37; }
+    }
+
+    async function l37EncArr37(key37, arr37) {
+      if (!Array.isArray(arr37) || !l37IsChatKey37(key37)) return arr37;
+      let changed37 = false;
+      const out37 = new Array(arr37.length);
+      for (let i37 = 0; i37 < arr37.length; i37++) {
+        out37[i37] = await l37EncMsg37(arr37[i37]);
+        if (out37[i37] !== arr37[i37]) changed37 = true;
+      }
+      return changed37 ? out37 : arr37;
+    }
+
+    async function l37DecVal37(key37, val37) {
+      if (!Array.isArray(val37) || !l37IsChatKey37(key37)) return val37;
+      let changed37 = false;
+      const out37 = new Array(val37.length);
+      for (let i37 = 0; i37 < val37.length; i37++) {
+        out37[i37] = await l37DecMsg37(val37[i37]);
+        if (out37[i37] !== val37[i37]) changed37 = true;
+      }
+      return changed37 ? out37 : val37;
+    }
+
+    async function l37DecryptLocal37() {
+      try {
+        const keys37 = [];
+        for (let i37 = 0; i37 < localStorage.length; i37++) {
+          const k37 = localStorage.key(i37);
+          if (!k37 || k37.indexOf(LS_PREFIX) !== 0) continue;
+          const short37 = k37.substr(LS_PREFIX.length);
+          if (l37IsChatKey37(short37)) keys37.push(short37);
+        }
+        let touched37 = false;
+        for (let j37 = 0; j37 < keys37.length; j37++) {
+          const raw37 = readLs(keys37[j37]);
+          if (!Array.isArray(raw37) || !raw37.length) continue;
+          const dec37 = await l37DecVal37(keys37[j37], raw37);
+          if (dec37 !== raw37) { try { writeLs(keys37[j37], dec37); touched37 = true; } catch (eW37) {} }
+        }
+        if (touched37) {
+          try { renderChat(); } catch (eR137) {}
+          try { renderProductChat(); } catch (eR237) {}
+          try { renderActiveChatMessages(); } catch (eR337) {}
+          try { renderDms(); } catch (eR437) {}
+        }
+      } catch (eDl37) {}
+    }
+
+    setTimeout(function () { try { l37DecryptLocal37(); } catch (e37) {} }, 2500);
 
     /* ============================================================
        ЕДИНЫЙ КАНАЛ ЗАПИСИ В ОБЛАКО: cloudSaveMerged(key, mergeFn).
@@ -6913,21 +7103,34 @@
           if (key === 'posts' && (typeof l37PostPullGuard37 === 'undefined' || !l37PostPullGuard37) && typeof l37SyncSend === 'function') l37SyncSend('new_post', { key: key, ts: Date.now() });
         } catch (eNp38) {}
       };
+      let payloadEnc37 = payload;
+      try { payloadEnc37 = await l37EncArr37(key, payload); } catch (eEnc37) { payloadEnc37 = payload; }
+      const saveViaRpc37 = async function () {
+        const tok37 = (typeof l37UserToken37 === 'function') ? l37UserToken37() : '';
+        const adm37 = (typeof l37AdminPass37 === 'string') ? l37AdminPass37 : '';
+        let r37;
+        try { r37 = await sb37.rpc('content_save', { p_key: key, p_value: payloadEnc37, p_token: tok37, p_admin_password: adm37 }); } catch (eRpc37) { r37 = { error: eRpc37 }; }
+        if (r37 && r37.error) {
+          const code37 = String((r37.error && (r37.error.code || r37.error.status)) || '');
+          if (code37 === 'PGRST202' || code37 === '404' || code37 === '42883') {
+            const legacy37 = await sb37.from(TABLE).upsert({ key: key, value: payloadEnc37 }, { onConflict: 'key' });
+            if (legacy37.error) throw legacy37.error;
+            return true;
+          }
+          throw r37.error;
+        }
+        if (r37 && r37.data && r37.data.ok === false) throw { code: 'SAVE_DENIED', message: r37.data.reason || 'auth' };
+        return true;
+      };
       try {
-        const answer = await sb37
-          .from(TABLE)
-          .upsert({ key: key, value: payload }, { onConflict: 'key' });
-        if (answer.error) throw answer.error;
+        await saveViaRpc37();
         l37DiagOk37('UPSERT ' + key);
         broadcast37();
         return payload;
       } catch (e) {
         try { await new Promise(function (r37) { setTimeout(r37, 1000); }); } catch (eW37) {}
         try {
-          const answer2 = await sb37
-            .from(TABLE)
-            .upsert({ key: key, value: payload }, { onConflict: 'key' });
-          if (answer2.error) throw answer2.error;
+          await saveViaRpc37();
           l37DiagOk37('UPSERT ' + key + ' (повтор)');
           broadcast37();
           return payload;
@@ -6974,10 +7177,11 @@
         if (answer.error) throw answer.error;
         if (answer.data && answer.data.value !== undefined && answer.data.value !== null) {
           const parsedVal37 = parseCloudVal(answer.data.value);
+          const decVal37 = await l37DecVal37(key, parsedVal37);
           try {
-            localStorage.setItem(LS_PREFIX + key, JSON.stringify(parsedVal37));
+            localStorage.setItem(LS_PREFIX + key, JSON.stringify(decVal37));
           } catch (e) { /* ignore */ }
-          return parsedVal37;
+          return decVal37;
         }
       } catch (e) {
         l37DiagFail37('SELECT', key, e);
@@ -7188,11 +7392,13 @@
         if (keys && keys.length) query = query.in('key', keys);
         const answer = await query;
         if (answer.error) throw answer.error;
-        (answer.data || []).forEach(function (row) {
+        for (const row of (answer.data || [])) {
           if (row && row.key !== undefined && row.value !== undefined && DEVICE_LOCAL_KEYS.indexOf(row.key) === -1) {
-            mergeIntoStorage(row.key, row.value);
+            const rowParsed37 = typeof row.value === 'string' ? parseCloudVal(row.value) : row.value;
+            const rowDec37 = await l37DecVal37(row.key, rowParsed37);
+            mergeIntoStorage(row.key, rowDec37);
           }
-        });
+        }
       } catch (e) {
         l37DiagFail37('SELECT', Array.isArray(keys) ? keys.join(',') : 'ALL', e);
         console.warn('pullAll: облако недоступно, работаем на localStorage —', e && e.message);
@@ -7272,12 +7478,14 @@
       liveSyncBusy = false;
     }
 
-    function handleRealtimeRow(row) {
+    async function handleRealtimeRow(row) {
       try {
         if (!row || row.key === undefined || row.value === undefined) return;
         if (DEVICE_LOCAL_KEYS.indexOf(row.key) !== -1) return;
         const before = liveSyncSnapshot();
-        mergeIntoStorage(row.key, row.value);
+        const rowParsed37 = typeof row.value === 'string' ? parseCloudVal(row.value) : row.value;
+        const rowDec37 = await l37DecVal37(row.key, rowParsed37);
+        mergeIntoStorage(row.key, rowDec37);
         if (row.key === 'market_hidden') { try { applyMarketVisibility37(); } catch (eMv37) { /* тихо */ } }
         if (row.key === 'ai_hidden') { try { applyAiVisibility37(); } catch (eAv37) { /* тихо */ } }
         if (liveSyncSnapshot() !== before) { refreshActiveViews(); refreshChatViews(); try { l37NotifyKeyChanged37(row.key); } catch (eNk37) { /* тихо */ } }
@@ -7476,6 +7684,22 @@
       } catch (eRpc37) {
         return { error: true };
       }
+    }
+
+    /* Защита от одинаковых имён: имя И фамилия совпали с уже занятыми */
+    function l37NameToks37(s37) {
+      return String(s37 || '').toLowerCase().replace(/ё/g, 'е').replace(/[^0-9a-zа-я]+/gi, ' ').trim().split(/\s+/).filter(Boolean);
+    }
+    function l37TokNear37(x37, y37) {
+      if (!x37 || !y37) return false;
+      return x37 === y37 || y37.indexOf(x37) === 0 || x37.indexOf(y37) === 0;
+    }
+    function l37NameClash37(a37, b37) {
+      const t137 = l37NameToks37(a37), t237 = l37NameToks37(b37);
+      if (t137.length < 2 || t237.length < 2) return false;
+      const direct37 = l37TokNear37(t137[0], t237[0]) && l37TokNear37(t137[t137.length - 1], t237[t237.length - 1]);
+      const reversed37 = t137[0] === t237[t237.length - 1] && t137[t137.length - 1] === t237[0];
+      return direct37 || reversed37;
     }
 
     function statusFor(points) {
@@ -8005,6 +8229,11 @@
             showFormError('register-error', 'Это имя уже занято — придумай другой никнейм.');
             return;
           }
+          const clash37 = users.some(function (u37) { return l37NameClash37(name, u37 && u37.name); });
+          if (clash37) {
+            showFormError('register-error', '🚫 Ученик с таким именем и фамилией уже зарегистрирован. Введи имя и фамилию полностью и без сокращений или придумай уникальный никнейм.');
+            return;
+          }
 
           if (sb37) {
             const regBirth37 = ((document.getElementById('reg-birth') || {}).value || '').trim() || null;
@@ -8014,9 +8243,18 @@
               return;
             }
             if (regRpc37.error || regRpc37.data !== true) {
-              showFormError('register-error', 'Это имя уже занято — придумай другой никнейм.');
+              showFormError('register-error', users.some(function (u37) { return l37NameClash37(name, u37 && u37.name); })
+                ? '🚫 Ученик с таким именем и фамилией уже зарегистрирован. Введи имя и фамилию полностью или придумай уникальный никнейм.'
+                : 'Это имя уже занято — придумай другой никнейм.');
               return;
             }
+            try {
+              const autoLogin37 = await l37UserRpc37('user_login', { p_name: name, p_password: password });
+              if (autoLogin37 && autoLogin37.data && autoLogin37.data.ok === true && autoLogin37.data.token) {
+                try { localStorage.setItem(LS_PREFIX + 'user_token', autoLogin37.data.token); } catch (eAt37) { /* тихо */ }
+                try { l37AesKeyPromise37 = null; } catch (eAk37) { /* тихо */ }
+              }
+            } catch (eAl37) { /* тихо */ }
           }
 
           const user = {
@@ -9220,15 +9458,17 @@
           return;
         }
         const list = getList('ideas');
-        list.push({
+        const newItem37 = {
           id: makeId('idea'),
           text: text,
           mode: ideaMode,
           name: ideaMode === 'open' && user ? user.name : 'Аноним',
           classId: ideaMode === 'open' && user ? classIdOf(user.grade, user.letter) : null,
           createdAt: Date.now()
-        });
+        };
+        list.push(newItem37);
         dbSave('ideas', list);
+        if (sb37 && !user) { try { l37UserRpc37('guest_submit', { p_key: 'ideas', p_item: newItem37 }); } catch (eGs37) { /* тихо */ } }
         textarea.value = '';
         toast('Идея отправлена! Спасибо, что заботишься о лицее 💙', 'success');
       });
@@ -9309,8 +9549,10 @@
         if (!isValidClass(grade, letter)) { showFormError('apply-error', 'Класс: цифра 1–11 и буква только А, Б, В, Г или Д.'); return; }
         if (contact.length < 3) { showFormError('apply-error', 'Введи контакт для связи (Telegram или ник на портале).'); return; }
         const list = getList('applications');
-        list.push({ id: makeId('app'), event: applyEventTitle, fio: fio, classId: classIdOf(grade, letter), contact: contact, createdAt: Date.now() });
+        const newItem37 = { id: makeId('app'), event: applyEventTitle, fio: fio, classId: classIdOf(grade, letter), contact: contact, createdAt: Date.now() };
+        list.push(newItem37);
         dbSave('applications', list);
+        if (sb37 && !getCurrentUser()) { try { l37UserRpc37('guest_submit', { p_key: 'applications', p_item: newItem37 }); } catch (eGs37) { /* тихо */ } }
         closeModal('modal-apply');
         e.target.reset();
         toast('✍️ Заявка на «' + applyEventTitle + '» отправлена!', 'success');
@@ -10863,7 +11105,7 @@
       }
     } catch (ePv37) { try { console.error('Privacy module:', ePv37); } catch (e2) {} }
 
-    function sendDm() {
+    async function sendDm() {
       const user = getCurrentUser();
       if (!user || !currentDmPartner) return;
       if (isUserBlocked(currentDmPartner)) { toast('🚫 Пользователь заблокирован — отправка недоступна.', 'error'); return; }
@@ -10896,9 +11138,10 @@
       };
       arr.push(newMsg37);
       saveDmMsgs(user.id, currentDmPartner, arr);
-      instantSend('msg', { chatKey: dmCloudKey(user.id, currentDmPartner), msg: newMsg37 });
+      const encOut37 = await l37EncMsg37(newMsg37);
+      instantSend('msg', { chatKey: dmCloudKey(user.id, currentDmPartner), msg: encOut37 });
       instantSend('row', { key: dmCloudKey(user.id, currentDmPartner) });
-      try { if (typeof l37SyncSend === 'function') l37SyncSend('new_dm', { chatKey: dmCloudKey(user.id, currentDmPartner), msg: newMsg37, from: user.id, to: currentDmPartner, ts: Date.now() }); } catch (eNdS37) {}
+      try { if (typeof l37SyncSend === 'function') l37SyncSend('new_dm', { chatKey: dmCloudKey(user.id, currentDmPartner), msg: encOut37, from: user.id, to: currentDmPartner, ts: Date.now() }); } catch (eNdS37) {}
       input.value = '';
       try { clearDmDraft37(user.id, currentDmPartner); } catch (eCd37) {}
       clearDmCompose();
@@ -12176,9 +12419,11 @@
           });
         });
         instantChannel.on('broadcast', { event: 'msg' }, function (msg) {
+          (async function () {
           try {
             const p = msg && msg.payload;
             if (!p || !p.chatKey || !p.msg || !p.msg.id) return;
+            p.msg = await l37DecMsg37(p.msg);
             const arr = readLs(p.chatKey);
             const list = Array.isArray(arr) ? arr : [];
             if (list.some(function (m) { return m && m.id === p.msg.id; })) return;
@@ -12191,6 +12436,7 @@
             try { renderActiveChatMessages(); } catch (eRa37) {}
             try { if (typeof lp37NewMsgToast === 'function') lp37NewMsgToast(p.chatKey, p.msg); } catch (eT37) {}
           } catch (eIm37) {}
+          })();
         });
         instantChannel.on('broadcast', { event: 'vchunk' }, function (msg) {
           /* Части эфемерного голосового сообщения: складываем и сохраняем только локально */
@@ -12320,9 +12566,10 @@
     }
 
     /* Дозапись входящего сообщения в локальное хранилище: строго без дублей по msg.id */
-    function l37MergeIncomingDm37(p) {
+    async function l37MergeIncomingDm37(p) {
       try {
         if (!p || !p.chatKey || !p.msg || !p.msg.id) return false;
+        p.msg = await l37DecMsg37(p.msg);
         const stored = readLs(p.chatKey);
         const arr = Array.isArray(stored) ? stored : [];
         if (arr.some(function (m) { return m && m.id === p.msg.id; })) return false;
@@ -12339,11 +12586,11 @@
     }
 
     /* Входящее личное сообщение: мгновенная отрисовка + ✓✓ + счётчики + тост */
-    function l37HandleNewDm37(p) {
+    async function l37HandleNewDm37(p) {
       try {
         const user = getCurrentUser();
         if (!user || !p || !p.msg || p.msg.from === user.id) return;
-        const added = l37MergeIncomingDm37(p);
+        const added = await l37MergeIncomingDm37(p);
         if (!added) return;
         try { playDmSound37('in'); } catch (eSn37) { /* тихо */ }
         try {
@@ -15877,13 +16124,15 @@ try {
         }
         const user = getCurrentUser();
         const list = getList('compliments');
-        list.push({
+        const newItem37 = {
           id: makeId('comp'), toId: toId, toName: toName,
           fromName: compMode === 'open' && user ? user.name : 'Тайный друг 🕵️',
           fromClass: compMode === 'open' && user ? classIdOf(user.grade, user.letter) : '',
           sticker: compSticker, text: text, ts: Date.now()
-        });
+        };
+        list.push(newItem37);
         dbSave('compliments', list);
+        if (sb37 && !user) { try { l37UserRpc37('guest_submit', { p_key: 'compliments', p_item: newItem37 }); } catch (eGs37) { /* тихо */ } }
         document.getElementById('comp-text').value = '';
         renderCompliments();
         toast('💌 Открытка отправлена: ' + toName + '!', 'success');
