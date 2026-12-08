@@ -7126,10 +7126,12 @@
     async function cloudSaveMerged(key, mergeFn) {
       if (!sb37) return null;
       let cloud = null;
+      let selectOk37 = false;
       try {
         const fresh = await sb37.from(TABLE).select('value').eq('key', key).maybeSingle();
         if (fresh.error) throw fresh.error;
         cloud = fresh.data ? parseCloudVal(fresh.data.value) : null;
+        selectOk37 = true;
         l37DiagOk37('SELECT ' + key);
       } catch (eSel) {
         l37DiagFail37('SELECT', key, eSel);
@@ -7159,6 +7161,10 @@
           if (key === 'posts' && (typeof l37PostPullGuard37 === 'undefined' || !l37PostPullGuard37) && typeof l37SyncSend === 'function') l37SyncSend('new_post', { key: key, ts: Date.now() });
         } catch (eNp38) {}
       };
+      if (!selectOk37 && Array.isArray(payload) && (MERGE_COLLECTION_KEYS37.indexOf(key) !== -1 || (typeof key === 'string' && key.indexOf('dm__') === 0))) {
+        l37DiagFail37('UPSERT', key, { code: 'SELECT_FAIL', message: 'сохранение отменено: не удалось прочитать свежие данные — защита от затирания' });
+        throw { code: 'SELECT_FAIL', message: 'cloud unreadable' };
+      }
       let payloadEnc37 = payload;
       try { payloadEnc37 = await l37EncArr37(key, payload); } catch (eEnc37) { payloadEnc37 = payload; }
       const saveViaRpc37 = async function () {
@@ -8356,7 +8362,8 @@
         submitBtn.disabled = true;
 
         try {
-          const users = await refreshUsersFromCloud();
+          let users;
+          try { users = await refreshUsersFromCloud(); } catch (eRu37) { try { console.warn('Регистрация: список пользователей недоступен —', eRu37); } catch (eLg37) {} users = getUsers(); }
           const taken = users.some(function (u) {
             return String(u.name || '').trim().toLowerCase() === name.toLowerCase();
           });
@@ -8378,9 +8385,13 @@
               return;
             }
             if (regRpc37.error || regRpc37.data !== true) {
-              showFormError('register-error', users.some(function (u37) { return l37NameClash37(name, u37 && u37.name); })
-                ? '🚫 Ученик с таким именем и фамилией уже зарегистрирован. Введи имя и фамилию полностью или придумай уникальный никнейм.'
-                : 'Это имя уже занято — придумай другой никнейм.');
+              const dupExact37 = users.some(function (u37) { return String(u37.name || '').trim().toLowerCase() === name.toLowerCase(); });
+              const dupClash37 = users.some(function (u37) { return l37NameClash37(name, u37 && u37.name); });
+              showFormError('register-error', (dupExact37 || dupClash37)
+                ? (dupClash37
+                  ? '🚫 Ученик с таким именем и фамилией уже зарегистрирован. Введи имя и фамилию полностью или придумай уникальный никнейм.'
+                  : 'Это имя уже занято — придумай другой никнейм.')
+                : '🌐 Сервер не принял регистрацию — проверь интернет и попробуй ещё раз через минуту.');
               return;
             }
             try {
@@ -8427,15 +8438,18 @@
           saveUsers(users);
           try { if (typeof l37SyncSend === 'function') l37SyncSend('user_registered', { uid: user.id, name: user.name, ts: Date.now() }); } catch (eUr37) {}
           setSessionUserId(user.id);
-          closeModal('modal-register');
-          resetRegisterForm();
-          updateAuthUI();
-          updateStats();
-          renderProfileTab();
-          toast('🚀 Добро пожаловать в Лицей №37, ' + user.name + '!', 'success');
+          try {
+            closeModal('modal-register');
+            resetRegisterForm();
+            updateAuthUI();
+            updateStats();
+            renderProfileTab();
+            toast('🚀 Добро пожаловать в Лицей №37, ' + user.name + '!', 'success');
+          } catch (eUi37) { try { console.warn('Регистрация: интерфейс —', eUi37); } catch (eLg37) {} }
         } catch (err) {
           console.warn('Регистрация: ошибка', err);
-          showFormError('register-error', 'Что-то пошло не так. Попробуй ещё раз — данные сохранятся локально даже без сети.');
+          const why37 = err && err.message ? String(err.message).slice(0, 140) : '';
+          showFormError('register-error', '😢 Не получилось создать аккаунт' + (why37 ? ': ' + why37 : ' — попробуй ещё раз') + '. Данные сохраняются на устройстве даже без сети.');
         } finally {
           submitBtn.disabled = false;
         }
