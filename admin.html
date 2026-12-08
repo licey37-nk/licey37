@@ -397,20 +397,54 @@ console.log('Переводов Квантов:', QUANT_TXS.length);</textarea>
       throw e;
     });
   }
+  var adminMasterPass37 = '';
   function upsertKey(key, value) {
-    return rest('/site_content?on_conflict=key', {
+    if (key === 'users' && Array.isArray(value)) {
+      value = value.map(function (u) {
+        if (!u || typeof u !== 'object') return u;
+        var c = Object.assign({}, u);
+        delete c.passwordHash;
+        delete c.birthDate;
+        delete c.recoveryHint;
+        return c;
+      });
+    }
+    return rest('/rpc/content_save', {
       method: 'POST',
-      headers: { Prefer: 'resolution=merge-duplicates' },
-      body: JSON.stringify([{ key: key, value: value }])
+      body: JSON.stringify({ p_key: key, p_value: value, p_token: null, p_admin_password: adminMasterPass37 })
     }).then(function (r) {
+      if (r.status === 404) {
+        return rest('/site_content?on_conflict=key', {
+          method: 'POST',
+          headers: { Prefer: 'resolution=merge-duplicates' },
+          body: JSON.stringify([{ key: key, value: value }])
+        }).then(function (r2) {
+          if (!r2.ok) throw new Error('UPSERT HTTP ' + r2.status);
+          DB[key] = value;
+          return true;
+        });
+      }
       if (!r.ok) throw new Error('UPSERT HTTP ' + r.status);
-      DB[key] = value;
-      return true;
+      return r.json().then(function (d) {
+        if (d && d.ok === false) throw new Error('ЗАПИСЬ ЗАПРЕЩЕНА: ' + (d.reason || 'auth'));
+        DB[key] = value;
+        return true;
+      });
     });
   }
   function deleteKey(key) {
-    return rest('/site_content?key=' + encodeURIComponent('eq.' + key), { method: 'DELETE' })
-      .then(function (r) { if (!r.ok) throw new Error('DELETE HTTP ' + r.status); delete DB[key]; return true; });
+    return rest('/rpc/content_delete', {
+      method: 'POST',
+      body: JSON.stringify({ p_key: key, p_admin_password: adminMasterPass37 })
+    }).then(function (r) {
+      if (r.status === 404) {
+        return rest('/site_content?key=' + encodeURIComponent('eq.' + key), { method: 'DELETE' })
+          .then(function (r2) { if (!r2.ok) throw new Error('DELETE HTTP ' + r2.status); delete DB[key]; return true; });
+      }
+      if (!r.ok) throw new Error('DELETE HTTP ' + r.status);
+      delete DB[key];
+      return true;
+    });
   }
 
   /* ==== Вход по мастер-паролю ==== */
@@ -517,6 +551,7 @@ console.log('Переводов Квантов:', QUANT_TXS.length);</textarea>
     gateLogin37(val).then(function (res) {
       if (res.status === 200 && res.data && res.data.ok) {
         gateAttempts = 0;
+        adminMasterPass37 = val;
         try { sessionStorage.setItem('lp37_admin_full', '1'); } catch (e) {}
         try { sessionStorage.setItem('lp37_admin_token', res.data.token || ''); } catch (eT37) {}
         inp.value = '';
@@ -1584,9 +1619,9 @@ console.log('Переводов Квантов:', QUANT_TXS.length);</textarea>
   });
 
   /* ==== Старт ==== */
-  var authed = false;
-  try { authed = sessionStorage.getItem('lp37_admin_full') === '1'; } catch (e) {}
-  if (authed) enter();
+  /* Мастер-пароль хранится только в памяти страницы: после перезагрузки
+     нужен короткий повторный вход (запись в облако идёт под этим паролем). */
+  try { sessionStorage.removeItem('lp37_admin_full'); } catch (e) {}
 
   /* ==== Экспорт для автотестов (jsdom) ==== */
   window.__l37admin37 = {

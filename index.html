@@ -5782,9 +5782,75 @@
       <div class="modal-footer-link">
         Нет аккаунта? <a id="go-to-register">Зарегистрируйся</a>
       </div>
+      <div class="modal-footer-link" style="margin-top:-6px;">
+        <a id="go-to-recovery37">Забыли пароль? Восстановить</a>
+      </div>
       <div class="modal-divider">или</div>
       <div class="admin-row">
         <button class="btn btn-admin btn-block" id="admin-login-btn">👑 Админ</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- МОДАЛКА: СМЕНА ПАРОЛЯ УЧЕНИКА -->
+  <div class="modal" id="modal-pass37" aria-modal="true" role="dialog">
+    <div class="modal-content">
+      <button class="modal-close" data-close-modal="modal-pass37">✕</button>
+      <div class="modal-head">
+        <div class="modal-icon">🔐</div>
+        <h3>Сменить пароль</h3>
+        <p>Сначала старый пароль, потом новый.</p>
+      </div>
+      <div class="form-error" id="pass37-error"></div>
+      <form id="pass37-form">
+        <div class="field">
+          <label for="pass37-old">Старый пароль</label>
+          <input type="password" id="pass37-old" placeholder="Твой текущий пароль" autocomplete="current-password" required>
+        </div>
+        <div class="field">
+          <label for="pass37-new">Новый пароль (минимум 4 символа)</label>
+          <input type="password" id="pass37-new" placeholder="Придумай новый пароль" autocomplete="new-password" required>
+        </div>
+        <div class="field">
+          <label for="pass37-new2">Повтори новый пароль</label>
+          <input type="password" id="pass37-new2" placeholder="Ещё раз новый пароль" autocomplete="new-password" required>
+        </div>
+        <button type="submit" class="btn btn-primary btn-block">🔐 Сменить пароль</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- МОДАЛКА: ВОССТАНОВЛЕНИЕ ПАРОЛЯ (заявка Админу) -->
+  <div class="modal" id="modal-recovery37" aria-modal="true" role="dialog">
+    <div class="modal-content">
+      <button class="modal-close" data-close-modal="modal-recovery37">✕</button>
+      <div class="modal-head">
+        <div class="modal-icon">🛟</div>
+        <h3>Восстановить пароль</h3>
+        <p>Укажи кодовую фразу из профиля и новый пароль. Система сама сверит фразу; заявка в любом случае уйдёт Админу — как только он её одобрит, пароль сменится прямо в этом окне.</p>
+      </div>
+      <div class="form-error" id="recovery37-error"></div>
+      <form id="recovery37-form">
+        <div class="field">
+          <label for="recovery37-name">Имя и фамилия (как в профиле)</label>
+          <input type="text" id="recovery37-name" placeholder="Например: Иван Петров" autocomplete="username" required>
+        </div>
+        <div class="field">
+          <label for="recovery37-hint">Кодовая фраза (сверяется автоматически; даже если ошибёшься — заявку увидит Админ)</label>
+          <input type="text" id="recovery37-hint" maxlength="200" placeholder="Например: у меня есть кот" required>
+        </div>
+        <div class="field">
+          <label for="recovery37-new">Новый пароль (минимум 4 символа)</label>
+          <input type="password" id="recovery37-new" placeholder="Придумай новый пароль" autocomplete="new-password" required>
+        </div>
+        <div class="field">
+          <label for="recovery37-new2">Повтори новый пароль</label>
+          <input type="password" id="recovery37-new2" placeholder="Ещё раз новый пароль" autocomplete="new-password" required>
+        </div>
+        <button type="submit" class="btn btn-primary btn-block">🛟 Отправить заявку Админу</button>
+      </form>
+      <div id="recovery37-wait" style="display:none; text-align:center; padding:6px 0 2px;">
+        <p class="field-hint">⏳ Заявка отправлена. Как только Админ нажмёт «Вернуть», пароль сменится автоматически — окно можно не закрывать.</p>
       </div>
     </div>
   </div>
@@ -6777,13 +6843,33 @@
       let dbErr37 = null;
       try {
         const probe37 = 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
-        const up37 = await sb37.from(TABLE).upsert({ key: DIAG_PROBE_KEY37, value: { ts: Date.now(), probe: probe37 } }, { onConflict: 'key' });
-        if (up37.error) throw up37.error;
-        const back37 = await sb37.from(TABLE).select('value').eq('key', DIAG_PROBE_KEY37).maybeSingle();
-        if (back37.error) throw back37.error;
-        const rawVal37 = back37.data && back37.data.value !== undefined && back37.data.value !== null ? back37.data.value : null;
-        const probeVal = parseCloudVal(rawVal37);
-        if (!((probeVal && typeof probeVal === 'object' && probeVal.probe === probe37) || String(rawVal37 === null ? '' : rawVal37).indexOf(probe37) !== -1)) throw { code: 'MISMATCH', message: 'Записанное значение не совпало с прочитанным: записано ' + probe37 + ', прочитано ' + JSON.stringify(rawVal37) };
+        const tokP37 = (typeof l37UserToken37 === 'function') ? l37UserToken37() : '';
+        const admP37 = (typeof l37AdminPass37 === 'string') ? l37AdminPass37 : '';
+        let wroteProbe37 = false;
+        if (tokP37 || admP37) {
+          const rpcP37 = await sb37.rpc('content_save', { p_key: DIAG_PROBE_KEY37, p_value: { ts: Date.now(), probe: probe37 }, p_token: tokP37, p_admin_password: admP37 });
+          if (rpcP37 && rpcP37.error) throw rpcP37.error;
+          if (rpcP37 && rpcP37.data && rpcP37.data.ok === false) throw { code: 'WRITE_DENIED', message: 'Запись в облако заблокирована — перезайди в аккаунт (токен истёк).' };
+          wroteProbe37 = true;
+        } else {
+          try {
+            const up37 = await sb37.from(TABLE).upsert({ key: DIAG_PROBE_KEY37, value: { ts: Date.now(), probe: probe37 } }, { onConflict: 'key' });
+            if (up37.error) throw up37.error;
+            wroteProbe37 = true;
+          } catch (eGu37) {
+            if (!(eGu37 && (eGu37.code === '42501' || eGu37.code === 'PGRST202'))) throw eGu37;
+          }
+        }
+        if (wroteProbe37) {
+          const back37 = await sb37.from(TABLE).select('value').eq('key', DIAG_PROBE_KEY37).maybeSingle();
+          if (back37.error) throw back37.error;
+          const rawVal37 = back37.data && back37.data.value !== undefined && back37.data.value !== null ? back37.data.value : null;
+          const probeVal = parseCloudVal(rawVal37);
+          if (!((probeVal && typeof probeVal === 'object' && probeVal.probe === probe37) || String(rawVal37 === null ? '' : rawVal37).indexOf(probe37) !== -1)) throw { code: 'MISMATCH', message: 'Записанное значение не совпало с прочитанным: записано ' + probe37 + ', прочитано ' + JSON.stringify(rawVal37) };
+        } else {
+          const rd37 = await sb37.from(TABLE).select('value').eq('key', 'users').limit(1);
+          if (rd37.error) throw rd37.error;
+        }
       } catch (e37) {
         dbErr37 = e37;
       }
@@ -6800,6 +6886,223 @@
         l37DiagOk37('UPSERT+SELECT успешны, Realtime задержан — доставку ведёт HTTP-сверка каждые 1,5 сек', '🟢 Облако OK · синхронизация активна');
       }
     }
+
+    /* ============================================================
+       ШИФРОВАНИЕ ПЕРЕПИСКИ (AES-256-GCM). ОДИН ДИАЛОГ — ОДИН КЛЮЧ.
+       Классный чат и маркет — общий ключ (RPC chat_key), личные диалоги
+       (dm__*) — свой ключ у каждой пары (RPC chat_key_for): его выдаёт база
+       только участникам диалога, чужие ЛС расшифровать нельзя. В облако
+       тексты уходят зашифрованными (префикс "enc1:"), при приёме
+       расшифровываются — ученики видят обычный текст. Старые записи ЛС,
+       зашифрованные общим ключом, читаются в последний раз по нему же.
+       Если WebCrypto недоступен или защиты ещё нет (скрипт не запущен) —
+       всё работает по-старому, без шифра.
+       ============================================================ */
+    const L37_ENC_PREFIX37 = 'enc1:';
+    const l37AesKeyCache37 = {};
+    function l37ClearAesKeys37() { try { for (const k37 in l37AesKeyCache37) delete l37AesKeyCache37[k37]; } catch (eCk37) {} }
+
+    function l37UserToken37() {
+      try { return localStorage.getItem(LS_PREFIX + 'user_token') || ''; } catch (eTk37) { return ''; }
+    }
+
+    function l37IsChatKey37(key37) {
+      return key37 === 'chat' || key37 === 'pchat' || key37 === 'dms' || (typeof key37 === 'string' && key37.indexOf('dm__') === 0);
+    }
+
+    function l37B6437(bytes37) {
+      let s37 = '';
+      for (let i37 = 0; i37 < bytes37.length; i37++) s37 += String.fromCharCode(bytes37[i37]);
+      return btoa(s37);
+    }
+
+    function l37UnB6437(str37) {
+      const bin37 = atob(str37);
+      const out37 = new Uint8Array(bin37.length);
+      for (let i37 = 0; i37 < bin37.length; i37++) out37[i37] = bin37.charCodeAt(i37);
+      return out37;
+    }
+
+    function l37ChatKeyRpc37() {
+      const tok37 = l37UserToken37();
+      if (!tok37 || !sb37) return Promise.resolve(null);
+      return sb37.rpc('chat_key', { p_token: tok37 }).then(function (r37) {
+        if (r37 && r37.error) return null;
+        const hex37 = r37 && r37.data;
+        if (typeof hex37 !== 'string' || !/^[0-9a-f]{64}$/.test(hex37)) return null;
+        const raw37 = new Uint8Array(32);
+        for (let i37 = 0; i37 < 32; i37++) raw37[i37] = parseInt(hex37.substr(i37 * 2, 2), 16);
+        return crypto.subtle.importKey('raw', raw37, { name: 'AES-GCM' }, false, ['encrypt', 'decrypt']);
+      }).catch(function () { return null; });
+    }
+
+    /* id собеседника из имени ключа dm__<idA>_<idB>: ищем СВОЙ id внутри */
+    function l37DmPartner37(keyName37) {
+      try {
+        const me37 = (typeof getCurrentUser === 'function') ? getCurrentUser() : null;
+        const myId37 = me37 && me37.id ? String(me37.id).trim().toLowerCase() : '';
+        if (!myId37) return '';
+        const body37 = String(keyName37 || '').slice(4);
+        const low37 = body37.toLowerCase();
+        if (low37.indexOf(myId37 + '_') === 0) return body37.substr(myId37.length + 1);
+        if (low37.indexOf('_' + myId37) === low37.length - myId37.length - 1) return body37.slice(0, body37.length - myId37.length - 1);
+        return '';
+      } catch (eP37) { return ''; }
+    }
+
+    function l37ChatKeyForRpc37(keyName37) {
+      const tok37 = l37UserToken37();
+      const partner37 = l37DmPartner37(keyName37);
+      if (!tok37 || !sb37 || !partner37) return Promise.resolve(null);
+      return sb37.rpc('chat_key_for', { p_key: keyName37, p_partner_id: partner37, p_token: tok37 }).then(function (r37) {
+        if (r37 && r37.error) return null;
+        const hex37 = r37 && r37.data;
+        if (typeof hex37 !== 'string' || !/^[0-9a-f]{64}$/.test(hex37)) return null;
+        const raw37 = new Uint8Array(32);
+        for (let i37 = 0; i37 < 32; i37++) raw37[i37] = parseInt(hex37.substr(i37 * 2, 2), 16);
+        return crypto.subtle.importKey('raw', raw37, { name: 'AES-GCM' }, false, ['encrypt', 'decrypt']);
+      }).catch(function () { return null; });
+    }
+
+    function l37GetAesKey37(keyName37) {
+      if (!(window.crypto && crypto.subtle && typeof TextEncoder !== 'undefined' && typeof TextDecoder !== 'undefined')) return Promise.resolve(null);
+      const name37 = (typeof keyName37 === 'string' && keyName37.indexOf('dm__') === 0) ? keyName37 : '__global__';
+      if (!l37AesKeyCache37[name37]) {
+        l37AesKeyCache37[name37] = (name37 === '__global__' ? l37ChatKeyRpc37() : l37ChatKeyForRpc37(name37))
+          .then(function (k37) {
+            if (!k37) { setTimeout(function () { delete l37AesKeyCache37[name37]; }, 60000); }
+            return k37;
+          }).catch(function () { delete l37AesKeyCache37[name37]; return null; });
+      }
+      return l37AesKeyCache37[name37];
+    }
+
+    async function l37EncText37(text37, keyName37) {
+      try {
+        if (typeof text37 !== 'string' || text37 === '' || text37.indexOf(L37_ENC_PREFIX37) === 0) return text37;
+        const key37 = await l37GetAesKey37(keyName37);
+        if (!key37) return text37;
+        const iv37 = crypto.getRandomValues(new Uint8Array(12));
+        const ct37 = await crypto.subtle.encrypt({ name: 'AES-GCM', iv: iv37 }, key37, new TextEncoder().encode(text37));
+        return L37_ENC_PREFIX37 + l37B6437(iv37) + '.' + l37B6437(new Uint8Array(ct37));
+      } catch (eEn37) { return text37; }
+    }
+
+    async function l37DecText37(text37, keyName37) {
+      try {
+        if (typeof text37 !== 'string' || text37.indexOf(L37_ENC_PREFIX37) !== 0) return text37;
+        const parts37 = text37.substr(L37_ENC_PREFIX37.length).split('.');
+        if (parts37.length !== 2) return text37;
+        const iv37 = l37UnB6437(parts37[0]);
+        const ct37 = l37UnB6437(parts37[1]);
+        const tryKeys37 = [];
+        const main37 = await l37GetAesKey37(keyName37);
+        if (main37) tryKeys37.push(main37);
+        /* Старые записи ЛС были зашифрованы общим ключом — пробуем его вторым */
+        if (typeof keyName37 === 'string' && keyName37.indexOf('dm__') === 0) {
+          const leg37 = await l37GetAesKey37(null);
+          if (leg37) tryKeys37.push(leg37);
+        }
+        for (let i37 = 0; i37 < tryKeys37.length; i37++) {
+          try {
+            const pt37 = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: iv37 }, tryKeys37[i37], ct37);
+            return new TextDecoder().decode(pt37);
+          } catch (eT37) { /* пробуем следующий ключ */ }
+        }
+        return text37;
+      } catch (eDe37) { return text37; }
+    }
+
+    async function l37EncMsg37(m37, keyName37) {
+      try {
+        if (!m37 || typeof m37 !== 'object' || Array.isArray(m37)) return m37;
+        const out37 = Object.assign({}, m37);
+        let changed37 = false;
+        if (typeof out37.text === 'string' && out37.text.indexOf(L37_ENC_PREFIX37) !== 0) {
+          const e137 = await l37EncText37(out37.text, keyName37);
+          if (e137 !== out37.text) { out37.text = e137; changed37 = true; }
+        }
+        if (out37.replyTo && typeof out37.replyTo === 'object' && typeof out37.replyTo.text === 'string' && out37.replyTo.text.indexOf(L37_ENC_PREFIX37) !== 0) {
+          const e237 = await l37EncText37(out37.replyTo.text, keyName37);
+          if (e237 !== out37.replyTo.text) { out37.replyTo = Object.assign({}, out37.replyTo, { text: e237 }); changed37 = true; }
+        }
+        if (typeof out37.photo === 'string' && out37.photo.indexOf('data:') === 0 && out37.photo.indexOf(L37_ENC_PREFIX37) !== 0) {
+          const e337 = await l37EncText37(out37.photo, keyName37);
+          if (e337 !== out37.photo) { out37.photo = e337; changed37 = true; }
+        }
+        return changed37 ? out37 : m37;
+      } catch (eEm37) { return m37; }
+    }
+
+    async function l37DecMsg37(m37, keyName37) {
+      try {
+        if (!m37 || typeof m37 !== 'object' || Array.isArray(m37)) return m37;
+        const out37 = Object.assign({}, m37);
+        let changed37 = false;
+        if (typeof out37.text === 'string' && out37.text.indexOf(L37_ENC_PREFIX37) === 0) {
+          const d137 = await l37DecText37(out37.text, keyName37);
+          if (d137 !== out37.text) { out37.text = d137; changed37 = true; }
+        }
+        if (out37.replyTo && typeof out37.replyTo === 'object' && typeof out37.replyTo.text === 'string' && out37.replyTo.text.indexOf(L37_ENC_PREFIX37) === 0) {
+          const d237 = await l37DecText37(out37.replyTo.text, keyName37);
+          if (d237 !== out37.replyTo.text) { out37.replyTo = Object.assign({}, out37.replyTo, { text: d237 }); changed37 = true; }
+        }
+        if (typeof out37.photo === 'string' && out37.photo.indexOf(L37_ENC_PREFIX37) === 0) {
+          const d337 = await l37DecText37(out37.photo, keyName37);
+          if (d337 !== out37.photo) { out37.photo = d337; changed37 = true; }
+        }
+        return changed37 ? out37 : m37;
+      } catch (eDm37) { return m37; }
+    }
+
+    async function l37EncArr37(key37, arr37) {
+      if (!Array.isArray(arr37) || !l37IsChatKey37(key37)) return arr37;
+      let changed37 = false;
+      const out37 = new Array(arr37.length);
+      for (let i37 = 0; i37 < arr37.length; i37++) {
+        out37[i37] = await l37EncMsg37(arr37[i37], key37);
+        if (out37[i37] !== arr37[i37]) changed37 = true;
+      }
+      return changed37 ? out37 : arr37;
+    }
+
+    async function l37DecVal37(key37, val37) {
+      if (!Array.isArray(val37) || !l37IsChatKey37(key37)) return val37;
+      let changed37 = false;
+      const out37 = new Array(val37.length);
+      for (let i37 = 0; i37 < val37.length; i37++) {
+        out37[i37] = await l37DecMsg37(val37[i37], key37);
+        if (out37[i37] !== val37[i37]) changed37 = true;
+      }
+      return changed37 ? out37 : val37;
+    }
+
+    async function l37DecryptLocal37() {
+      try {
+        const keys37 = [];
+        for (let i37 = 0; i37 < localStorage.length; i37++) {
+          const k37 = localStorage.key(i37);
+          if (!k37 || k37.indexOf(LS_PREFIX) !== 0) continue;
+          const short37 = k37.substr(LS_PREFIX.length);
+          if (l37IsChatKey37(short37)) keys37.push(short37);
+        }
+        let touched37 = false;
+        for (let j37 = 0; j37 < keys37.length; j37++) {
+          const raw37 = readLs(keys37[j37]);
+          if (!Array.isArray(raw37) || !raw37.length) continue;
+          const dec37 = await l37DecVal37(keys37[j37], raw37);
+          if (dec37 !== raw37) { try { writeLs(keys37[j37], dec37); touched37 = true; } catch (eW37) {} }
+        }
+        if (touched37) {
+          try { renderChat(); } catch (eR137) {}
+          try { renderProductChat(); } catch (eR237) {}
+          try { renderActiveChatMessages(); } catch (eR337) {}
+          try { renderDms(); } catch (eR437) {}
+        }
+      } catch (eDl37) {}
+    }
+
+    setTimeout(function () { try { l37DecryptLocal37(); } catch (e37) {} }, 2500);
 
     /* ============================================================
        ЕДИНЫЙ КАНАЛ ЗАПИСИ В ОБЛАКО: cloudSaveMerged(key, mergeFn).
@@ -6829,6 +7132,16 @@
         payload = cloud === undefined ? null : cloud;
         try { console.warn('cloudSaveMerged: ошибка merge —', key, eM); } catch (eMc) {}
       }
+      if (key === 'users' && Array.isArray(payload)) {
+        payload = payload.map(function (u37) {
+          if (!u37 || typeof u37 !== 'object') return u37;
+          const clean37 = Object.assign({}, u37);
+          delete clean37.passwordHash;
+          delete clean37.birthDate;
+          delete clean37.recoveryHint;
+          return clean37;
+        });
+      }
       const broadcast37 = function () {
         try { instantSend('row', { key: key }); } catch (eI37) {}
         try {
@@ -6837,26 +7150,42 @@
           if (key === 'posts' && (typeof l37PostPullGuard37 === 'undefined' || !l37PostPullGuard37) && typeof l37SyncSend === 'function') l37SyncSend('new_post', { key: key, ts: Date.now() });
         } catch (eNp38) {}
       };
+      let payloadEnc37 = payload;
+      try { payloadEnc37 = await l37EncArr37(key, payload); } catch (eEnc37) { payloadEnc37 = payload; }
+      const saveViaRpc37 = async function () {
+        const tok37 = (typeof l37UserToken37 === 'function') ? l37UserToken37() : '';
+        const adm37 = (typeof l37AdminPass37 === 'string') ? l37AdminPass37 : '';
+        let r37;
+        try { r37 = await sb37.rpc('content_save', { p_key: key, p_value: payloadEnc37, p_token: tok37, p_admin_password: adm37 }); } catch (eRpc37) { r37 = { error: eRpc37 }; }
+        if (r37 && r37.error) {
+          const code37 = String((r37.error && (r37.error.code || r37.error.status)) || '');
+          if (code37 === 'PGRST202' || code37 === '404' || code37 === '42883') {
+            const legacy37 = await sb37.from(TABLE).upsert({ key: key, value: payloadEnc37 }, { onConflict: 'key' });
+            if (legacy37.error) throw legacy37.error;
+            return true;
+          }
+          throw r37.error;
+        }
+        if (r37 && r37.data && r37.data.ok === false) throw { code: 'SAVE_DENIED', message: r37.data.reason || 'auth' };
+        return true;
+      };
       try {
-        const answer = await sb37
-          .from(TABLE)
-          .upsert({ key: key, value: payload }, { onConflict: 'key' });
-        if (answer.error) throw answer.error;
+        await saveViaRpc37();
         l37DiagOk37('UPSERT ' + key);
         broadcast37();
         return payload;
       } catch (e) {
         try { await new Promise(function (r37) { setTimeout(r37, 1000); }); } catch (eW37) {}
         try {
-          const answer2 = await sb37
-            .from(TABLE)
-            .upsert({ key: key, value: payload }, { onConflict: 'key' });
-          if (answer2.error) throw answer2.error;
+          await saveViaRpc37();
           l37DiagOk37('UPSERT ' + key + ' (повтор)');
           broadcast37();
           return payload;
         } catch (e2) {
           l37DiagFail37('UPSERT', key, e2);
+          if (e2 && e2.code === 'SAVE_DENIED' && e2.message === 'too_big' && typeof toast === 'function') {
+            try { toast('📦 Слишком большая запись — максимум 200 КБ на одну отправку в облако.', 'error'); } catch (eTb37) {}
+          }
           try { console.warn('cloudSaveMerged: облако недоступно даже после повтора, работаем локально —', key, e2 && e2.message); } catch (eW2) {}
         }
       }
@@ -6898,10 +7227,11 @@
         if (answer.error) throw answer.error;
         if (answer.data && answer.data.value !== undefined && answer.data.value !== null) {
           const parsedVal37 = parseCloudVal(answer.data.value);
+          const decVal37 = await l37DecVal37(key, parsedVal37);
           try {
-            localStorage.setItem(LS_PREFIX + key, JSON.stringify(parsedVal37));
+            localStorage.setItem(LS_PREFIX + key, JSON.stringify(decVal37));
           } catch (e) { /* ignore */ }
-          return parsedVal37;
+          return decVal37;
         }
       } catch (e) {
         l37DiagFail37('SELECT', key, e);
@@ -7112,11 +7442,13 @@
         if (keys && keys.length) query = query.in('key', keys);
         const answer = await query;
         if (answer.error) throw answer.error;
-        (answer.data || []).forEach(function (row) {
+        for (const row of (answer.data || [])) {
           if (row && row.key !== undefined && row.value !== undefined && DEVICE_LOCAL_KEYS.indexOf(row.key) === -1) {
-            mergeIntoStorage(row.key, row.value);
+            const rowParsed37 = typeof row.value === 'string' ? parseCloudVal(row.value) : row.value;
+            const rowDec37 = await l37DecVal37(row.key, rowParsed37);
+            mergeIntoStorage(row.key, rowDec37);
           }
-        });
+        }
       } catch (e) {
         l37DiagFail37('SELECT', Array.isArray(keys) ? keys.join(',') : 'ALL', e);
         console.warn('pullAll: облако недоступно, работаем на localStorage —', e && e.message);
@@ -7196,12 +7528,14 @@
       liveSyncBusy = false;
     }
 
-    function handleRealtimeRow(row) {
+    async function handleRealtimeRow(row) {
       try {
         if (!row || row.key === undefined || row.value === undefined) return;
         if (DEVICE_LOCAL_KEYS.indexOf(row.key) !== -1) return;
         const before = liveSyncSnapshot();
-        mergeIntoStorage(row.key, row.value);
+        const rowParsed37 = typeof row.value === 'string' ? parseCloudVal(row.value) : row.value;
+        const rowDec37 = await l37DecVal37(row.key, rowParsed37);
+        mergeIntoStorage(row.key, rowDec37);
         if (row.key === 'market_hidden') { try { applyMarketVisibility37(); } catch (eMv37) { /* тихо */ } }
         if (row.key === 'ai_hidden') { try { applyAiVisibility37(); } catch (eAv37) { /* тихо */ } }
         if (liveSyncSnapshot() !== before) { refreshActiveViews(); refreshChatViews(); try { l37NotifyKeyChanged37(row.key); } catch (eNk37) { /* тихо */ } }
@@ -7383,6 +7717,39 @@
         h = ((h << 5) + h + salted.charCodeAt(i)) | 0;
       }
       return 'fallback_' + Math.abs(h).toString(16);
+    }
+
+    /* Вызов серверной функции Supabase (user_security.sql) с понятными ошибками. */
+    async function l37UserRpc37(fn37, args37) {
+      if (!sb37) return { offline: true };
+      try {
+        const res37 = await sb37.rpc(fn37, args37);
+        if (res37.error) {
+          const code37 = String(res37.error.code || '');
+          const msg37 = String(res37.error.message || '');
+          if (code37 === 'PGRST202' || code37 === '404' || /could not find|does not exist|schema cache/i.test(msg37)) return { not_configured: true };
+          return { error: true };
+        }
+        return { data: res37.data };
+      } catch (eRpc37) {
+        return { error: true };
+      }
+    }
+
+    /* Защита от одинаковых имён: имя И фамилия совпали с уже занятыми */
+    function l37NameToks37(s37) {
+      return String(s37 || '').toLowerCase().replace(/ё/g, 'е').replace(/[^0-9a-zа-я]+/gi, ' ').trim().split(/\s+/).filter(Boolean);
+    }
+    function l37TokNear37(x37, y37) {
+      if (!x37 || !y37) return false;
+      return x37 === y37 || y37.indexOf(x37) === 0 || x37.indexOf(y37) === 0;
+    }
+    function l37NameClash37(a37, b37) {
+      const t137 = l37NameToks37(a37), t237 = l37NameToks37(b37);
+      if (t137.length < 2 || t237.length < 2) return false;
+      const direct37 = l37TokNear37(t137[0], t237[0]) && l37TokNear37(t137[t137.length - 1], t237[t237.length - 1]);
+      const reversed37 = t137[0] === t237[t237.length - 1] && t137[t137.length - 1] === t237[0];
+      return direct37 || reversed37;
     }
 
     function statusFor(points) {
@@ -7912,6 +8279,33 @@
             showFormError('register-error', 'Это имя уже занято — придумай другой никнейм.');
             return;
           }
+          const clash37 = users.some(function (u37) { return l37NameClash37(name, u37 && u37.name); });
+          if (clash37) {
+            showFormError('register-error', '🚫 Ученик с таким именем и фамилией уже зарегистрирован. Введи имя и фамилию полностью и без сокращений или придумай уникальный никнейм.');
+            return;
+          }
+
+          if (sb37) {
+            const regBirth37 = ((document.getElementById('reg-birth') || {}).value || '').trim() || null;
+            const regRpc37 = await l37UserRpc37('user_register', { p_name: name, p_password: password, p_birth: regBirth37 });
+            if (regRpc37.not_configured) {
+              showFormError('register-error', '🛡 Защита не настроена: выполни скрипт supabase/user-security.sql в SQL Editor Supabase.');
+              return;
+            }
+            if (regRpc37.error || regRpc37.data !== true) {
+              showFormError('register-error', users.some(function (u37) { return l37NameClash37(name, u37 && u37.name); })
+                ? '🚫 Ученик с таким именем и фамилией уже зарегистрирован. Введи имя и фамилию полностью или придумай уникальный никнейм.'
+                : 'Это имя уже занято — придумай другой никнейм.');
+              return;
+            }
+            try {
+              const autoLogin37 = await l37UserRpc37('user_login', { p_name: name, p_password: password });
+              if (autoLogin37 && autoLogin37.data && autoLogin37.data.ok === true && autoLogin37.data.token) {
+                try { localStorage.setItem(LS_PREFIX + 'user_token', autoLogin37.data.token); } catch (eAt37) { /* тихо */ }
+                try { if (typeof l37ClearAesKeys37 === 'function') l37ClearAesKeys37(); } catch (eAk37) { /* тихо */ }
+              }
+            } catch (eAl37) { /* тихо */ }
+          }
 
           const user = {
             id: 'u_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8),
@@ -7920,7 +8314,6 @@
             letter: userLetter37,
             role: isTeacher ? 'teacher' : 'student',
             homeroom: isTeacher ? homeroom37 : null,
-            passwordHash: await hashPassword(password),
             avatar: pendingAvatar,
             points: START_POINTS,
             status: 'Новичок',
@@ -7941,6 +8334,7 @@
           }
 
           user.registeredAt = Date.now();
+          if (!sb37) { try { user.passwordHash = await hashPassword(password); } catch (eH37) { /* тихо */ } }
           try { user.birthDate = ((document.getElementById('reg-birth') || {}).value || '').trim() || null; } catch (eBrR37) { user.birthDate = null; }
           try { if (typeof l37GenPayCode37 === 'function') user.payCode = l37GenPayCode37(users); } catch (ePcR37) { /* тихо */ }
           users.push(user);
@@ -7995,10 +8389,35 @@
             return;
           }
 
-          const hash = await hashPassword(password);
-          if (user.passwordHash !== hash) {
-            showFormError('login-error', 'Неверный пароль. Попробуй ещё раз.');
-            return;
+          if (sb37) {
+            const loginRpc37 = await l37UserRpc37('user_login', { p_name: name, p_password: password });
+            if (loginRpc37.not_configured) {
+              showFormError('login-error', '🛡 Защита не настроена: выполни скрипт supabase/user-security.sql в SQL Editor Supabase.');
+              return;
+            }
+            if (loginRpc37.error || !loginRpc37.data || loginRpc37.data.ok !== true) {
+              showFormError('login-error', loginRpc37.data && loginRpc37.data.locked
+                ? '⏳ Слишком много попыток входа — подожди пару минут и попробуй снова.'
+                : 'Неверный пароль. Попробуй ещё раз.');
+              return;
+            }
+            if (loginRpc37.data.birth && !user.birthDate) {
+              user.birthDate = loginRpc37.data.birth;
+              try { writeLs('users', users); } catch (eBrL37) { /* тихо */ }
+            }
+            if (loginRpc37.data.token) {
+              try { localStorage.setItem(LS_PREFIX + 'user_token', loginRpc37.data.token); } catch (eTk37) { /* тихо */ }
+            }
+            if (typeof loginRpc37.data.hint === 'string' && loginRpc37.data.hint && user.recoveryHint !== loginRpc37.data.hint) {
+              user.recoveryHint = loginRpc37.data.hint;
+              try { writeLs('users', users); } catch (eHn37) { /* тихо */ }
+            }
+          } else {
+            const hash = await hashPassword(password);
+            if (user.passwordHash !== hash) {
+              showFormError('login-error', 'Неверный пароль. Попробуй ещё раз.');
+              return;
+            }
           }
 
           if (user.role === 'teacher' && user.honor !== 'director' && isDirectorName37(user.name)) {
@@ -8019,6 +8438,157 @@
           showFormError('login-error', 'Что-то пошло не так. Попробуй ещё раз.');
         } finally {
           submitBtn.disabled = false;
+        }
+      });
+} catch (errInit37) { try { console.error("Инициализация модуля:", errInit37); } catch (eI37) {} }
+
+    /* ============ СМЕНА И ВОССТАНОВЛЕНИЕ ПАРОЛЯ ============ */
+    let l37RecoveryPoll37 = null;
+
+    function stopRecoveryPoll37() {
+      if (l37RecoveryPoll37) { clearInterval(l37RecoveryPoll37); l37RecoveryPoll37 = null; }
+    }
+
+    function openPassModal37() {
+      showFormError('pass37-error', '');
+      const f37 = document.getElementById('pass37-form');
+      if (f37) f37.reset();
+      openModal('modal-pass37');
+    }
+
+    function openRecoveryModal37() {
+      stopRecoveryPoll37();
+      showFormError('recovery37-error', '');
+      const wait37 = document.getElementById('recovery37-wait');
+      if (wait37) {
+        wait37.style.display = 'none';
+        wait37.innerHTML = '<p class="field-hint">⏳ Заявка отправлена. Как только Админ её одобрит, пароль сменится автоматически — окно можно не закрывать.</p>';
+      }
+      const f37 = document.getElementById('recovery37-form');
+      if (f37) f37.reset();
+      const nm37 = document.getElementById('login-name');
+      const inf37 = document.getElementById('recovery37-name');
+      if (nm37 && inf37 && nm37.value.trim()) inf37.value = nm37.value.trim();
+      closeModal('modal-login');
+      openModal('modal-recovery37');
+    }
+
+    function startRecoveryPoll37(name37, pass37) {
+      stopRecoveryPoll37();
+      const started37 = Date.now();
+      l37RecoveryPoll37 = setInterval(async function () {
+        const m37 = document.getElementById('modal-recovery37');
+        if (!m37 || !m37.classList.contains('open') || Date.now() - started37 > 10 * 60 * 1000) { stopRecoveryPoll37(); return; }
+        try {
+          const res37 = await l37UserRpc37('user_recovery_result', { p_name: name37, p_new_password: pass37 });
+          const st37 = res37 && res37.data && res37.data.state;
+          if (st37 === 'approved') {
+            stopRecoveryPoll37();
+            const wait37 = document.getElementById('recovery37-wait');
+            if (wait37) wait37.innerHTML = '<p class="field-hint">✅ Админ вернул доступ — пароль изменён! Закрой окно и нажми «Войти» с новым паролем.</p>';
+            const f37 = document.getElementById('recovery37-form');
+            if (f37) f37.reset();
+            toast('✅ Пароль изменён! Жми «Войти».', 'success');
+          } else if (st37 === 'denied') {
+            stopRecoveryPoll37();
+            const wait37 = document.getElementById('recovery37-wait');
+            if (wait37) wait37.innerHTML = '<p class="field-hint">❌ Админ отклонил заявку. Попроси Админа портала сбросить пароль лично.</p>';
+            toast('Админ отклонил заявку.', 'error');
+          }
+        } catch (ePl37) { /* тихо */ }
+      }, 5000);
+    }
+
+    try {
+      document.getElementById('go-to-recovery37').addEventListener('click', openRecoveryModal37);
+} catch (errInit37) { try { console.error("Инициализация модуля:", errInit37); } catch (eI37) {} }
+
+    try {
+      document.querySelectorAll('[data-close-modal="modal-recovery37"]').forEach(function (b37) {
+        b37.addEventListener('click', stopRecoveryPoll37);
+      });
+      window.addEventListener('beforeunload', stopRecoveryPoll37);
+} catch (errInit37) { try { console.error("Инициализация модуля:", errInit37); } catch (eI37) {} }
+
+    try {
+      document.getElementById('pass37-form').addEventListener('submit', async function (e37) {
+        e37.preventDefault();
+        const form37 = this;
+        const btn37 = form37.querySelector('button[type="submit"]');
+        const old37 = document.getElementById('pass37-old').value;
+        const p137 = document.getElementById('pass37-new').value;
+        const p237 = document.getElementById('pass37-new2').value;
+        if (p137.length < 4) { showFormError('pass37-error', 'Новый пароль — минимум 4 символа.'); return; }
+        if (p137 !== p237) { showFormError('pass37-error', 'Новые пароли не совпадают.'); return; }
+        let tok37 = null;
+        try { tok37 = localStorage.getItem(LS_PREFIX + 'user_token'); } catch (eT37) { /* тихо */ }
+        if (!sb37) { showFormError('pass37-error', 'Нет соединения с базой. Попробуй позже.'); return; }
+        if (!tok37) { showFormError('pass37-error', 'Сессия устарела — выйди и зайди в аккаунт заново, затем повтори.'); return; }
+        btn37.disabled = true;
+        try {
+          const ch37 = await l37UserRpc37('user_changepass', { p_token: tok37, p_old: old37, p_new: p137 });
+          if (ch37.not_configured) {
+            showFormError('pass37-error', '🛡 Защита ещё не настроена: выполни скрипт supabase/user-security.sql в SQL Editor Supabase.');
+            return;
+          }
+          if (ch37.error || ch37.data !== true) {
+            showFormError('pass37-error', 'Старый пароль неверный (или сессия устарела — зайди заново).');
+            return;
+          }
+          showFormError('pass37-error', '');
+          closeModal('modal-pass37');
+          form37.reset();
+          toast('🔐 Пароль изменён!', 'success');
+        } catch (eCp37) {
+          showFormError('pass37-error', 'Что-то пошло не так. Попробуй ещё раз.');
+        } finally {
+          btn37.disabled = false;
+        }
+      });
+} catch (errInit37) { try { console.error("Инициализация модуля:", errInit37); } catch (eI37) {} }
+
+    try {
+      document.getElementById('recovery37-form').addEventListener('submit', async function (e37) {
+        e37.preventDefault();
+        const btn37 = this.querySelector('button[type="submit"]');
+        const name37 = document.getElementById('recovery37-name').value.trim();
+        const hint37 = document.getElementById('recovery37-hint').value.trim();
+        const p137 = document.getElementById('recovery37-new').value;
+        const p237 = document.getElementById('recovery37-new2').value;
+        if (!name37 || !hint37) { showFormError('recovery37-error', 'Заполни имя и кодовую фразу.'); return; }
+        if (p137.length < 4) { showFormError('recovery37-error', 'Новый пароль — минимум 4 символа.'); return; }
+        if (p137 !== p237) { showFormError('recovery37-error', 'Пароли не совпадают.'); return; }
+        if (!sb37) { showFormError('recovery37-error', 'Нет соединения с базой. Попробуй позже.'); return; }
+        btn37.disabled = true;
+        try {
+          const req37 = await l37UserRpc37('user_recovery_request', { p_name: name37, p_hint: hint37, p_new_password: p137 });
+          if (req37.not_configured) {
+            showFormError('recovery37-error', '🛡 Защита ещё не настроена: выполни скрипт supabase/user-security.sql в SQL Editor Supabase.');
+            return;
+          }
+          if (req37.error || !req37.data || req37.data.ok !== true) {
+            const rsn37 = req37.data && req37.data.reason;
+            showFormError('recovery37-error',
+              rsn37 === 'no_user' ? 'Ученик с таким именем не найден.' :
+              rsn37 === 'short_pass' ? 'Новый пароль — минимум 4 символа.' :
+              rsn37 === 'too_many' ? 'Слишком много заявок — подожди, пока Админ разберёт старые.' :
+              rsn37 === 'wait' ? 'Ты только что отправлял заявку — подожди пару минут.' :
+              'Не удалось отправить заявку. Проверь данные и попробуй ещё раз.');
+            return;
+          }
+          showFormError('recovery37-error', '');
+          const waitBox37 = document.getElementById('recovery37-wait');
+          if (waitBox37) {
+            waitBox37.innerHTML = '<p class="field-hint">' + (req37.data.auto === true
+              ? '✅ Система сверила кодовую фразу — совпадает с профилем. Как только Админ нажмёт «Вернуть», пароль сменится автоматически — окно можно не закрывать.'
+              : '⏳ Заявка отправлена Админу (фразу он сверит сам). Как только он нажмёт «Вернуть», пароль сменится автоматически — окно можно не закрывать.') + '</p>';
+            waitBox37.style.display = '';
+          }
+          startRecoveryPoll37(name37, p137);
+        } catch (eRq37) {
+          showFormError('recovery37-error', 'Что-то пошло не так. Попробуй ещё раз.');
+        } finally {
+          btn37.disabled = false;
         }
       });
 } catch (errInit37) { try { console.error("Инициализация модуля:", errInit37); } catch (eI37) {} }
@@ -8177,12 +8747,14 @@
             '<div class="field"><label for="pf-mood">🎵 Статус-настроение (видно под ником и в чатах)</label><input type="text" id="pf-mood" maxlength="80" placeholder="Например: Готовлюсь к контрольной 💻" value="' + esc(user.mood || '') + '"></div>' +
             '<div class="field"><label for="pf-bday">🎂 День рождения (ДД.ММ — увидят одноклассники)</label><input type="text" id="pf-bday" maxlength="5" placeholder="Например: 14.03" value="' + esc(user.bday || '') + '"></div>' +
             '<div class="field"><label for="pf-birth37">🎂 Дата рождения (полная — для Цифрового паспорта)</label><input type="date" id="pf-birth37" style="font-size:16px;" value="' + esc(user.birthDate || '') + '"></div>' +
+            '<div class="field"><label for="pf-recovery37">🛟 Кодовая фраза для восстановления пароля (до 200 символов)</label><input type="text" id="pf-recovery37" maxlength="200" placeholder="Например: у меня есть кот" value="' + esc(user.recoveryHint || '') + '"><p class="field-hint">Понадобится, если забудешь пароль. Её увидит только Админ — в заявке на восстановление.</p></div>' +
             '<div class="field"><label>🎨 Обложка профиля (градиент)</label><div class="pf-cover-picker" id="pf-covers37"></div></div>' +
             '<label class="toggle-row"><input type="checkbox" id="pf-hidestatus"' + (user.hideStatus ? ' checked' : '') + '> 🕵️ Скрывать статус «В сети» и «Печатает...» от других</label>' +
             '<label class="toggle-row"><input type="checkbox" id="pf-hideread"' + (user.hideReadMarks ? ' checked' : '') + '> 🕵️ Скрывать отметку о прочтении (у других всегда остаётся 1 галочка ✓)</label>' +
             '<div class="field"><label>🏷️ Теги интересов (до 3)</label><div class="itags-row" id="pf-itags"></div><p class="field-hint">Будут видны в профиле и в поиске одноклассников.</p></div>' +
             '<label class="toggle-row"><input type="checkbox" id="pf-vol"' + (user.volunteer ? ' checked' : '') + '> 🤝 Готов помогать с предметами в Банке взаимопомощи</label>' +
             '<button class="btn btn-primary btn-block" id="pf-save" style="margin-top:12px;">💾 Сохранить изменения</button>' +
+            '<button type="button" class="btn btn-outline btn-block" id="pf-pass-btn37" style="margin-top:8px;">🔐 Сменить пароль</button>' +
           '</div>' +
           '<div class="card" id="pf-privacy-card37">' +
             '<h3 class="info-title">🔒 Настройки приватности — кто может мне писать</h3>' +
@@ -8627,7 +9199,21 @@
         u.bday = bM37 ? bM37[1] + '.' + bM37[2] : '';
       }
       const birthEl37 = document.getElementById('pf-birth37');
-      if (birthEl37) u.birthDate = (birthEl37.value || '').trim() || null;
+      if (birthEl37) {
+        u.birthDate = (birthEl37.value || '').trim() || null;
+        try {
+          const tok37 = localStorage.getItem(LS_PREFIX + 'user_token');
+          if (tok37 && sb37) sb37.rpc('user_setbirth', { p_token: tok37, p_birth: u.birthDate });
+        } catch (eSb37) { /* тихо */ }
+      }
+      const hintEl37 = document.getElementById('pf-recovery37');
+      if (hintEl37) {
+        u.recoveryHint = hintEl37.value.trim().slice(0, 200) || null;
+        try {
+          const tokH37 = localStorage.getItem(LS_PREFIX + 'user_token');
+          if (tokH37 && sb37) sb37.rpc('user_sethint', { p_token: tokH37, p_hint: u.recoveryHint || '' });
+        } catch (eSh37) { /* тихо */ }
+      }
       const hideVal = document.getElementById('pf-hidestatus');
       u.hideStatus = !!(hideVal && hideVal.checked);
       const hideReadVal = document.getElementById('pf-hideread');
@@ -8695,6 +9281,7 @@
         if (cuseBtn37) { const cv37 = (cuseBtn37.getAttribute('data-cuse37') || '').split('|'); if (cv37.length === 2) useCaseReward37(cv37[0], cv37[1]); return; }
         if (e.target.closest('#pf-delete-btn')) { deleteMyAccount(); return; }
         if (e.target.closest('#pf-photo-btn')) { document.getElementById('pf-photo').click(); return; }
+        if (e.target.closest('#pf-pass-btn37')) { openPassModal37(); return; }
         const avaBtn = e.target.closest('[data-pf-emoji]');
         if (avaBtn) { applyAvatar({ type: 'emoji', value: avaBtn.dataset.pfEmoji }); return; }
         if (e.target.closest('#pf-save')) { saveProfileChanges(); }
@@ -8921,15 +9508,17 @@
           return;
         }
         const list = getList('ideas');
-        list.push({
+        const newItem37 = {
           id: makeId('idea'),
           text: text,
           mode: ideaMode,
           name: ideaMode === 'open' && user ? user.name : 'Аноним',
           classId: ideaMode === 'open' && user ? classIdOf(user.grade, user.letter) : null,
           createdAt: Date.now()
-        });
+        };
+        list.push(newItem37);
         dbSave('ideas', list);
+        if (sb37 && !user) { try { l37UserRpc37('guest_submit', { p_key: 'ideas', p_item: newItem37 }); } catch (eGs37) { /* тихо */ } }
         textarea.value = '';
         toast('Идея отправлена! Спасибо, что заботишься о лицее 💙', 'success');
       });
@@ -9010,8 +9599,10 @@
         if (!isValidClass(grade, letter)) { showFormError('apply-error', 'Класс: цифра 1–11 и буква только А, Б, В, Г или Д.'); return; }
         if (contact.length < 3) { showFormError('apply-error', 'Введи контакт для связи (Telegram или ник на портале).'); return; }
         const list = getList('applications');
-        list.push({ id: makeId('app'), event: applyEventTitle, fio: fio, classId: classIdOf(grade, letter), contact: contact, createdAt: Date.now() });
+        const newItem37 = { id: makeId('app'), event: applyEventTitle, fio: fio, classId: classIdOf(grade, letter), contact: contact, createdAt: Date.now() };
+        list.push(newItem37);
         dbSave('applications', list);
+        if (sb37 && !getCurrentUser()) { try { l37UserRpc37('guest_submit', { p_key: 'applications', p_item: newItem37 }); } catch (eGs37) { /* тихо */ } }
         closeModal('modal-apply');
         e.target.reset();
         toast('✍️ Заявка на «' + applyEventTitle + '» отправлена!', 'success');
@@ -10564,7 +11155,7 @@
       }
     } catch (ePv37) { try { console.error('Privacy module:', ePv37); } catch (e2) {} }
 
-    function sendDm() {
+    async function sendDm() {
       const user = getCurrentUser();
       if (!user || !currentDmPartner) return;
       if (isUserBlocked(currentDmPartner)) { toast('🚫 Пользователь заблокирован — отправка недоступна.', 'error'); return; }
@@ -10597,9 +11188,10 @@
       };
       arr.push(newMsg37);
       saveDmMsgs(user.id, currentDmPartner, arr);
-      instantSend('msg', { chatKey: dmCloudKey(user.id, currentDmPartner), msg: newMsg37 });
+      const encOut37 = await l37EncMsg37(newMsg37, dmCloudKey(user.id, currentDmPartner));
+      instantSend('msg', { chatKey: dmCloudKey(user.id, currentDmPartner), msg: encOut37 });
       instantSend('row', { key: dmCloudKey(user.id, currentDmPartner) });
-      try { if (typeof l37SyncSend === 'function') l37SyncSend('new_dm', { chatKey: dmCloudKey(user.id, currentDmPartner), msg: newMsg37, from: user.id, to: currentDmPartner, ts: Date.now() }); } catch (eNdS37) {}
+      try { if (typeof l37SyncSend === 'function') l37SyncSend('new_dm', { chatKey: dmCloudKey(user.id, currentDmPartner), msg: encOut37, from: user.id, to: currentDmPartner, ts: Date.now() }); } catch (eNdS37) {}
       input.value = '';
       try { clearDmDraft37(user.id, currentDmPartner); } catch (eCd37) {}
       clearDmCompose();
@@ -11877,9 +12469,11 @@
           });
         });
         instantChannel.on('broadcast', { event: 'msg' }, function (msg) {
+          (async function () {
           try {
             const p = msg && msg.payload;
             if (!p || !p.chatKey || !p.msg || !p.msg.id) return;
+            p.msg = await l37DecMsg37(p.msg, p.chatKey);
             const arr = readLs(p.chatKey);
             const list = Array.isArray(arr) ? arr : [];
             if (list.some(function (m) { return m && m.id === p.msg.id; })) return;
@@ -11892,6 +12486,7 @@
             try { renderActiveChatMessages(); } catch (eRa37) {}
             try { if (typeof lp37NewMsgToast === 'function') lp37NewMsgToast(p.chatKey, p.msg); } catch (eT37) {}
           } catch (eIm37) {}
+          })();
         });
         instantChannel.on('broadcast', { event: 'vchunk' }, function (msg) {
           /* Части эфемерного голосового сообщения: складываем и сохраняем только локально */
@@ -12021,9 +12616,10 @@
     }
 
     /* Дозапись входящего сообщения в локальное хранилище: строго без дублей по msg.id */
-    function l37MergeIncomingDm37(p) {
+    async function l37MergeIncomingDm37(p) {
       try {
         if (!p || !p.chatKey || !p.msg || !p.msg.id) return false;
+        p.msg = await l37DecMsg37(p.msg, p.chatKey);
         const stored = readLs(p.chatKey);
         const arr = Array.isArray(stored) ? stored : [];
         if (arr.some(function (m) { return m && m.id === p.msg.id; })) return false;
@@ -12040,11 +12636,11 @@
     }
 
     /* Входящее личное сообщение: мгновенная отрисовка + ✓✓ + счётчики + тост */
-    function l37HandleNewDm37(p) {
+    async function l37HandleNewDm37(p) {
       try {
         const user = getCurrentUser();
         if (!user || !p || !p.msg || p.msg.from === user.id) return;
-        const added = l37MergeIncomingDm37(p);
+        const added = await l37MergeIncomingDm37(p);
         if (!added) return;
         try { playDmSound37('in'); } catch (eSn37) { /* тихо */ }
         try {
@@ -15578,13 +16174,15 @@ try {
         }
         const user = getCurrentUser();
         const list = getList('compliments');
-        list.push({
+        const newItem37 = {
           id: makeId('comp'), toId: toId, toName: toName,
           fromName: compMode === 'open' && user ? user.name : 'Тайный друг 🕵️',
           fromClass: compMode === 'open' && user ? classIdOf(user.grade, user.letter) : '',
           sticker: compSticker, text: text, ts: Date.now()
-        });
+        };
+        list.push(newItem37);
         dbSave('compliments', list);
+        if (sb37 && !user) { try { l37UserRpc37('guest_submit', { p_key: 'compliments', p_item: newItem37 }); } catch (eGs37) { /* тихо */ } }
         document.getElementById('comp-text').value = '';
         renderCompliments();
         toast('💌 Открытка отправлена: ' + toName + '!', 'success');
@@ -15707,6 +16305,7 @@ try {
     let adminActive = false;
     let adminAttempts = 0;
     let adminLockUntil = 0;
+    let l37AdminPass37 = '';
     let liveEditOn = false;
 
     function sha256HexJs37(str) {
@@ -15859,6 +16458,7 @@ try {
       if (Date.now() < adminLockUntil) { adminLockCountdown37(); return; }
       adminGateLogin37(inp.value).then(function (res37) {
         if (res37.status === 200 && res37.data && res37.data.ok) {
+          try { l37AdminPass37 = String(inp.value || ''); } catch (eAp37) { l37AdminPass37 = ''; }
           inp.value = '';
           err.textContent = '';
           adminAttempts = 0;
@@ -16143,7 +16743,7 @@ try {
     /* ---- Инструменты админки (Журнал / Права / Призы / Пароль) ---- */
     function openAdminTool(mode) {
       adminToolsMode = mode;
-      const titles = { log: '📜 Журнал действий', rights: '👥 Управление правами', rewards: '🎁 Призы Магазина', pets: '🐾 Талисманы классов', classreset: '🗑 Очистка данных класса', pass: '🔑 Смена пароля админа', ticker: '📰 Плашка новостей', aictx: '🧠 Контекст ИИ-Наставника', verified: '☑️ Верификация', broadcast: '📣 Срочная рассылка', points: '⚡ Кванты ученикам и опыт классам', analytics: '📊 Аналитика портала', backup: '💾 Бэкап и восстановление', complaints: '🚨 Жалобы учеников', director: '🏛️ Статус Директора Лицея №37', users: '👥 Пользователи портала' };
+      const titles = { log: '📜 Журнал действий', rights: '👥 Управление правами', rewards: '🎁 Призы Магазина', pets: '🐾 Талисманы классов', classreset: '🗑 Очистка данных класса', pass: '🔑 Смена пароля админа', ticker: '📰 Плашка новостей', aictx: '🧠 Контекст ИИ-Наставника', verified: '☑️ Верификация', broadcast: '📣 Срочная рассылка', points: '⚡ Кванты ученикам и опыт классам', analytics: '📊 Аналитика портала', backup: '💾 Бэкап и восстановление', complaints: '🚨 Жалобы учеников', director: '🏛️ Статус Директора Лицея №37', users: '👥 Пользователи портала', recovery: '🔁 Заявки на восстановление пароля' };
       document.getElementById('admin-tools-title').textContent = titles[mode] || 'Администрирование';
       openModal('modal-admin-tools');
       if (mode === 'log') renderAdminLog();
@@ -16161,6 +16761,7 @@ try {
       if (mode === 'backup') renderAdminBackup();
       if (mode === 'complaints' && typeof renderAdminComplaints === 'function') renderAdminComplaints();
       if (mode === 'director' && typeof renderAdminDirector === 'function') renderAdminDirector();
+      if (mode === 'recovery') renderAdminRecovery();
       if (mode === 'users' && typeof renderAdminUsers === 'function') {
         renderAdminUsers('');
         try {
@@ -16172,6 +16773,74 @@ try {
           }).catch(function () {});
         } catch (eAu37) { /* тихо */ }
       }
+    }
+
+    let admRecoveryTimer37 = null;
+
+    function admRecovBadge37(n37) {
+      const b37 = document.getElementById('adm-recov-badge');
+      if (!b37) return;
+      b37.textContent = String(n37);
+      b37.style.display = n37 > 0 ? '' : 'none';
+    }
+
+    function renderAdminRecovery() {
+      const body = document.getElementById('admin-tools-body');
+      if (!body) return;
+      if (!sb37) { body.innerHTML = '<p class="info-desc">Нет соединения с базой.</p>'; return; }
+      if (!l37AdminPass37) { body.innerHTML = '<p class="info-desc">Сессия без пароля Админа — перевойди в админку (🔑 Пароль), чтобы работать с заявками.</p>'; return; }
+      if (admRecoveryTimer37) { clearInterval(admRecoveryTimer37); admRecoveryTimer37 = null; }
+      body.innerHTML = '<p class="info-desc">Загрузка заявок…</p>';
+      sb37.rpc('admin_recovery_list', { p_admin_password: l37AdminPass37 }).then(function (res37) {
+        if (adminToolsMode !== 'recovery') return;
+        if (res37.error || !res37.data || res37.data.ok === false) {
+          body.innerHTML = '<p class="info-desc">Не удалось получить заявки — неверный пароль Админа или не выполнен скрипт supabase/user-security.sql.</p>';
+          return;
+        }
+        const list37 = Array.isArray(res37.data) ? res37.data : [];
+        admRecovBadge37(list37.length);
+        if (!list37.length) {
+          body.innerHTML = '<p class="info-desc">Пока нет заявок на восстановление пароля. 🎉</p><p class="field-hint">Список обновляется сам каждые 10 секунд, пока открыто это окно.</p>';
+          return;
+        }
+        body.innerHTML = '<p class="field-hint">Система сама сверяет фразу из заявки с профилем: «✅ совпала» — можно смело возвращать; «⚠ не совпала» — реши сам. «Вернуть» — пароль сменится на указанный в заявке, и браузер ученика узнает об этом сам.</p>' +
+          list37.map(function (r37) {
+            const when37 = r37.created_at ? new Date(r37.created_at).toLocaleString('ru-RU') : '';
+            const auto37 = r37.auto_ok === true
+              ? '<small style="color:#16a34a;">✅ Фраза совпала — проверила система</small>'
+              : (r37.stored_hint ? '<small style="color:#b45309;">⚠ Фраза не совпала — реши сам</small>' : '<small style="color:#b45309;">⚠ В профиле нет кодовой фразы — реши сам</small>');
+            return '<div class="admin-row"><div class="admin-row-main"><b>👤 ' + esc(r37.login || '') + '</b>' + auto37 +
+              '<small>✍️ Написал в заявке: «' + esc(r37.hint || '') + '»' + (when37 ? ' · ' + when37 : '') + '</small>' +
+              (r37.stored_hint ? '<small>🛟 В профиле: «' + esc(r37.stored_hint) + '»</small>' : '') + '</div>' +
+              '<div class="admin-row-actions">' +
+              '<button class="btn btn-sm" data-recov37="ok" data-id37="' + Number(r37.id) + '" style="background:#16a34a;color:#fff;">✅ Вернуть</button>' +
+              '<button class="btn btn-sm btn-ghost" data-recov37="no" data-id37="' + Number(r37.id) + '">❌ Отказать</button>' +
+              '</div></div>';
+          }).join('') +
+          '<p class="field-hint">Список обновляется сам каждые 10 секунд, пока открыто это окно.</p>';
+        body.querySelectorAll('[data-recov37]').forEach(function (b37) {
+          b37.addEventListener('click', function () {
+            const id37 = Number(b37.getAttribute('data-id37'));
+            const ok37 = b37.getAttribute('data-recov37') === 'ok';
+            b37.disabled = true;
+            sb37.rpc('admin_recovery_resolve', { p_admin_password: l37AdminPass37, p_id: id37, p_approve: ok37 }).then(function (r2) {
+              if (!r2.error) adminLogAction(ok37 ? 'access' : 'moderation', (ok37 ? 'Одобрено восстановление пароля (заявка ' : 'Отклонена заявка на восстановление (заявка ') + id37 + ')', null);
+              toast((r2.data && typeof r2.data === 'string') ? r2.data : (r2.error ? 'Ошибка.' : 'Готово.'), r2.error ? 'error' : 'success');
+              renderAdminRecovery();
+            }).catch(function () { b37.disabled = false; toast('Ошибка связи с базой.', 'error'); });
+          });
+        });
+      }).catch(function () {
+        if (adminToolsMode === 'recovery') body.innerHTML = '<p class="info-desc">Ошибка связи с базой.</p>';
+      });
+      admRecoveryTimer37 = setInterval(function () {
+        const m37 = document.getElementById('modal-admin-tools');
+        if (adminToolsMode !== 'recovery' || !m37 || !m37.classList.contains('open')) {
+          if (admRecoveryTimer37) { clearInterval(admRecoveryTimer37); admRecoveryTimer37 = null; }
+          return;
+        }
+        renderAdminRecovery();
+      }, 10000);
     }
 
     function renderAdminClassReset() {
@@ -16575,6 +17244,7 @@ try {
         if (t === 'log') openAdminTool('log');
         if (t === 'rights') openAdminTool('rights');
         if (t === 'users') openAdminTool('users');
+        if (t === 'recovery') openAdminTool('recovery');
         if (t === 'scripts') toggleAdminDrawer(true);
         if (t === 'rewards') openAdminTool('rewards');
         if (t === 'verified') openAdminTool('verified');
