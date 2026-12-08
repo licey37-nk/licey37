@@ -398,6 +398,15 @@ console.log('Переводов Квантов:', QUANT_TXS.length);</textarea>
     });
   }
   function upsertKey(key, value) {
+    if (key === 'users' && Array.isArray(value)) {
+      value = value.map(function (u) {
+        if (!u || typeof u !== 'object') return u;
+        var c = Object.assign({}, u);
+        delete c.passwordHash;
+        delete c.birthDate;
+        return c;
+      });
+    }
     return rest('/site_content?on_conflict=key', {
       method: 'POST',
       headers: { Prefer: 'resolution=merge-duplicates' },

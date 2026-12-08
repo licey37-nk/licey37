@@ -6829,6 +6829,15 @@
         payload = cloud === undefined ? null : cloud;
         try { console.warn('cloudSaveMerged: ошибка merge —', key, eM); } catch (eMc) {}
       }
+      if (key === 'users' && Array.isArray(payload)) {
+        payload = payload.map(function (u37) {
+          if (!u37 || typeof u37 !== 'object') return u37;
+          const clean37 = Object.assign({}, u37);
+          delete clean37.passwordHash;
+          delete clean37.birthDate;
+          return clean37;
+        });
+      }
       const broadcast37 = function () {
         try { instantSend('row', { key: key }); } catch (eI37) {}
         try {
@@ -7385,6 +7394,23 @@
       return 'fallback_' + Math.abs(h).toString(16);
     }
 
+    /* Вызов серверной функции Supabase (user_security.sql) с понятными ошибками. */
+    async function l37UserRpc37(fn37, args37) {
+      if (!sb37) return { offline: true };
+      try {
+        const res37 = await sb37.rpc(fn37, args37);
+        if (res37.error) {
+          const code37 = String(res37.error.code || '');
+          const msg37 = String(res37.error.message || '');
+          if (code37 === 'PGRST202' || code37 === '404' || /could not find|does not exist|schema cache/i.test(msg37)) return { not_configured: true };
+          return { error: true };
+        }
+        return { data: res37.data };
+      } catch (eRpc37) {
+        return { error: true };
+      }
+    }
+
     function statusFor(points) {
       if (points >= 1000) return { title: 'Легенда лицея', icon: '👑' };
       if (points >= 500) return { title: 'Отличник', icon: '🏆' };
@@ -7913,6 +7939,19 @@
             return;
           }
 
+          if (sb37) {
+            const regBirth37 = ((document.getElementById('reg-birth') || {}).value || '').trim() || null;
+            const regRpc37 = await l37UserRpc37('user_register', { p_name: name, p_password: password, p_birth: regBirth37 });
+            if (regRpc37.not_configured) {
+              showFormError('register-error', '🛡 Защита не настроена: выполни скрипт supabase/user-security.sql в SQL Editor Supabase.');
+              return;
+            }
+            if (regRpc37.error || regRpc37.data !== true) {
+              showFormError('register-error', 'Это имя уже занято — придумай другой никнейм.');
+              return;
+            }
+          }
+
           const user = {
             id: 'u_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8),
             name: name,
@@ -7920,7 +7959,6 @@
             letter: userLetter37,
             role: isTeacher ? 'teacher' : 'student',
             homeroom: isTeacher ? homeroom37 : null,
-            passwordHash: await hashPassword(password),
             avatar: pendingAvatar,
             points: START_POINTS,
             status: 'Новичок',
@@ -7941,6 +7979,7 @@
           }
 
           user.registeredAt = Date.now();
+          if (!sb37) { try { user.passwordHash = await hashPassword(password); } catch (eH37) { /* тихо */ } }
           try { user.birthDate = ((document.getElementById('reg-birth') || {}).value || '').trim() || null; } catch (eBrR37) { user.birthDate = null; }
           try { if (typeof l37GenPayCode37 === 'function') user.payCode = l37GenPayCode37(users); } catch (ePcR37) { /* тихо */ }
           users.push(user);
@@ -7995,10 +8034,31 @@
             return;
           }
 
-          const hash = await hashPassword(password);
-          if (user.passwordHash !== hash) {
-            showFormError('login-error', 'Неверный пароль. Попробуй ещё раз.');
-            return;
+          if (sb37) {
+            const loginRpc37 = await l37UserRpc37('user_login', { p_name: name, p_password: password });
+            if (loginRpc37.not_configured) {
+              showFormError('login-error', '🛡 Защита не настроена: выполни скрипт supabase/user-security.sql в SQL Editor Supabase.');
+              return;
+            }
+            if (loginRpc37.error || !loginRpc37.data || loginRpc37.data.ok !== true) {
+              showFormError('login-error', loginRpc37.data && loginRpc37.data.locked
+                ? '⏳ Слишком много попыток входа — подожди пару минут и попробуй снова.'
+                : 'Неверный пароль. Попробуй ещё раз.');
+              return;
+            }
+            if (loginRpc37.data.birth && !user.birthDate) {
+              user.birthDate = loginRpc37.data.birth;
+              try { writeLs('users', users); } catch (eBrL37) { /* тихо */ }
+            }
+            if (loginRpc37.data.token) {
+              try { localStorage.setItem(LS_PREFIX + 'user_token', loginRpc37.data.token); } catch (eTk37) { /* тихо */ }
+            }
+          } else {
+            const hash = await hashPassword(password);
+            if (user.passwordHash !== hash) {
+              showFormError('login-error', 'Неверный пароль. Попробуй ещё раз.');
+              return;
+            }
           }
 
           if (user.role === 'teacher' && user.honor !== 'director' && isDirectorName37(user.name)) {
@@ -8627,7 +8687,13 @@
         u.bday = bM37 ? bM37[1] + '.' + bM37[2] : '';
       }
       const birthEl37 = document.getElementById('pf-birth37');
-      if (birthEl37) u.birthDate = (birthEl37.value || '').trim() || null;
+      if (birthEl37) {
+        u.birthDate = (birthEl37.value || '').trim() || null;
+        try {
+          const tok37 = localStorage.getItem(LS_PREFIX + 'user_token');
+          if (tok37 && sb37) sb37.rpc('user_setbirth', { p_token: tok37, p_birth: u.birthDate });
+        } catch (eSb37) { /* тихо */ }
+      }
       const hideVal = document.getElementById('pf-hidestatus');
       u.hideStatus = !!(hideVal && hideVal.checked);
       const hideReadVal = document.getElementById('pf-hideread');
