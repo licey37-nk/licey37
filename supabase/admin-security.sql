@@ -20,7 +20,7 @@
 --   • старый слабый хэш admin_pass_hash удаляется.
 -- ============================================================
 
-create extension if not exists pgcrypto;
+create extension if not exists pgcrypto with schema extensions;
 
 -- ---------- 1. Уровень доступа к таблице site_content ----------
 -- Если RLS ещё не был включён — включаем и добавляем разрешающую
@@ -64,7 +64,7 @@ alter table public.admin_login_log enable row level security;
 -- Установка пароля: вызывается один раз из этого скрипта.
 create or replace function public.setup_admin_password(p_password text)
 returns text
-language plpgsql security definer set search_path = public
+language plpgsql security definer set search_path = public, extensions
 as $$
 begin
   if p_password is null or length(p_password) < 8 then
@@ -83,7 +83,7 @@ end $$;
 -- Проверка пароля: вызывается сайтом при входе в админку.
 create or replace function public.admin_login(p_password text)
 returns boolean
-language plpgsql security definer set search_path = public
+language plpgsql security definer set search_path = public, extensions
 as $$
 declare
   v_hash text;
@@ -109,7 +109,7 @@ end $$;
 -- Смена пароля: требует текущий пароль.
 create or replace function public.admin_setpass(p_old text, p_new text)
 returns boolean
-language plpgsql security definer set search_path = public
+language plpgsql security definer set search_path = public, extensions
 as $$
 declare
   v_hash text;
