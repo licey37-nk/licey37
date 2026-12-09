@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, interactive-widget=resizes-content">
-  <meta name="description" content="Портал МБОУ «Лицей №37» г. Нижнекамска: класс, лицей-маркет, соцсеть, игры Первых и профиль ученика.">
-  <title>МБОУ «Лицей №37» г. Нижнекамск</title>
+  <meta name="description" content="Портал МБОУ «Многопрофильный лицей №37» г. Нижнекамска: класс, лицей-маркет, соцсеть, игры Первых и профиль ученика.">
+  <title>МБОУ «Многопрофильный лицей №37» г. Нижнекамск</title>
   <link rel="manifest" href="manifest.json">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -5271,7 +5271,7 @@
       <div class="hero-banner">
         <div class="hero-badge" data-editable="hero-badge">🎓 Официальный портал учеников</div>
         <h1 data-editable="hero-title">Лицей №37</h1>
-        <p data-editable="hero-subtitle">Цифровая среда для учеников МБОУ «Лицей №37» города Нижнекамска: класс, лицей-маркет, соцсеть, игры Первых и многое другое.</p>
+        <p data-editable="hero-subtitle">Цифровая среда для учеников МБОУ «Многопрофильный лицей №37» города Нижнекамска: класс, лицей-маркет, соцсеть, игры Первых и многое другое.</p>
         <div class="hero-actions">
           <button class="btn btn-white" id="hero-join-btn">🚀 Присоединиться</button>
           <button class="btn btn-transparent" data-tab="class">Узнать больше</button>
@@ -5396,7 +5396,7 @@
         <div class="card card-hover event-card">
           <span class="event-date" data-editable="event-2-date">📅 20 декабря</span>
           <h3 data-editable="event-2-title">Олимпиада по математике</h3>
-          <p class="info-desc" data-editable="event-2-desc" style="margin-bottom:6px;">Школьный этап Всероссийской олимпиады школьников, 7–11 классы.</p>
+          <p class="info-desc" data-editable="event-2-desc" style="margin-bottom:6px;">Школьный этап Всероссийской олимпиады школьников, 7–10 классы.</p>
           <span class="event-place" data-editable="event-2-place">📍 Кабинет 302</span>
           <button class="btn btn-outline btn-sm apply-open-btn" data-event="Олимпиада по математике">✍️ Подать заявку</button>
         </div>
@@ -5745,7 +5745,7 @@
   <footer>
     <div class="footer-brand">
       <div class="footer-logo">37</div>
-      МБОУ «Лицей №37» г. Нижнекамск
+      МБОУ «Многопрофильный лицей №37» г. Нижнекамск
     </div>
     <div>Республика Татарстан · Портал учеников · 2026</div>
     <div class="footer-privacy">Учебно-информационный портал сообщества МБОУ «Лицей №37» г. Нижнекамск. Портал не запрашивает и не хранит номера телефонов, адреса, паспортные данные и электронную почту учащихся.</div>
@@ -5884,7 +5884,7 @@
           <input type="hidden" id="reg-letter">
           <div class="chip-row37" id="reg-grade-chips"></div>
           <div class="chip-row37" id="reg-letter-chips" style="margin-top:8px;"></div>
-          <div class="field-hint">Цифра 1–11, буква строго А, Б, В, Г или Д.</div>
+          <div class="field-hint">Цифра 1–10, буква строго А, Б, В, Г или Д.</div>
         </div>
         <div class="field" id="reg-homeroom-field" style="display:none;">
           <label>Классное руководство</label>
@@ -5945,7 +5945,7 @@
             <select id="apply-grade" required></select>
             <select id="apply-letter" required></select>
           </div>
-          <div class="field-hint">Цифра 1–11, буква строго А, Б, В, Г или Д.</div>
+          <div class="field-hint">Цифра 1–10, буква строго А, Б, В, Г или Д.</div>
         </div>
         <div class="field">
           <label for="apply-contact">Контакт для связи (Telegram или ник на портале)</label>
@@ -6571,7 +6571,7 @@
     const TABLE = 'site_content';
     const START_POINTS = 0;
 
-    const CLASS_GRADES = Array.from({ length: 11 }, function (_, i) { return i + 1; });
+    const CLASS_GRADES = Array.from({ length: 10 }, function (_, i) { return i + 1; });
     const CLASS_LETTERS = ['А', 'Б', 'В', 'Г', 'Д'];
 
     const AVATAR_EMOJIS = ['🦊', '🐼', '🐨', '🦉', '🐯', '🚀'];
@@ -8120,7 +8120,7 @@
       });
 } catch (errInit37) { try { console.error("Инициализация модуля:", errInit37); } catch (eI37) {} }
 
-    /* ============ ВЫБОР КЛАССА (1–11 и строго А, Б, В, Г, Д) — кнопки вместо select,
+    /* ============ ВЫБОР КЛАССА (1–10 и строго А, Б, В, Г, Д) — кнопки вместо select,
        чтобы меню выбора открывалось на любом устройстве ============ */
     function fillClassSelects() {
       const gradeWrap = document.getElementById('reg-grade-chips');
@@ -8338,7 +8338,7 @@
             const hrG37 = document.getElementById('reg-hr-grade') ? document.getElementById('reg-hr-grade').value : '';
             const hrL37 = document.getElementById('reg-hr-letter') ? document.getElementById('reg-hr-letter').value : '';
             if (!isValidClass(hrG37, hrL37)) {
-              showFormError('register-error', 'Выбери, пожалуйста, класс своего руководства (цифра 1–11 и буква А, Б, В, Г или Д) или отметь «Я не классный руководитель» 🙂');
+              showFormError('register-error', 'Выбери, пожалуйста, класс своего руководства (цифра 1–10 и буква А, Б, В, Г или Д) или отметь «Я не классный руководитель» 🙂');
               return;
             }
             homeroom37 = classIdOf(hrG37, hrL37);
@@ -8811,7 +8811,7 @@
       const totalPoints = users.reduce(function (sum, u) { return sum + Number(u.points || 0); }, 0);
       const stats = [
         { icon: '🧑‍🎓', value: String(users.length), label: 'Учеников на портале' },
-        { icon: '🏫', value: '55', label: 'Классов: 1–11, буквы А–Д' },
+        { icon: '🏫', value: '50', label: 'Классов: 1–10, буквы А–Д' },
         { icon: '⚡', value: String(totalPoints), label: 'Баланс Квантов' },
         { icon: '🧩', value: '6', label: 'Разделов портала' }
       ];
@@ -8869,7 +8869,7 @@
           '<div class="card">' +
             '<h3 class="info-title">✏️ Редактировать профиль</h3>' +
             '<div class="field"><label for="pf-name">Имя / никнейм</label><input type="text" id="pf-name" maxlength="32" value="' + esc(user.name) + '"></div>' +
-            '<div class="field"><label>Класс (цифра 1–11 и буква А–Д)</label><div class="field-row"><select id="pf-grade"></select><select id="pf-letter"></select></div></div>' +
+            '<div class="field"><label>Класс (цифра 1–10 и буква А–Д)</label><div class="field-row"><select id="pf-grade"></select><select id="pf-letter"></select></div></div>' +
             '<div class="field"><label>Аватар</label>' +
               '<div class="beast-picker" id="pf-avatars" style="grid-template-columns:repeat(6, 1fr);"></div>' +
               '<input type="file" id="pf-photo" accept="image/*" hidden>' +
@@ -9310,7 +9310,7 @@
         toast('Это имя уже занято другим учеником.', 'error');
         return;
       }
-      if (!isValidClass(grade, letter)) { toast('Класс: цифра 1–11 и буква строго А, Б, В, Г или Д.', 'error'); return; }
+      if (!isValidClass(grade, letter)) { toast('Класс: цифра 1–10 и буква строго А, Б, В, Г или Д.', 'error'); return; }
       u.name = name;
       u.grade = Number(grade);
       u.letter = String(letter).toUpperCase();
@@ -9725,7 +9725,7 @@
         const letter = document.getElementById('apply-letter').value;
         const contact = document.getElementById('apply-contact').value.trim();
         if (fio.length < 3) { showFormError('apply-error', 'Введи ФИО (минимум 3 символа).'); return; }
-        if (!isValidClass(grade, letter)) { showFormError('apply-error', 'Класс: цифра 1–11 и буква только А, Б, В, Г или Д.'); return; }
+        if (!isValidClass(grade, letter)) { showFormError('apply-error', 'Класс: цифра 1–10 и буква только А, Б, В, Г или Д.'); return; }
         if (contact.length < 3) { showFormError('apply-error', 'Введи контакт для связи (Telegram или ник на портале).'); return; }
         const list = getList('applications');
         const newItem37 = { id: makeId('app'), event: applyEventTitle, fio: fio, classId: classIdOf(grade, letter), contact: contact, createdAt: Date.now() };
@@ -9795,7 +9795,7 @@
           const grade = document.getElementById('cap-grade').value;
           const letter = document.getElementById('cap-letter').value;
           if (author.length < 2) { toast('Введи своё имя (или войди в аккаунт).', 'error'); return; }
-          if (!isValidClass(grade, letter)) { toast('Выбери класс: 1–11 и буква А, Б, В, Г или Д.', 'error'); return; }
+          if (!isValidClass(grade, letter)) { toast('Выбери класс: 1–10 и буква А, Б, В, Г или Д.', 'error'); return; }
           classId = classIdOf(grade, letter);
         }
         const message = document.getElementById('cap-message').value.trim();
@@ -9847,7 +9847,7 @@
   document.getElementById('view-class-btn').addEventListener('click', function () {
         const grade = document.getElementById('view-grade').value;
         const letter = document.getElementById('view-letter').value;
-        if (!isValidClass(grade, letter)) { toast('Выбери класс: 1–11 и буква А, Б, В, Г или Д.', 'error'); return; }
+        if (!isValidClass(grade, letter)) { toast('Выбери класс: 1–10 и буква А, Б, В, Г или Д.', 'error'); return; }
         dbSave('viewClass', classIdOf(grade, letter));
         renderClassTab();
         toast('Открыт класс ' + classIdOf(grade, letter), 'success');
@@ -23161,22 +23161,22 @@ try {
        (L37 CUSTOM SELECT · bottom sheet на телефоне / модалка на ПК)
        ============================================================ */
     const L37_CSEL_META37 = {
-      'reg-grade': { cat: 'Класс', title: 'Цифра класса (1–11)' },
+      'reg-grade': { cat: 'Класс', title: 'Цифра класса (1–10)' },
       'reg-letter': { cat: 'Класс', title: 'Буква класса (А–Д)' },
-      'reg-hr-grade': { cat: 'Классное руководство', title: 'Цифра класса (1–11)' },
+      'reg-hr-grade': { cat: 'Классное руководство', title: 'Цифра класса (1–10)' },
       'reg-hr-letter': { cat: 'Классное руководство', title: 'Буква класса (А–Д)' },
-      'pf-grade': { cat: 'Профиль', title: 'Цифра класса (1–11)' },
+      'pf-grade': { cat: 'Профиль', title: 'Цифра класса (1–10)' },
       'pf-letter': { cat: 'Профиль', title: 'Буква класса (А–Д)' },
-      'cap-grade': { cat: 'Капсула времени', title: 'Цифра класса (1–11)' },
+      'cap-grade': { cat: 'Капсула времени', title: 'Цифра класса (1–10)' },
       'cap-letter': { cat: 'Капсула времени', title: 'Буква класса (А–Д)' },
-      'view-grade': { cat: 'Класс', title: 'Цифра класса (1–11)' },
+      'view-grade': { cat: 'Класс', title: 'Цифра класса (1–10)' },
       'view-letter': { cat: 'Класс', title: 'Буква класса (А–Д)' },
-      'apply-grade': { cat: 'Мероприятие', title: 'Цифра класса (1–11)' },
+      'apply-grade': { cat: 'Мероприятие', title: 'Цифра класса (1–10)' },
       'apply-letter': { cat: 'Мероприятие', title: 'Буква класса (А–Д)' },
-      'adm-pet-grade': { cat: 'Талисман класса', title: 'Цифра класса (1–11)' },
+      'adm-pet-grade': { cat: 'Талисман класса', title: 'Цифра класса (1–10)' },
       'adm-pet-letter': { cat: 'Талисман класса', title: 'Буква класса (А–Д)' },
       'adm-pet-beast': { cat: 'Талисман класса', title: 'Вид талисмана' },
-      'adm-cr-grade': { cat: 'Классы', title: 'Цифра класса (1–11)' },
+      'adm-cr-grade': { cat: 'Классы', title: 'Цифра класса (1–10)' },
       'adm-cr-letter': { cat: 'Классы', title: 'Буква класса (А–Д)' },
       'hw-subject': { cat: 'Расписание', title: 'Учебный предмет' },
       'gc-target': { cat: 'Получатель', title: 'Кому отправить' },
@@ -23241,7 +23241,7 @@ try {
       const n = parseInt(v, 10);
       if (n >= 1 && n <= 4) return 'Начальная школа (1–4 классы)';
       if (n >= 5 && n <= 9) return 'Основная школа (5–9 классы)';
-      if (n >= 10) return 'Старшая школа (10–11 классы)';
+      if (n >= 10) return 'Старшая школа (10 класс)';
       return 'Класс Лицея №37';
     }
     function l37CselColor37(sel, i) {
