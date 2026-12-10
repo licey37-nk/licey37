@@ -426,9 +426,34 @@ function loadVal(key) {
 function loadArr(key) {
   return loadVal(key).then(function (v) { return Array.isArray(v) ? v : []; });
 }
+function saveValDirect37(key, val) {
+  return rest('/site_content', 'POST', [{ key: key, value: val }], { 'Prefer': 'resolution=merge-duplicates' });
+}
+/* Запись в облако только через content_save (токен входа с портала), как на
+   самом портале: прямая запись в site_content отклоняется политикой защиты
+   (user-security.sql) — из-за этого задания/результаты сохранялись лишь в
+   localStorage этого устройства и были видны только у себя. Если RPC ещё не
+   создан (защита не настроена) — работает старый путь напрямую. */
 function saveVal(key, val) {
   try { localStorage.setItem('lp37_' + key, JSON.stringify(val)); } catch (eLs) { /* тихо */ }
-  return rest('/site_content', 'POST', [{ key: key, value: val }], { 'Prefer': 'resolution=merge-duplicates' });
+  var tok37 = '';
+  try { tok37 = localStorage.getItem('lp37_user_token') || ''; } catch (eTok37) { /* тихо */ }
+  return rest('/rpc/content_save', 'POST', { p_key: key, p_value: val, p_token: tok37 || null, p_admin_password: null })
+    .then(function (r) {
+      if (r.status === 404) return saveValDirect37(key, val);
+      return r.json().then(function (d37) {
+        if (d37 && d37.ok === false) {
+          if (d37.reason === 'auth') return saveValDirect37(key, val);
+          throw new Error('Облако отклонило запись: ' + (d37.reason || 'неизвестно'));
+        }
+        return d37;
+      });
+    })
+    .catch(function (e37) {
+      var code37 = String((e37 && (e37.code || e37.status)) || '');
+      if (code37 === '404' || code37 === 'PGRST202' || code37 === '42883') return saveValDirect37(key, val);
+      throw e37;
+    });
 }
 function saveArr(key, arr) { return saveVal(key, arr); }
 function upsertById(key, rec) {

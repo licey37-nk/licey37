@@ -1125,13 +1125,7 @@ console.log('Переводов Квантов:', QUANT_TXS.length);</textarea>
     var b = this;
     b.disabled = true;
     var newState = !marketHidden37();
-    rest('/site_content', {
-      method: 'POST',
-      headers: { Prefer: 'resolution=merge-duplicates' },
-      body: JSON.stringify([{ key: 'market_hidden', value: { hidden: newState } }])
-    }).then(function (r) {
-      if (!r.ok) throw new Error('HTTP ' + r.status);
-      DB['market_hidden'] = { hidden: newState };
+    upsertKey('market_hidden', { hidden: newState }).then(function () {
       renderMarketFlag();
       term('market-out', newState
         ? '✅ Вкладка «Лицей-Маркет» скрыта с сайта (у всех учеников обновится автоматически).'
@@ -1168,13 +1162,7 @@ console.log('Переводов Квантов:', QUANT_TXS.length);</textarea>
     var b = this;
     b.disabled = true;
     var newState = !aiHidden37();
-    rest('/site_content', {
-      method: 'POST',
-      headers: { Prefer: 'resolution=merge-duplicates' },
-      body: JSON.stringify([{ key: 'ai_hidden', value: { hidden: newState } }])
-    }).then(function (r) {
-      if (!r.ok) throw new Error('HTTP ' + r.status);
-      DB['ai_hidden'] = { hidden: newState };
+    upsertKey('ai_hidden', { hidden: newState }).then(function () {
       renderAiFlag();
       term('ai-out', newState
         ? '✅ ИИ-Наставник скрыт с сайта (вернуть можно этой же кнопкой).'
