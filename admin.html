@@ -595,7 +595,7 @@ console.log('Переводов Квантов:', QUANT_TXS.length);</textarea>
   function fmtTs(ts) { try { return new Date(Number(ts)).toLocaleString('ru-RU'); } catch (e) { return '—'; } }
   function bootData() {
     setCloud(true, '…');
-    return loadAll().then(function () { renderPass(); renderCompl(); renderLimReqs(); renderJson(); renderCleanStats(); renderMarketFlag(); renderAiFlag(); })
+    return loadAll().then(function () { renderPass(); renderCompl(); renderLimReqs(); renderJson(); renderCleanStats(); renderMarketFlag(); renderAiFlag(); vcCloudMerge37(); })
       .catch(function (e) { console.warn(e); });
   }
   document.getElementById('btn-refresh').addEventListener('click', function () { bootData(); });
@@ -1189,6 +1189,36 @@ console.log('Переводов Квантов:', QUANT_TXS.length);</textarea>
   try { VC.els = JSON.parse(localStorage.getItem('lp37_admin_vedit') || '[]') || []; } catch (eVc37) { VC.els = []; }
   VC.els.forEach(function (e37) { if (Number(e37.id) >= VC.seq) VC.seq = Number(e37.id) + 1; if (Number(e37.z || 0) >= VC.zTop) VC.zTop = Number(e37.z) + 1; });
 
+  /* Холст раньше жил только в localStorage этого браузера: у других админов
+     его не было, а после очистки хранилища он пропадал. Теперь холст хранится
+     в Supabase (site_content → admin_vedit, {ts, els}) и подтягивается при
+     входе в студию; локально остаётся резервной копией. */
+  var VC_CLOUD_KEY37 = 'admin_vedit';
+  var vcCloudTimer37 = null;
+  function vcCloudSave37() {
+    if (vcCloudTimer37) clearTimeout(vcCloudTimer37);
+    vcCloudTimer37 = setTimeout(function () {
+      vcCloudTimer37 = null;
+      if (!adminMasterPass37) return;
+      var ts37 = Date.now();
+      try { localStorage.setItem('lp37_admin_vedit_ts', String(ts37)); } catch (eTs37) { /* тихо */ }
+      upsertKey(VC_CLOUD_KEY37, { ts: ts37, els: VC.els }).catch(function (e37) { /* тихо */ });
+    }, 1200);
+  }
+  function vcCloudMerge37() {
+    var c = DB[VC_CLOUD_KEY37];
+    var localTs37 = 0;
+    try { localTs37 = Number(localStorage.getItem('lp37_admin_vedit_ts') || 0) || 0; } catch (eTsL37) { /* тихо */ }
+    if (c && typeof c === 'object' && Array.isArray(c.els) && Number(c.ts || 0) > localTs37) {
+      VC.els = c.els.filter(function (e37) { return e37 && typeof e37 === 'object'; });
+      VC.seq = 1; VC.zTop = 10; VC.sel = {};
+      VC.els.forEach(function (e37) { if (Number(e37.id) >= VC.seq) VC.seq = Number(e37.id) + 1; if (Number(e37.z || 0) >= VC.zTop) VC.zTop = Number(e37.z) + 1; });
+      vcRender();
+    } else if (VC.els.length && adminMasterPass37 && (!c || !Array.isArray(c.els) || !c.els.length)) {
+      vcCloudSave37();
+    }
+  }
+
   var VC_COLORS = {
     blue: ['#4f8cff', 'Синий'], green: ['#22c55e', 'Зелёный'], orange: ['#f59e0b', 'Оранжевый'],
     red: ['#ef4444', 'Красный'], purple: ['#8b5cf6', 'Фиолетовый'], dark: ['#1e293b', 'Тёмный']
@@ -1286,6 +1316,7 @@ console.log('Переводов Квантов:', QUANT_TXS.length);</textarea>
     vcUpdateCount();
     vcSyncEditor();
     try { localStorage.setItem('lp37_admin_vedit', JSON.stringify(VC.els)); } catch (eLs37) { /* тихо */ }
+    vcCloudSave37();
   }
   function vcUpdateCount() {
     var el = document.getElementById('vc-count');
@@ -1512,6 +1543,8 @@ console.log('Переводов Квантов:', QUANT_TXS.length);</textarea>
       if (!el) return;
       el.lang = edLang.value;
       vcReplaceElDiv(el);
+      try { localStorage.setItem('lp37_admin_vedit', JSON.stringify(VC.els)); } catch (eLs4) { /* тихо */ }
+      vcCloudSave37();
     });
     var edW = document.getElementById('vc-ed-w');
     if (edW) edW.addEventListener('input', function () {
@@ -1521,6 +1554,8 @@ console.log('Переводов Квантов:', QUANT_TXS.length);</textarea>
       if (!el) return;
       el.w = Math.max(80, Math.min(900, Number(edW.value) || 200));
       vcReplaceElDiv(el);
+      try { localStorage.setItem('lp37_admin_vedit', JSON.stringify(VC.els)); } catch (eLs5) { /* тихо */ }
+      vcCloudSave37();
     });
     var edColor = document.getElementById('vc-ed-color');
     if (edColor) edColor.addEventListener('change', function () {
@@ -1530,6 +1565,8 @@ console.log('Переводов Квантов:', QUANT_TXS.length);</textarea>
       if (!el) return;
       el.color = edColor.value;
       vcReplaceElDiv(el);
+      try { localStorage.setItem('lp37_admin_vedit', JSON.stringify(VC.els)); } catch (eLs6) { /* тихо */ }
+      vcCloudSave37();
     });
   }
   function vcBuildHtml() {

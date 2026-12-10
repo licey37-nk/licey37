@@ -7446,6 +7446,31 @@
       return v;
     }
 
+    /* Библиотека скриптов: слияние по свежести (ts). Раньше при загрузке из
+       облака версия облака всегда выигрывала у локальной с тем же id — из-за
+       этого после обновления страницы слетало «▶️ Включить» и правки скрипта,
+       если запись в облако не прошла. Теперь побеждает более свежая версия. */
+    function l37MergeByFresh37(localArr, cloudArr) {
+      const out = [];
+      const byId37 = {};
+      (Array.isArray(cloudArr) ? cloudArr : []).forEach(function (c37) {
+        if (!c37 || c37.id === undefined) { out.push(c37); return; }
+        byId37[c37.id] = c37;
+        out.push(c37);
+      });
+      (Array.isArray(localArr) ? localArr : []).forEach(function (l37) {
+        if (!l37 || l37.id === undefined) { out.push(l37); return; }
+        const c37 = byId37[l37.id];
+        if (!c37) { byId37[l37.id] = l37; out.push(l37); return; }
+        if (Number(l37.ts || 0) > Number(c37.ts || 0)) {
+          const idx37 = out.indexOf(c37);
+          if (idx37 !== -1) out[idx37] = l37;
+          byId37[l37.id] = l37;
+        }
+      });
+      return out;
+    }
+
     function mergeIntoStorage(key, cloudData) {
       if (DEVICE_LOCAL_KEYS.indexOf(key) !== -1) return;
       if (typeof cloudData === 'string') cloudData = parseCloudVal(cloudData);
@@ -7457,7 +7482,7 @@
         } else if (MERGE_COLLECTION_KEYS37.indexOf(key) !== -1) {
           merged = l37TombFilter37(key, l37MergeCollection37(key, local, cloudData));
         } else if (Array.isArray(local) && local.length) {
-          merged = mergeLists(local, cloudData);
+          merged = (key === 'customScripts' || key === 'shopCustomRewards') ? l37MergeByFresh37(local, cloudData) : mergeLists(local, cloudData);
           if (typeof key === 'string' && key.indexOf('dm__') === 0) {
             const localById37 = {};
             local.forEach(function (m37) { if (m37 && m37.id !== undefined) localById37[m37.id] = m37; });
@@ -16440,6 +16465,12 @@ try {
     let adminAttempts = 0;
     let adminLockUntil = 0;
     let l37AdminPass37 = '';
+    /* Пароль Админа нужен каждой записи в облако (content_save). Раньше он жил
+       только в переменной и стирался при обновлении страницы — после refresh
+       все сохранения (скрипты и т.д.) отклонялись облаком и оставались лишь
+       в localStorage этого браузера. Храним в sessionStorage: обновление
+       страницы его сохраняет, закрытие вкладки — стирает. */
+    try { l37AdminPass37 = sessionStorage.getItem('lp37_admin_pass') || ''; } catch (eApRestore37) { /* тихо */ }
     let liveEditOn = false;
 
     function sha256HexJs37(str) {
@@ -16540,7 +16571,7 @@ try {
       adminActive = on;
       try { sessionStorage.setItem('lp37_admin', on ? '1' : '0'); } catch (e) {}
       document.body.classList.toggle('admin-mode', on);
-      if (!on) { try { sessionStorage.removeItem('lp37_admin_full'); } catch (eFull37) {} }
+      if (!on) { try { sessionStorage.removeItem('lp37_admin_full'); sessionStorage.removeItem('lp37_admin_pass'); } catch (eFull37) {} l37AdminPass37 = ''; }
       const panel = document.getElementById('admin-panel');
       if (panel) panel.style.display = on ? 'flex' : 'none';
       document.querySelectorAll('.admin-only').forEach(function (el) { el.style.display = on ? '' : 'none'; });
@@ -16592,7 +16623,7 @@ try {
       if (Date.now() < adminLockUntil) { adminLockCountdown37(); return; }
       adminGateLogin37(inp.value).then(function (res37) {
         if (res37.status === 200 && res37.data && res37.data.ok) {
-          try { l37AdminPass37 = String(inp.value || ''); } catch (eAp37) { l37AdminPass37 = ''; }
+          try { l37AdminPass37 = String(inp.value || ''); sessionStorage.setItem('lp37_admin_pass', l37AdminPass37); } catch (eAp37) { l37AdminPass37 = ''; try { sessionStorage.removeItem('lp37_admin_pass'); } catch (eApRm37) {} }
           inp.value = '';
           err.textContent = '';
           adminAttempts = 0;
@@ -17229,18 +17260,38 @@ try {
       }).join('');
     }
 
+    /* Проверка, что скрипт дошёл до облака: dbSave пишет локально всегда,
+       а запись в облако может быть отклонена (нет пароля Админа / нет токена).
+       Раньше об этом молчали — скрипт оказывался только на этом устройстве. */
+    function l37VerifyScriptsInCloud37(ids, failMsg) {
+      if (!sb37 || !Array.isArray(ids) || !ids.length) return;
+      setTimeout(function () {
+        sb37.from(TABLE).select('value').eq('key', 'customScripts').maybeSingle().then(function (res37) {
+          if (res37.error) return;
+          const cloud37 = parseCloudVal(res37.data && res37.data.value);
+          if (!Array.isArray(cloud37)) { if (failMsg) toast(failMsg, 'error'); return; }
+          const missing37 = ids.filter(function (id37) {
+            return !cloud37.some(function (s37) { return s37 && s37.id === id37; });
+          });
+          if (missing37.length && failMsg) toast(failMsg, 'error');
+        }).catch(function () { /* тихо */ });
+      }, 2500);
+    }
+
     function saveAdminScript() {
       const code = document.getElementById('script-code').value.trim();
       const kind = document.getElementById('script-kind').value;
       if (code.length < 5) { toast('Вставь код скрипта.', 'error'); return; }
       const scripts = getList('customScripts');
       const before = JSON.parse(JSON.stringify(scripts));
-      scripts.push({ id: makeId('scr'), name: autoNameScript(code, kind), kind: kind, code: code, active: false, ts: Date.now() });
+      const newId37 = makeId('scr');
+      scripts.push({ id: newId37, name: autoNameScript(code, kind), kind: kind, code: code, active: false, ts: Date.now() });
       dbSave('customScripts', scripts);
       adminLogAction('script', 'Добавлен скрипт в библиотеку', { kind: 'list', key: 'customScripts', before: before });
       document.getElementById('script-code').value = '';
       renderAdminScripts();
       toast('💾 Скрипт добавлен в библиотеку!', 'success');
+      l37VerifyScriptsInCloud37([newId37], '⚠️ Скрипт сохранён только на этом устройстве — облако отклонило запись. Открой админку → 🔑 Пароль, войди паролем Админа и добавь скрипт ещё раз, тогда его увидят все.');
     }
 
     function runAdminScript(id) {
@@ -17309,11 +17360,13 @@ try {
         setTimeout(function () { if (rt.obs) { rt.obs.disconnect(); rt.obs = null; } }, 5000);
       }
       s.active = true;
+      s.ts = Date.now();
       dbSave('customScripts', scripts);
       scriptRuntimes[id] = rt;
       renderAdminScripts();
       adminLogAction('script', 'Запущен скрипт «' + s.name + '»', null);
       toast('▶️ Скрипт включён!', 'success');
+      l37VerifyScriptsInCloud37([id], '⚠️ Включение видно только тебе — облако отклонило запись. Открой админку → 🔑 Пароль и войди паролем Админа, тогда скрипт включится у всех.');
     }
 
     function stopAdminScript(id, silent) {
@@ -17327,7 +17380,7 @@ try {
       document.querySelectorAll('[data-cust-script="' + id + '"]').forEach(function (el) { el.remove(); });
       const scripts = getList('customScripts');
       const s = scripts.find(function (x) { return x.id === id; });
-      if (s && s.active) { s.active = false; dbSave('customScripts', scripts); }
+      if (s && s.active) { s.active = false; s.ts = Date.now(); dbSave('customScripts', scripts); }
       if (!silent) { renderAdminScripts(); toast('⏹ Скрипт остановлен, таймеры и элементы очищены.', 'info'); }
     }
 
